@@ -1,13 +1,16 @@
 import { dayOfTick, DAYS_PER_MONTH, safeInteger, tick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type {
-  CommandOutcome, LoggedCommand, Sequenced, Tick, Transaction, TransactionId, World, WorldView,
+  CommandOutcome, LoggedCommand, ProjectId, Sequenced, Tick, Transaction, TransactionId, World, WorldView,
 } from '@civilarium/contracts';
 import { post } from './ledger.ts';
 
-/** What a command would do. `commit` makes any other change, and runs only once the transaction has posted. */
+/**
+ * What a command would do. `commit` makes any other change, and runs only once the transaction has posted.
+ * It returns the ID of the project it queued, if any.
+ */
 export type Plan<Reason extends string> =
   | { readonly ok: false; readonly reason: Reason }
-  | (Transaction & { readonly ok: true; readonly commit?: (world: World, transactionId: TransactionId) => void });
+  | (Transaction & { readonly ok: true; readonly commit?: (world: World, transactionId: TransactionId) => ProjectId | undefined });
 
 type Stage = (world: World) => void;
 
@@ -36,8 +39,8 @@ export function applyCommand<C extends Sequenced, R extends string>(world: World
   if (!plan.ok) return { ok: false, reason: plan.reason };
   const posted = post(world, plan);
   if (!posted.ok) return { ok: false, reason: `insufficient-${posted.commodity}` };
-  plan.commit?.(world, posted.transactionId);
-  return { ok: true };
+  const queueId = plan.commit?.(world, posted.transactionId);
+  return queueId === undefined ? { ok: true } : { ok: true, queueId };
 }
 
 /** Runs one quarter-day tick. Month-close work follows settlement on the month's last tick. */

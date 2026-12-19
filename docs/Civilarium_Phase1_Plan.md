@@ -80,7 +80,7 @@ These stand in for M02 until Phase 3:
 Round down to thousandths of a unit and carry the remainder in the building's accumulator.
 **Done when:** **A02** passes, using the frozen fixture with 24 residents and 680 food on day 361. Stores run out on day 431 with exactly 184 unmet. With one staffed dock, 1,166 food is left and nothing is unmet.
 
-### 8. Commands and placement
+### 8. Commands and placement ✅
 Add `PlaceBuilding` with sequence number, tile and recipe. The worker checks technology, terrain, cost and path access against the current state. Success reserves materials and returns a queue ID. Failure returns a reason and spends nothing. Cancelling before work starts refunds in full; cancelling active work refunds half the materials, rounded down.
 **Done when:** tests cover every rejection reason, the refund rules and a command against an out-of-date tile revision.
 

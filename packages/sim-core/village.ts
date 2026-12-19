@@ -1,12 +1,12 @@
 import { BEDS_PER_HOUSE, dailyNeed, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
-import type { BuildingId, Good, Sequenced, Transfer, World, WorldView } from '@civilarium/contracts';
+import type { BuildingId, Command, CommandRefusal, Good, Transfer, World, WorldView } from '@civilarium/contracts';
+import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput } from './production.ts';
+import { planCommand } from './projects.ts';
 import { createWorld } from './world.ts';
-
-export const HALL = 'store:hall';
 
 const GOODS: readonly Good[] = ['food', 'water', 'wood', 'stone'];
 const NEEDS = ['food', 'water'] as const;
@@ -27,6 +27,7 @@ export function createVillage(seed: string): World {
   }
   world.residents = founders;
   openStore(world, HALL);
+  openStore(world, RESERVED);
   post(world, {
     causeId: 'founding',
     transfers: startingStock.map((item) => ({ ...item, source: 'external:founding', destination: HALL }) as Transfer),
@@ -81,9 +82,8 @@ function arrive(world: World): void {
   world.residents = { adults: world.residents.adults + 1, children: world.residents.children + 1 };
 }
 
-export const villageRules: Rules<Sequenced, 'unknown-command'> = {
-  // The first real command arrives in Task 8.
-  plan: () => ({ ok: false, reason: 'unknown-command' }),
+export const villageRules: Rules<Command, CommandRefusal> = {
+  plan: planCommand,
   dayClose: (world) => {
     produce(world);
     consume(world);

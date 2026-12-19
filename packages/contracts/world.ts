@@ -1,4 +1,4 @@
-import type { BuildingId, IdCursor, TileId } from './ids.ts';
+import type { BuildingId, IdCursor, ProjectId, TileId } from './ids.ts';
 import type { Good, LedgerEntry, StoreAccount } from './ledger.ts';
 import type { IslandMap, StartFacility } from './map.ts';
 import type { Tick } from './time.ts';
@@ -6,8 +6,18 @@ import type { Centicoins, Milliunits } from './units.ts';
 
 export type Balances = Record<Good, Milliunits> & { coins: Centicoins };
 
-/** Facilities in Phase 1. Content holds their rules. */
-export type BuildingType = StartFacility | 'dock';
+/** The facilities of GDD section 03. Content holds their rules. */
+export type BuildingType = StartFacility | 'quarry' | 'dock' | 'granary' | 'market' | 'school' | 'workshop' | 'clinic';
+/** The hall is only ever a starting building. */
+export type BuildableType = Exclude<BuildingType, 'hall'>;
+
+/** A building in the construction queue. A queued one has its materials reserved; an active one has used them. */
+export interface Project {
+  readonly id: ProjectId;
+  readonly type: BuildableType;
+  readonly tileId: TileId;
+  readonly state: 'queued' | 'active';
+}
 
 export interface Building {
   readonly id: BuildingId;
@@ -51,14 +61,23 @@ export interface World {
   ledger: LedgerEntry[];
   /** Sorted by ID. */
   buildings: Building[];
+  /** Construction projects in the order the crew takes them. */
+  queue: Project[];
+  /**
+   * TDD section 02's Tile.revision, by tile ID minus one. It is kept here because `map` is the island as generated
+   * and never changes. It rises whenever what stands or is planned on the cell changes.
+   */
+  tileRevisions: number[];
   residents: Residents;
   shortages: Shortage[];
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'shortages'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'shortages'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
+  readonly queue: readonly Project[];
+  readonly tileRevisions: readonly number[];
   readonly shortages: readonly Shortage[];
 };

@@ -5,6 +5,8 @@ declare const kind: unique symbol;
 export type Id<Kind extends string> = number & { readonly [kind]: Kind };
 export type TileId = Id<'tile'>;
 export type BuildingId = Id<'building'>;
+/** The "queue ID" of TDD section 01. */
+export type ProjectId = Id<'project'>;
 export type EdgeId = Id<'edge'>;
 export type TransactionId = Id<'transaction'>;
 
