@@ -66,6 +66,10 @@ test.each(['Math.floor(1.5)', 'Math.imul(3, 5)', 'Math.min(1, 2)'])('sim-core ma
   expect(await errors('packages/sim-core/probe.ts', `export const x = ${expression};\n`)).toEqual([]);
 });
 
+test.each(['contracts', 'content'])('%s follows the determinism rules, because sim-core runs its code', async (pkg) => {
+  expect(await errors(`packages/${pkg}/probe.ts`, 'export const x = Math.random();\n')).toEqual(['no-restricted-syntax']);
+});
+
 test('any is banned', async () => {
   expect(await errors('packages/client/probe.ts', 'export let x: any;\n')).toContain('@typescript-eslint/no-explicit-any');
 });

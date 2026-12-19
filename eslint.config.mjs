@@ -55,14 +55,15 @@ export default tseslint.config(
   // Tests may reach for the test runner and any package they exercise.
   { files: ['packages/*/test/**'], rules: { 'no-restricted-imports': 'off' } },
   {
-    files: ['packages/{contracts,content,runtime,client}/**'],
+    files: ['packages/{runtime,client}/**'],
     ignores: ['packages/*/test/**'],
     rules: { 'no-restricted-syntax': ['error', noDynamicImport] },
   },
   {
     // TDD section 03: the same seed and log must give bit-identical state on every engine.
-    files: ['packages/sim-core/**'],
-    ignores: ['packages/sim-core/test/**'],
+    // Contracts and content are included because sim-core runs their code.
+    files: ['packages/{contracts,content,sim-core}/**'],
+    ignores: ['packages/*/test/**'],
     rules: {
       'no-restricted-syntax': ['error',
         noDynamicImport,

@@ -46,7 +46,7 @@ Do them in order. Each one ends with a passing test or a visible result, never a
 Create the workspace, the five packages and the headless runner. Wire up CI to run all tests on every push. Enforce the dependency rules from the TDD's module table, for example with a lint rule that stops `sim-core` importing browser code.
 **Done when:** an empty test passes in CI, and a deliberate illegal import fails the build.
 
-### 2. Units and IDs
+### 2. Units and IDs ✅
 Add branded integer IDs that are never reused within a branch. Store money in hundredths of a coin and goods in thousandths of a unit. Use integer days and quarter-day ticks, and reject non-finite or unsafe integers at every boundary.
 **Done when:** unit tests cover conversions, overflow rejection and ID allocation.
 
