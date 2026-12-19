@@ -42,7 +42,7 @@ civilarium/
 
 Do them in order. Each one ends with a passing test or a visible result, never a judgement call.
 
-### 1. Repository and CI
+### 1. Repository and CI ✅
 Create the workspace, the five packages and the headless runner. Wire up CI to run all tests on every push. Enforce the dependency rules from the TDD's module table, for example with a lint rule that stops `sim-core` importing browser code.
 **Done when:** an empty test passes in CI, and a deliberate illegal import fails the build.
 
