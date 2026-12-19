@@ -1,0 +1,99 @@
+import { expect, test } from 'vitest';
+import { dayOfTick, firstTickOfDay, gameDay, units } from '@civilarium/contracts';
+import type { World } from '@civilarium/contracts';
+import { runUntil } from '../clock.ts';
+import { stateHash } from '../hash.ts';
+import { auditLedger, balance, post } from '../ledger.ts';
+import { beds, createVillage, villageRules } from '../village.ts';
+
+const hall = 'store:hall';
+/** Runs to the dawn boundary of a day, so "after 30 days" is day 31. */
+const toDay = (world: World, day: number) => runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules);
+const stock = (world: World) => (['food', 'water', 'wood', 'stone', 'coins'] as const).map((c) => balance(world, hall, c));
+const total = (world: World, where: (e: World['ledger'][number]) => boolean) =>
+  world.ledger.filter(where).reduce((sum, e) => sum + e.quantity, 0);
+
+test('the village starts with the GDD section 02 stock', () => {
+  const world = createVillage('aurel');
+  expect(stock(world)).toEqual([500_000, 160_000, 80_000, 40_000, 20_000]);
+  expect(world.residents).toEqual({ adults: 14, children: 6 });
+  expect(beds(world)).toBe(24);
+  expect(world.buildings.map((b) => b.type)).toEqual(world.map.sites.map((s) => s.facility));
+  expect(auditLedger(world)).toEqual([]);
+});
+
+test('one day makes 24 food and 32 water, and 20 residents use 20 of each', () => {
+  const world = createVillage('aurel');
+  toDay(world, 2);
+  expect(stock(world).slice(0, 2)).toEqual([504_000, 172_000]);
+});
+
+test('after 30 days of a farm and a well, stores match the hand calculation', () => {
+  const world = createVillage('aurel');
+  toDay(world, 31);
+  // Food 500 + 30 * (24 - 20). Water 160 + 30 * (32 - 20) = 520, less 40 over the 480 cap.
+  expect(stock(world)).toEqual([620_000, 480_000, 80_000, 40_000, 20_000]);
+  expect(total(world, (e) => e.recipeId === 'farm')).toBe(720_000);
+  expect(total(world, (e) => e.recipeId === 'well')).toBe(960_000);
+  expect(total(world, (e) => e.causeId === 'daily-needs' && e.commodity === 'food')).toBe(600_000);
+  const waste = world.ledger.filter((e) => e.causeId === 'storage-full');
+  expect(waste.map((e) => [dayOfTick(e.tick), e.commodity, e.quantity])).toEqual([
+    [27, 'water', 4_000], [28, 'water', 12_000], [29, 'water', 12_000], [30, 'water', 12_000],
+  ]);
+  expect(world.shortages).toEqual([]);
+});
+
+test('every change in stock traces to a ledger entry with a tick, a cause and a positive quantity', () => {
+  const world = createVillage('aurel');
+  for (let day = 2; day <= 91; day += 1) {
+    toDay(world, day);
+    expect(auditLedger(world)).toEqual([]);
+  }
+  const buildings = new Set(world.buildings.map((b) => `building:${b.id}`));
+  for (const entry of world.ledger) {
+    expect(entry.quantity).toBeGreaterThan(0);
+    expect(buildings.has(entry.causeId) || ['founding', 'daily-needs', 'storage-full'].includes(entry.causeId)).toBe(true);
+  }
+});
+
+test('hall storage never ends a day above its GDD section 03 caps', () => {
+  const world = createVillage('aurel');
+  post(world, {
+    causeId: 'test-delivery',
+    transfers: (['food', 'water', 'wood', 'stone'] as const).map((commodity) =>
+      ({ source: 'external:test', destination: hall, commodity, quantity: units(2000) })),
+  });
+  toDay(world, 2);
+  expect(stock(world)).toEqual([1_200_000, 480_000, 300_000, 300_000, 20_000]);
+  expect(auditLedger(world)).toEqual([]);
+});
+
+test('residents eat what is left, and unmet need is recorded instead of going negative', () => {
+  const world = createVillage('aurel');
+  world.buildings = world.buildings.filter((b) => b.type !== 'farm');
+  post(world, { causeId: 'test-loss', transfers: [{ source: hall, destination: 'external:test', commodity: 'food', quantity: units(10) }] });
+  toDay(world, 27);
+  // 490 food feeds 20 people for 24 days and leaves 10 for day 25.
+  expect(balance(world, hall, 'food')).toBe(0);
+  expect(world.shortages.map((s) => [dayOfTick(s.tick), s.commodity, s.quantity])).toEqual([[25, 'food', 10_000], [26, 'food', 20_000]]);
+  expect(auditLedger(world)).toEqual([]);
+});
+
+test('a passive village holds 24 residents by day 61 and 680 food on day 361', () => {
+  const world = createVillage('aurel');
+  toDay(world, 30);
+  expect(world.residents).toEqual({ adults: 14, children: 6 });
+  toDay(world, 31);
+  expect(world.residents).toEqual({ adults: 15, children: 7 });
+  toDay(world, 61);
+  expect(world.residents).toEqual({ adults: 16, children: 8 });
+  toDay(world, 361);
+  expect(world.residents).toEqual({ adults: 16, children: 8 });
+  expect(balance(world, hall, 'food')).toBe(680_000);
+  expect(world.shortages).toEqual([]);
+});
+
+test('a passive year repeats to the same hash', () => {
+  const run = () => { const world = createVillage('seed-1'); toDay(world, 361); return stateHash(world); };
+  expect(run()).toBe(run());
+});

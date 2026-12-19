@@ -67,7 +67,7 @@ Add branded integer IDs that are never reused within a branch. Store money in hu
 Advance exactly four ticks per day, with stages at dawn, day close, after settlement and month close (Phase 1 uses only the stages it needs). Commands are sorted by tick and sequence. A transaction that would make any account negative is rejected, and every creation or loss is posted as an explicit source or sink.
 **Done when:** a 360-day run with no commands produces the same state hash twice, and tests show a rejected command spends nothing.
 
-### 6. Starting state and the food ledger
+### 6. Starting state and the food ledger ✅
 Load the GDD's starting stock: 500 food, 160 water, 80 wood, 40 stone, 200 public coins, 20 residents and 24 beds. Each resident uses 1 food and 1 water a day. Ledger entries record tick, transaction, source, destination, good, a positive quantity and a cause. Hall storage caps from GDD section 03 apply. Residents are just a count in Phase 1; citizens arrive in Phase 2.
 **Done when:** after 30 days of a farm and a well, stores match a hand calculation exactly. Every change in stock traces back to a ledger entry.
 

@@ -2,7 +2,7 @@ import { id, tick } from '@civilarium/contracts';
 import type { IdCursor, World } from '@civilarium/contracts';
 import { createIsland } from './island.ts';
 
-/** A world at tick 0 with its island but no stores. The starting stock arrives in Task 6. */
+/** A world at tick 0 with its island but no stores, buildings or people. createVillage adds those. */
 export function createWorld(seed: string): World {
   const map = createIsland(seed);
   return {
@@ -16,5 +16,8 @@ export function createWorld(seed: string): World {
     lastSequence: 0,
     accounts: {},
     ledger: [],
+    buildings: [],
+    residents: { adults: 0, children: 0 },
+    shortages: [],
   };
 }

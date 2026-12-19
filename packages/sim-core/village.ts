@@ -1,0 +1,84 @@
+import { BEDS_PER_HOUSE, dailyNeed, dailyOutput, founders, hallCapacity, startingStock } from '@civilarium/content';
+import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
+import type { BuildingId, Good, Sequenced, Transfer, World, WorldView } from '@civilarium/contracts';
+import type { Rules } from './clock.ts';
+import { balance, openStore, post } from './ledger.ts';
+import { createWorld } from './world.ts';
+
+export const HALL = 'store:hall';
+
+const GOODS: readonly Good[] = ['food', 'water', 'wood', 'stone'];
+const NEEDS = ['food', 'water'] as const;
+
+export const population = (world: WorldView): number => world.residents.adults + world.residents.children;
+
+export const beds = (world: WorldView): number => world.buildings.filter((b) => b.type === 'house').length * BEDS_PER_HOUSE;
+
+/** A world at day 1 with the founders, their buildings and their stock (GDD section 02). */
+export function createVillage(seed: string): World {
+  const world = createWorld(seed);
+  for (const site of world.map.sites) {
+    const { id, cursor } = allocateId<BuildingId>(world.nextId);
+    world.nextId = cursor;
+    world.buildings.push({ id, type: site.facility, tileId: site.tileId });
+  }
+  world.residents = founders;
+  openStore(world, HALL);
+  post(world, {
+    causeId: 'founding',
+    transfers: startingStock.map((item) => ({ ...item, source: 'external:founding', destination: HALL }) as Transfer),
+  });
+  return world;
+}
+
+function produce(world: World): void {
+  for (const building of world.buildings) {
+    const output = dailyOutput[building.type];
+    if (!output) continue;
+    post(world, {
+      causeId: `building:${building.id}`,
+      recipeId: building.type,
+      transfers: [{ source: `external:${building.type}`, destination: HALL, ...output }],
+    });
+  }
+}
+
+/** Everyone eats and drinks from public stores. Need the stores cannot meet is recorded, not carried as debt. */
+function consume(world: World): void {
+  const transfers: Transfer[] = [];
+  for (const commodity of NEEDS) {
+    const need = multiply(dailyNeed[commodity], population(world));
+    const quantity = milliunits(Math.min(need, balance(world, HALL, commodity)));
+    if (quantity > 0) transfers.push({ source: HALL, destination: 'external:consumed', commodity, quantity });
+    if (quantity < need) world.shortages.push({ tick: world.tick, commodity, quantity: milliunits(need - quantity) });
+  }
+  if (transfers.length > 0) post(world, { causeId: 'daily-needs', transfers });
+}
+
+/** TDD section 03 puts waste after consumption, so a full store still keeps what is left once everyone has eaten. */
+function discardOverflow(world: World): void {
+  const transfers = GOODS.flatMap((commodity): Transfer[] => {
+    const over = balance(world, HALL, commodity) - hallCapacity[commodity];
+    return over > 0 ? [{ source: HALL, destination: 'external:waste', commodity, quantity: milliunits(over) }] : [];
+  });
+  if (transfers.length > 0) post(world, { causeId: 'storage-full', transfers });
+}
+
+// PHASE-2: M13 migration replaces this. On Aurel it brings one adult and one child on each of these days.
+const ARRIVAL_DAYS: readonly number[] = [30, 60];
+
+function arrive(world: World): void {
+  if (!ARRIVAL_DAYS.includes(dayOfTick(world.tick))) return;
+  world.residents = { adults: world.residents.adults + 1, children: world.residents.children + 1 };
+}
+
+export const villageRules: Rules<Sequenced, 'unknown-command'> = {
+  // The first real command arrives in Task 8.
+  plan: () => ({ ok: false, reason: 'unknown-command' }),
+  dayClose: (world) => {
+    produce(world);
+    consume(world);
+    discardOverflow(world);
+  },
+  monthClose: arrive,
+};
