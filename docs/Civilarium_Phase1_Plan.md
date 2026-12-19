@@ -50,7 +50,7 @@ Create the workspace, the five packages and the headless runner. Wire up CI to r
 Add branded integer IDs that are never reused within a branch. Store money in hundredths of a coin and goods in thousandths of a unit. Use integer days and quarter-day ticks, and reject non-finite or unsafe integers at every boundary.
 **Done when:** unit tests cover conversions, overflow rejection and ID allocation.
 
-### 3. Pinned math and random numbers
+### 3. Pinned math and random numbers ✅
 - **Math:** write in-house `exp`, `log` and `pow` for `sim-core`; never call `Math.exp`, `Math.pow` or `Math.log` there. Phase 1 only uses `pow` with L = 4, but later phases need these functions to match exactly on every browser.
 - **Random numbers:** use a counter-based generator keyed by seed, system, tick, subject and draw index, with separate streams for weather and decisions.
 
