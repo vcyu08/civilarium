@@ -1,2 +1,3 @@
 // Clock, random streams, map, ledger, reducers, hashes and pinned math (TDD section 01).
-export {};
+export * from './math.ts';
+export * from './random.ts';

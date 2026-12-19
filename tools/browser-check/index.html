@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Civilarium engine check</title>
+<style>body { font: 20px/1.5 system-ui; margin: 3rem; } li { font-family: monospace; }</style>
+<h1 id="result">Checking… (if this stays, the check did not run)</h1>
+<ul id="details"></ul>
+<p id="agent"></p>
+<script type="module">
+  import { goldenMismatches } from '../../packages/sim-core/test/golden.ts';
+  const show = (id) => document.getElementById(id);
+  const wrong = goldenMismatches();
+  show('result').textContent = wrong.length === 0 ? 'PASS: all pinned results match' : `FAIL: ${wrong.length} mismatches`;
+  for (const line of wrong) show('details').appendChild(document.createElement('li')).textContent = line;
+  show('agent').textContent = navigator.userAgent;
+</script>
+</html>

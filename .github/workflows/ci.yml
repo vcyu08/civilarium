@@ -18,3 +18,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm fixtures
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm test:browsers
