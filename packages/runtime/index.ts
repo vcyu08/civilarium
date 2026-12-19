@@ -1,0 +1,2 @@
+// Worker protocol, checkpoints and the IndexedDB adapter (TDD section 01).
+export {};

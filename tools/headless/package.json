@@ -1,0 +1,12 @@
+{
+  "name": "@civilarium/headless",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@civilarium/contracts": "workspace:*",
+    "@civilarium/content": "workspace:*",
+    "@civilarium/runtime": "workspace:*",
+    "@civilarium/sim-core": "workspace:*"
+  }
+}

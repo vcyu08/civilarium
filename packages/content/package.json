@@ -1,0 +1,9 @@
+{
+  "name": "@civilarium/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@civilarium/contracts": "workspace:*" }
+}
