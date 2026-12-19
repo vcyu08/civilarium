@@ -14,13 +14,17 @@ type RequestBody =
   | { readonly type: 'SetSpeed'; readonly speed: Speed }
   | { readonly type: 'Pause' }
   | { readonly type: 'Checkpoint' }
-  | { readonly type: 'Restore' }
+  /**
+   * Loads the nearest save at or before `tick`, or the latest one, and pauses. With `replay`, the commands logged after
+   * that save are applied again at their recorded ticks. Without it, play starts afresh from the save.
+   */
+  | { readonly type: 'Restore'; readonly tick?: Tick; readonly replay: boolean }
   /** Sent after a gap in the deltas. */
   | { readonly type: 'RequestFullState' };
 export type Request = RequestBody & Packet;
 
-/** Never sent in a delta: the first three never change, and the rest only grow, so their new entries are sent instead. */
-type Unsent = 'schemaVersion' | 'seed' | 'map' | 'ledger' | 'shortages';
+/** Never sent in a delta: the first four never change, and the rest only grow, so their new entries are sent instead. */
+type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
 export type Changes = Partial<Omit<World, Unsent>>;
 
 type ResponseBody =

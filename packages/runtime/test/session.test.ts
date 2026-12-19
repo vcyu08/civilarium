@@ -1,37 +1,10 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
-import type { Command, Sequenced, TileId, World } from '@civilarium/contracts';
-import { createVillage, runUntil, stateHash, tileIdAt, villageRules } from '@civilarium/sim-core';
-import { SimLink } from '../messages.ts';
+import type { Command, Sequenced } from '@civilarium/contracts';
+import { createVillage, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
 import type { Request, Response } from '../messages.ts';
-import { Session } from '../session.ts';
+import { at, connect, worldOf } from './connect.ts';
 
-const at = (q: number, r: number): TileId => {
-  const found = tileIdAt(q, r);
-  if (found === null) throw new Error('ocean');
-  return found;
-};
-
-/** A session and its UI joined by a pretend worker boundary: every packet is copied, as postMessage would. */
-function connect(seed = 'aurel') {
-  let now = 0;
-  const seen: Response[] = [];
-  const dropped = { next: false };
-  const session = new Session((response) => {
-    const packet = structuredClone(response);
-    seen.push(packet);
-    if (dropped.next && packet.type === 'Delta') { dropped.next = false; return; }
-    link.receive(packet);
-  });
-  const link = new SimLink((request) => { session.receive(structuredClone(request), now); }, 's1');
-  link.init(seed);
-  const run = (ms: number) => { for (const end = now + ms; now < end;) { now += 16; session.pump(now); } };
-  return { session, link, seen, dropped, run, raw: (packet: unknown) => { session.receive(packet, now); } };
-}
-const worldOf = (link: SimLink): World => {
-  if (!link.world) throw new Error('no world yet');
-  return link.world;
-};
 const types = (seen: readonly Response[]) => seen.map((r) => r.type);
 
 test('Init answers Ready and the full state, paused at day 1', () => {
@@ -153,26 +126,6 @@ test('Pause stops the clock, and the next speed carries on from there', () => {
   expect(worldOf(link).tick).toBeLessThan(stopped + 20);
 });
 
-test('Restore goes back to the last checkpoint, paused, and play continues to the same future', () => {
-  const { session, link, seen, run } = connect();
-  link.setSpeed(20);
-  run(500);
-  link.checkpoint();
-  const saved = seen.at(-1);
-  if (saved?.type !== 'Delta' || saved.hash === undefined) throw new Error('expected a checkpoint hash');
-  const from = worldOf(link).tick;
-  link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
-  expect(session.log).toHaveLength(1);
-  link.restore();
-  expect(worldOf(link).tick).toBe(from);
-  expect(stateHash(worldOf(link))).toBe(saved.hash);
-  expect(session.log).toHaveLength(0);
-  run(500);
-  expect(worldOf(link).tick).toBe(from);
-  const seq = link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
-  expect(seen.at(-1)).toMatchObject({ type: 'Ack', seq });
-});
-
 test('malformed packets are faults that change nothing', () => {
   const { session, link, seen, raw } = connect();
   const before = stateHash(session.world);
@@ -181,6 +134,7 @@ test('malformed packets are faults that change nothing', () => {
   for (const bad of [
     null, 'Pause', {}, { ...base, type: 'Dance' }, { type: 'Pause' }, { ...base, type: 'SetSpeed', speed: 3 },
     { ...base, type: 'Pause', revision: 0.5 }, { ...base, type: 'Init', seed: 4 }, { ...base, type: 'Queue' },
+    { ...base, type: 'Restore' }, { ...base, type: 'Restore', replay: true, tick: -4 },
     ...[{ seq: 0 }, { seq: 1.5 }, { tick: -1 }, { tileId: '1' }, { tileRevision: NaN }, { recipe: 7 }, { type: 'Cheat' },
       { type: 'PlacePath', edge: [1], edgeRevision: 0 }, { type: 'CancelProject', queueId: 1 },
       { type: 'MoveProject', queueId: 1, targetRevision: 0 },

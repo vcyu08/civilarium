@@ -31,13 +31,22 @@ const isCommand: Check = (value) => {
   return true;
 };
 
+/** Checks one entry of a stored command log. */
+export const isLoggedCommand = (entry: unknown): boolean => {
+  try {
+    return isFields(entry) && count(entry['tick']) && isCommand(entry['command']);
+  } catch {
+    return false;
+  }
+};
+
 const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Check>>>> = {
   Init: { seed: text },
   Queue: { command: isCommand },
   SetSpeed: { speed: (value) => speeds.some((speed) => speed === value) },
   Pause: {},
   Checkpoint: {},
-  Restore: {},
+  Restore: { tick: (value) => value === undefined || count(value), replay: (value) => typeof value === 'boolean' },
   RequestFullState: {},
 };
 

@@ -1,0 +1,141 @@
+import { expect, test } from 'vitest';
+import { stateHash } from '@civilarium/sim-core';
+import type { SimLink } from '../messages.ts';
+import { MemoryShelf } from '../shelf.ts';
+import { at, connect, worldOf } from './connect.ts';
+
+const layPath = (link: SimLink, r: number) => link.queue({ type: 'PlacePath', edge: [at(0, r), at(0, r + 1)], edgeRevision: 0 });
+
+/** Day 1: a path. Day 31: a checkpoint. Day 36: another path. Ends on day 41. */
+async function played() {
+  const game = connect();
+  game.link.setSpeed(20);
+  game.run(64);
+  layPath(game.link, 1);
+  game.runToTick(140);
+  layPath(game.link, 2);
+  game.link.setSpeed(20);
+  game.runToTick(160);
+  await game.session.settled();
+  return game;
+}
+
+test('Restore goes back to the last checkpoint, paused, without the later commands', async () => {
+  const { session, link, seen, run } = await played();
+  link.restore();
+  await session.settled();
+  expect(worldOf(link).tick).toBe(120);
+  expect(seen.at(-1)).toMatchObject({ type: 'FullState', hash: stateHash(worldOf(link)) });
+  run(500);
+  expect(worldOf(link).tick).toBe(120);
+  link.setSpeed(20);
+  run(1_000);
+  expect(worldOf(link).edges.length).toBe(7 + 1);
+  expect(session.log).toHaveLength(1);
+});
+
+test('a replay applies the later commands at their recorded ticks', async () => {
+  const { shelf, link: first } = await played();
+  const { session, link, runToTick } = connect({ seed: null, shelf });
+  link.restore({ replay: true });
+  await session.settled();
+  expect(worldOf(link).tick).toBe(120);
+  link.setSpeed(20);
+  runToTick(worldOf(first).tick);
+  expect(session.log).toHaveLength(2);
+  expect(stateHash(worldOf(link))).toBe(stateHash(worldOf(first)));
+});
+
+test('commands given before the first checkpoint can be replayed from day 1', async () => {
+  const shelf = new MemoryShelf();
+  const first = connect({ shelf });
+  first.link.setSpeed(20);
+  first.run(160);
+  layPath(first.link, 1);
+  await first.session.settled();
+  const again = connect({ seed: null, shelf });
+  again.link.restore({ replay: true });
+  await again.session.settled();
+  expect(worldOf(again.link).tick).toBe(0);
+  again.link.setSpeed(20);
+  again.runToTick(worldOf(first.link).tick);
+  expect(stateHash(worldOf(again.link))).toBe(stateHash(worldOf(first.link)));
+});
+
+test('a new command during a replay replaces the rest of the old log', async () => {
+  const { shelf } = await played();
+  const second = connect({ seed: null, shelf });
+  second.link.restore({ replay: true });
+  await second.session.settled();
+  layPath(second.link, 3);
+  second.link.setSpeed(20);
+  second.runToTick(170);
+  await second.session.settled();
+  expect(second.session.log.map((e) => e.tick)).toEqual([expect.any(Number), 120]);
+  const third = connect({ seed: null, shelf });
+  third.link.restore({ replay: true });
+  await third.session.settled();
+  third.link.setSpeed(20);
+  third.runToTick(worldOf(second.link).tick);
+  expect(stateHash(worldOf(third.link))).toBe(stateHash(worldOf(second.link)));
+});
+
+test('going back does not touch the old future until something new is saved', async () => {
+  const { session, link, shelf } = await played();
+  link.restore();
+  await session.settled();
+  expect((await shelf.read()).commands).toHaveLength(2);
+  link.checkpoint();
+  await session.settled();
+  expect((await shelf.read()).commands).toHaveLength(1);
+});
+
+test('requests sent while a restore is loading wait for it', async () => {
+  const { session, link, run } = await played();
+  link.restore();
+  link.setSpeed(20);
+  await session.settled();
+  expect(worldOf(link).tick).toBe(120);
+  run(160);
+  expect(worldOf(link).tick).toBeGreaterThan(120);
+});
+
+test('with nothing saved, Restore is refused and the game goes on', async () => {
+  const { session, link, seen } = connect({ seed: null });
+  link.restore();
+  await session.settled();
+  expect(seen.at(-1)).toMatchObject({ type: 'Fault', fatal: false, message: 'there is no saved game' });
+  link.init('aurel');
+  expect(worldOf(link).tick).toBe(0);
+});
+
+test('a new game replaces the old saves and log', async () => {
+  const { session, link, shelf } = await played();
+  link.init('seed-1');
+  await session.settled();
+  const { saves, commands } = await shelf.read();
+  expect(saves.map((s) => [s.save.snapshot.seed, s.save.tick])).toEqual([['seed-1', 0]]);
+  expect(commands).toEqual([]);
+});
+
+test('a failed write keeps the earlier save, reports once and stops autosaving until asked again', async () => {
+  const { session, link, shelf, seen, runToTick } = await played();
+  const apply = shelf.apply.bind(shelf);
+  shelf.apply = () => Promise.reject(new Error('quota exceeded'));
+  const faults = () => seen.filter((p) => p.type === 'Fault');
+  link.setSpeed(20);
+  runToTick(490);
+  await session.settled();
+  expect(faults()).toHaveLength(1);
+  expect(faults()[0]).toMatchObject({ fatal: false, message: expect.stringContaining('quota exceeded') as string });
+  layPath(link, 3);
+  await session.settled();
+  shelf.apply = apply;
+  expect((await shelf.read()).saves.map((s) => s.save.tick).sort((a, b) => a - b)).toEqual([0, 120]);
+  // The game never stopped, and a manual checkpoint also writes the command that was missed.
+  link.checkpoint();
+  await session.settled();
+  expect((await shelf.read()).commands).toHaveLength(3);
+  expect((await shelf.read()).saves.map((s) => s.save.tick)).toContain(worldOf(link).tick);
+  expect(faults()).toHaveLength(1);
+});

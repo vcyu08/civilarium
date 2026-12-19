@@ -1,12 +1,14 @@
 import { id, tick } from '@civilarium/contracts';
 import type { IdCursor, World } from '@civilarium/contracts';
 import { createIsland } from './island.ts';
+import { rulesHash } from './rules.ts';
 
 /** A world at tick 0 with its island but no stores, buildings or people. createVillage adds those. */
 export function createWorld(seed: string): World {
   const map = createIsland(seed);
   return {
     schemaVersion: '1',
+    rulesHash,
     seed,
     map,
     tick: tick(0),

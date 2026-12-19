@@ -103,7 +103,7 @@ The simulation runs in a Web Worker using the TDD's message set:
 Every packet carries a session ID and revision. A delta is only applied on top of its matching base revision, and any gap triggers a FullState request. Speeds are pause, 1×, 5× and 20×, where 1× is one day per second.
 **Done when:** a browser test runs the island at 20× for 360 days, with UI and worker hashes matching at every checkpoint.
 
-### 12. Saves and replay
+### 12. Saves and replay ✅
 Store the snapshot, content hash, log position and checksum in one IndexedDB transaction, hashing canonical bytes with SHA-256. Write a checkpoint every 30 days. Replay restores the nearest checkpoint and re-applies logged commands at their recorded ticks.
 **Done when:** a dock command saved on day 330 and replayed to day 450 at 1×, 5× and 20× gives identical hashes. This is the Phase 1 slice of A07.
 

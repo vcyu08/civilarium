@@ -1,4 +1,4 @@
-import type { Command, World } from '@civilarium/contracts';
+import type { Command, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Request, RequestContent, Response } from './protocol.ts';
 
@@ -35,7 +35,9 @@ export class SimLink {
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
   pause(): void { this.#post({ type: 'Pause' }); }
   checkpoint(): void { this.#post({ type: 'Checkpoint' }); }
-  restore(): void { this.#post({ type: 'Restore' }); }
+  restore({ tick, replay = false }: { readonly tick?: Tick; readonly replay?: boolean } = {}): void {
+    this.#post({ type: 'Restore', replay, ...(tick === undefined ? {} : { tick }) });
+  }
   close(): void { this.#close(); }
 
   /** Sends a command and returns its number, which the Ack or Reject repeats. */

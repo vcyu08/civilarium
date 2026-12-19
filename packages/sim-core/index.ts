@@ -13,6 +13,7 @@ export * from './production.ts';
 export * from './projects.ts';
 export * from './random.ts';
 export * from './routes.ts';
+export * from './rules.ts';
 export * from './staffing.ts';
 export * from './village.ts';
 export * from './world.ts';

@@ -1,9 +1,11 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
-import type { Command, LoggedCommand, World } from '@civilarium/contracts';
+import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 import { advance, applyCommand, canonicalText, createVillage, stateHash, villageRules } from '@civilarium/sim-core';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
+import { makeSave, SaveFile } from './saves.ts';
+import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: a checkpoint every 30 days. */
 const CHECKPOINT_TICKS = DAYS_PER_MONTH * TICKS_PER_DAY;
@@ -35,11 +37,28 @@ export class Session {
   #log: LoggedCommand<Command>[] = [];
   #failed = false;
   #sent: Sent = { revision: 0, ledger: 0, shortages: 0, parts: new Map() };
-  /** The last checkpoint. Task 12 stores these in IndexedDB. */
-  #saved: { readonly world: World; readonly commands: number } | null = null;
+  /** Logged commands after the restored save, and whether to apply them again. They stay stored until play diverges. */
+  #future: readonly LoggedCommand<Command>[] = [];
+  #replaying = false;
 
-  constructor(reply: (response: Response) => void) {
+  readonly #file: SaveFile;
+  /** Storage work runs one step at a time, in order, while the clock keeps going. */
+  #storage: Promise<void> = Promise.resolve();
+  /** Commands already stored. Only storage steps read or change it. */
+  #stored = 0;
+  /** Off after a failed write, until a manual checkpoint or another game (TDD section 10). */
+  #saving = true;
+  /** Requests that arrived while a save was loading. */
+  #waiting: { readonly request: Request; readonly now: number }[] | null = null;
+
+  constructor(reply: (response: Response) => void, shelf: Shelf) {
     this.#reply = reply;
+    this.#file = new SaveFile(shelf);
+  }
+
+  /** Resolves when everything asked of storage so far is done. */
+  async settled(): Promise<void> {
+    await this.#storage;
   }
 
   get world(): World | null {
@@ -59,18 +78,28 @@ export class Session {
       this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
       return;
     }
-    if (request.type !== 'Init' && request.sessionId !== this.#sessionId) return;
+    if (this.#waiting) {
+      this.#waiting.push({ request, now });
+      return;
+    }
+    // Either of these can be a session's first request.
+    if (request.type === 'Init' || request.type === 'Restore') this.#sessionId = request.sessionId;
+    else if (request.sessionId !== this.#sessionId) return;
     this.#guard(() => { this.#handle(request, now); });
   }
 
   /** Runs whatever ticks are due. */
   pump(now: number): void {
     const world = this.#world;
-    if (!world || this.#failed) return;
+    if (!world || this.#failed || this.#waiting) return;
     this.#guard(() => {
-      for (let ticks = this.#pacer.take(now); ticks > 0; ticks -= 1) {
+      const due = this.#pacer.take(now);
+      // Commands recorded at the restored tick wait for the clock, so the restored state can be seen as it was saved.
+      if (due > 0) this.#replayDue(world);
+      for (let ticks = due; ticks > 0; ticks -= 1) {
         advance(world, villageRules);
         if (world.tick % CHECKPOINT_TICKS === 0) this.#checkpoint(world);
+        this.#replayDue(world);
       }
       this.#sendDelta(world);
     });
@@ -78,17 +107,21 @@ export class Session {
 
   #handle(request: Request, now: number): void {
     if (request.type === 'Init') {
-      this.#sessionId = request.sessionId;
-      this.#saved = null;
-      this.#open(createVillage(request.seed), []);
+      const world = createVillage(request.seed);
+      this.#open(world, [], []);
+      this.#store(async () => {
+        this.#saving = true;
+        await this.#file.clear();
+        this.#stored = 0;
+      });
       this.#post({ type: 'Ready' });
       this.#sendFullState();
+      // Without a save at the start, commands given before day 30 could not be replayed.
+      this.#save(makeSave(world, 0));
       return;
     }
     if (request.type === 'Restore') {
-      if (!this.#saved) throw new Error('there is no checkpoint to restore');
-      this.#open(structuredClone(this.#saved.world), this.#log.slice(0, this.#saved.commands));
-      this.#sendFullState();
+      this.#restore(request.replay, request.tick);
       return;
     }
     const world = this.#world;
@@ -97,14 +130,39 @@ export class Session {
       case 'Queue': this.#apply(world, request.command); break;
       case 'SetSpeed': this.#pacer.setSpeed(request.speed, now); break;
       case 'Pause': this.#pacer.pause(now); break;
-      case 'Checkpoint': this.#checkpoint(world); break;
+      case 'Checkpoint':
+        this.#store(() => { this.#saving = true; });
+        this.#checkpoint(world);
+        break;
       case 'RequestFullState': this.#sendFullState(); break;
     }
   }
 
-  #open(world: World, log: LoggedCommand<Command>[]): void {
+  #restore(replay: boolean, tick?: Tick): void {
+    const waiting: { readonly request: Request; readonly now: number }[] = [];
+    this.#waiting = waiting;
+    this.#storage = this.#storage.then(async () => {
+      try {
+        const { save, commands } = await this.#file.load(tick);
+        this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay);
+        this.#stored = commands.length;
+        this.#saving = true;
+        this.#post({ type: 'Ready' });
+        this.#sendFullState();
+      } catch (error) {
+        // The game that was running, if any, is untouched.
+        this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
+      }
+      this.#waiting = null;
+      for (const { request, now } of waiting) this.receive(request, now);
+    });
+  }
+
+  #open(world: World, log: LoggedCommand<Command>[], future: readonly LoggedCommand<Command>[], replay = false): void {
     this.#world = world;
     this.#log = log;
+    this.#future = future;
+    this.#replaying = replay;
     this.#failed = false;
     this.#pacer.reset();
   }
@@ -112,8 +170,10 @@ export class Session {
   /** The world always rests on a tick boundary here, so the command applies at once, paused or not (TDD section 02). */
   #apply(world: World, command: Command): void {
     const { tick } = world;
+    this.#diverge();
     const outcome = applyCommand(world, command, villageRules);
     this.#log.push({ tick, command });
+    this.#save();
     // The change goes first, so the UI already holds it when the answer arrives.
     this.#sendDelta(world);
     const { seq } = command;
@@ -122,8 +182,50 @@ export class Session {
   }
 
   #checkpoint(world: World): void {
-    this.#saved = { world: structuredClone(world), commands: this.#log.length };
-    this.#sendDelta(world, stateHash(world));
+    if (!this.#replaying) this.#diverge();
+    const hash = stateHash(world);
+    this.#sendDelta(world, hash);
+    this.#save(makeSave(world, this.#log.length, hash));
+  }
+
+  /** Applies the logged commands recorded at this boundary. They are stored already, so only the log takes them. */
+  #replayDue(world: World): void {
+    if (!this.#replaying) return;
+    for (let [next] = this.#future; next && next.tick <= world.tick; [next] = this.#future) {
+      applyCommand(world, next.command, villageRules);
+      this.#log.push(next);
+      this.#future = this.#future.slice(1);
+    }
+  }
+
+  /** Play has left the old log behind, so what followed this point goes. PHASE-6: branches keep it instead. */
+  #diverge(): void {
+    if (this.#future.length === 0) return;
+    this.#future = [];
+    const commands = this.#log.length;
+    this.#store(async () => {
+      await this.#file.truncate(commands);
+      this.#stored = commands;
+    });
+  }
+
+  /** Stores any new commands, and a save if one is given, in a single transaction. */
+  #save(save?: Save): void {
+    const log = this.#log;
+    const upTo = log.length;
+    this.#store(async () => {
+      if (!this.#saving) return;
+      await this.#file.write(this.#stored, log.slice(this.#stored, upTo), save);
+      this.#stored = Math.max(this.#stored, upTo);
+    });
+  }
+
+  /** On a failure the earlier saves stay, autosaving stops and the game goes on (TDD section 10). */
+  #store(work: () => Promise<void> | void): void {
+    this.#storage = this.#storage.then(work).catch((error: unknown) => {
+      this.#saving = false;
+      this.#post({ type: 'Fault', message: `autosave stopped: ${messageOf(error)}`, fatal: false });
+    });
   }
 
   #sendDelta(world: World, hash?: string): void {

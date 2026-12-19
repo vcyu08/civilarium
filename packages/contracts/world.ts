@@ -68,10 +68,12 @@ export interface Shortage {
 
 /**
  * The authoritative state (TDD section 02). Only sim-core changes it, and only through the clock and ledger.
- * rulesHash joins it with saves in Task 12. PHASE-6: branchId joins it with branches.
+ * PHASE-6: branchId joins it with branches.
  */
 export interface World {
   readonly schemaVersion: string;
+  /** The engine and balance tables this world runs on. */
+  readonly rulesHash: string;
   readonly seed: string;
   readonly map: IslandMap;
   /** The next tick to run. Between ticks the world sits on this tick's boundary. */

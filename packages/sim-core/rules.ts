@@ -1,0 +1,23 @@
+import * as content from '@civilarium/content';
+import { stateHash } from './hash.ts';
+
+/** Raise this when the engine itself starts to play the same commands differently. Content changes show by themselves. */
+const RULES_VERSION = 'phase-1.0';
+
+/** State hashes refuse fractions, but rules hold some, so numbers become text. ECMAScript fixes how they are written. */
+export function describeRules(value: unknown): unknown {
+  if (typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map(describeRules);
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, describeRules(field)]));
+  }
+  return value;
+}
+
+const tables = Object.fromEntries(Object.entries(content).filter(([, value]) => typeof value !== 'function'));
+
+/**
+ * Identifies the engine version and every table content exports (TDD section 02). A save made under another hash is
+ * refused, because TDD section 10 forbids quietly putting new balancing tables under an old game.
+ */
+export const rulesHash: string = stateHash(describeRules({ version: RULES_VERSION, tables }));

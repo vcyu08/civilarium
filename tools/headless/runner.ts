@@ -1,11 +1,11 @@
 import type { Fixture } from './fixtures.ts';
 
 /** Runs every fixture, even after a failure, so one CI run reports all broken ones. Returns the failure count. */
-export function runFixtures(fixtures: readonly Fixture[], report: (line: string) => void): number {
+export async function runFixtures(fixtures: readonly Fixture[], report: (line: string) => void): Promise<number> {
   let failed = 0;
   for (const fixture of fixtures) {
     try {
-      fixture.run();
+      await fixture.run();
       report(`PASS ${fixture.id}`);
     } catch (error) {
       failed += 1;
