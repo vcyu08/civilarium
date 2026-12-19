@@ -88,7 +88,7 @@ Add `PlaceBuilding` with sequence number, tile and recipe. The worker checks tec
 Four crew members work through a first-in, first-out queue, using the build days from GDD section 03. A short-handed crew builds proportionally slower. Materials are used when work starts, and the queue can be reordered until then. Add the driftwood rule: when the hall holds under 20 wood, idle adults gather 0.25 wood each per day, logged as an external source.
 **Done when:** a scripted run builds a dock in 6 days with a full crew and 8 days with three workers, and the ledger shows the materials being used.
 
-### 10. Paths, bridges and routes (M05)
+### 10. Paths, bridges and routes (M05) ✅
 - **Costs:** a path costs 1 wood and 1 crew-day per edge; a bridge costs 6 wood and 2 stone over 3 days. Walking takes 10 minutes per edge.
 - **Routing:** A* with hex distance × the cheapest edge cost as the heuristic, ties broken by cell ID, results cached by endpoints and topology version.
 - **Commute share:** min(1, (540 − round-trip minutes) / 480).

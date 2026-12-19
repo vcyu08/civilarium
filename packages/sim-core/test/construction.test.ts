@@ -5,16 +5,20 @@ import { HALL, RESERVED } from '../accounts.ts';
 import { runUntil } from '../clock.ts';
 import { stateHash } from '../hash.ts';
 import { auditLedger, balance, post } from '../ledger.ts';
+import { projectRevision } from '../projects.ts';
 import { idleAdults } from '../staffing.ts';
 import { createVillage, villageRules } from '../village.ts';
-import { at, cancel, coast, inland, place, placed, revisionOf, send, village } from './building.ts';
+import { at, cancel, coast, inland, place, placed, send, village } from './building.ts';
 
 const toDay = (world: World, day: number) => runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules);
 const built = (world: World, type: string) => world.buildings.filter((b) => b.type === type).length;
-const move = (world: World, queueId: ProjectId, before: ProjectId | null): MoveProject => ({
-  type: 'MoveProject', seq: world.lastSequence + 1, tick: world.tick, queueId, before,
-  tileRevision: revisionOf(world, world.queue.find((p) => p.id === queueId)?.tileId ?? coast),
-});
+const move = (world: World, queueId: ProjectId, before: ProjectId | null): MoveProject => {
+  const project = world.queue.find((p) => p.id === queueId);
+  return {
+    type: 'MoveProject', seq: world.lastSequence + 1, tick: world.tick, queueId, before,
+    targetRevision: project ? projectRevision(world, project) : 0,
+  };
+};
 /** Runs until the building stands and returns how many full days that took. */
 function daysToBuild(world: World, type: string): number {
   const before = built(world, type);
@@ -135,8 +139,8 @@ test('idle adults fill a finished building, oldest first, and a staffed dock fee
   toDay(world, 8);
   expect(world.buildings.find((b) => b.type === 'dock')?.workers).toBe(3);
   expect(idleAdults(world)).toBe(0);
-  // Seven days of 24 - 20, and the dock's first 15 on day 7.
-  expect(balance(world, HALL, 'food')).toBe(500_000 + 7 * 4_000 + 15_000);
+  // Seven days of 24 - 20, and the dock's first day on day 7, cut by a 120-minute commute.
+  expect(balance(world, HALL, 'food')).toBe(500_000 + 7 * 4_000 + 13_125);
   // The farm finds nobody until one adult arrives at the end of day 30.
   toDay(world, 31);
   expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.workers)).toEqual([4, 0]);

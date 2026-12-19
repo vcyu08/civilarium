@@ -1,16 +1,20 @@
 import { allocateId } from '@civilarium/contracts';
 import type { BuildingId, Project, World } from '@civilarium/contracts';
-import { beginWork, touchTile } from './projects.ts';
+import { addEdge } from './edges.ts';
+import { beginWork, touchTarget } from './projects.ts';
 
-/** Dawn: opens a finished building, then starts the next project. Only the first project is ever active. */
+/** Dawn: opens a finished building, path or bridge, then starts the next project. Only the first project is ever active. */
 export function updateConstruction(world: World): void {
   const done = world.queue[0];
   if (done?.state === 'active' && done.crewDays === 0) {
-    const { id, cursor } = allocateId<BuildingId>(world.nextId);
-    world.nextId = cursor;
-    world.buildings.push({ id, type: done.type, tileId: done.tileId, workers: 0, remainder: 0 });
+    if ('edge' in done) addEdge(world, done.edge);
+    else {
+      const { id, cursor } = allocateId<BuildingId>(world.nextId);
+      world.nextId = cursor;
+      world.buildings.push({ id, type: done.type, tileId: done.tileId, workers: 0, remainder: 0 });
+    }
     world.queue = world.queue.slice(1);
-    touchTile(world, done.tileId);
+    touchTarget(world, done);
   }
   const next = world.queue[0];
   if (next?.state === 'queued' && world.crew > 0) beginWork(world, next.id);

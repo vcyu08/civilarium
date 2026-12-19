@@ -1,5 +1,5 @@
 import { units } from '@civilarium/contracts';
-import type { BuildableType, Milliunits } from '@civilarium/contracts';
+import type { BuildableType, EdgeMode, Milliunits } from '@civilarium/contracts';
 
 export interface Facility {
   readonly wood: Milliunits;
@@ -29,4 +29,10 @@ export const facilities: Readonly<Record<BuildableType, Facility>> = {
   school: { ...build(20, 10, 8), technology: 'writing' },
   workshop: { ...build(24, 12, 8), technology: 'tools' },
   clinic: { ...build(22, 14, 9), technology: 'sanitation' },
+};
+
+/** Cost and work per edge (GDD section 03). */
+export const edgeWorks: Readonly<Record<EdgeMode, Facility>> = {
+  path: build(1, 0, 1),
+  bridge: build(6, 2, 3),
 };

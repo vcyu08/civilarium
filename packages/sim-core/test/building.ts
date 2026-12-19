@@ -1,6 +1,8 @@
 import type { BuildableType, CancelProject, Command, PlaceBuilding, ProjectId, TileId, World } from '@civilarium/contracts';
 import { applyCommand } from '../clock.ts';
+import { addEdge } from '../edges.ts';
 import { tileIdAt, tilePair } from '../hex.ts';
+import { projectRevision } from '../projects.ts';
 import { createVillage, villageRules } from '../village.ts';
 
 export const at = (q: number, r: number): TileId => {
@@ -11,11 +13,12 @@ export const at = (q: number, r: number): TileId => {
 export const inland = at(0, 2);
 export const coast = at(0, 5);
 
-/** Aurel with a path from the well to the south coast, and one to each extra cell. Path building is Task 10's. */
+/** Aurel with a path from the well to the south coast, and any extra paths. */
 export function village(...extra: readonly (readonly [TileId, TileId])[]): World {
   const world = createVillage('aurel');
   const south = [1, 2, 3, 4].map((r) => [at(0, r), at(0, r + 1)] as const);
-  return { ...world, map: { ...world.map, paths: [...world.map.paths, ...[...south, ...extra].map(([a, b]) => tilePair(a, b))] } };
+  for (const [a, b] of [...south, ...extra]) addEdge(world, tilePair(a, b));
+  return world;
 }
 
 export const revisionOf = (world: World, tileId: TileId): number => world.tileRevisions[tileId - 1] ?? -1;
@@ -26,7 +29,7 @@ export const cancel = (world: World, queueId: ProjectId, change: Partial<CancelP
   const project = world.queue.find((p) => p.id === queueId);
   return {
     type: 'CancelProject', seq: world.lastSequence + 1, tick: world.tick, queueId,
-    tileRevision: project ? revisionOf(world, project.tileId) : 0, ...change,
+    targetRevision: project ? projectRevision(world, project) : 0, ...change,
   };
 };
 export const send = (world: World, command: Command) => applyCommand(world, command, villageRules);

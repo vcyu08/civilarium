@@ -9,10 +9,14 @@ const LABOR_SCALE = 1_000_000;
 const WEATHER_SCALE = 1000;
 const REMAINDER_SCALE = LABOR_SCALE * WEATHER_SCALE;
 
-/** M02's (L/L0)^b. PHASE-2: M14 sets L from skills; until then every worker counts as one, so a full farm has L = 4. */
-function laborFactor(recipe: Recipe, workers: number): number {
-  if (recipe.laborExponent === undefined) return workers >= recipe.jobs ? 1 : 0;
-  return workers === 0 ? 0 : pow(workers / recipe.jobs, recipe.laborExponent);
+/**
+ * M02's (L/L0)^b. PHASE-2: M14 sets L from skills; until then every worker counts as one, so a full farm has L = 4.
+ * Commuting shrinks L. A flat recipe has no curve to shrink, so it loses output in step with the commute.
+ */
+function laborFactor(recipe: Recipe, workers: number, commute: number): number {
+  if (recipe.laborExponent === undefined) return workers >= recipe.jobs ? commute : 0;
+  const labor = workers * commute;
+  return labor === 0 ? 0 : pow(labor / recipe.jobs, recipe.laborExponent);
 }
 
 function weather(recipe: Recipe, day: GameDay): number {
@@ -29,8 +33,8 @@ export interface Output {
  * One day's output, floored to milliunits with the rest carried forward (TDD section 03). The labor factor
  * becomes an integer before weather applies, because 24 * 0.6 in floating point falls just short of 14.4.
  */
-export function dailyOutput(recipe: Recipe, workers: number, day: GameDay, carried: number): Output {
-  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, workers));
+export function dailyOutput(recipe: Recipe, workers: number, day: GameDay, carried: number, commute = 1): Output {
+  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, workers, commute));
   const total = safeInteger(labored * weather(recipe, day) + carried, 'daily output', 0);
   const remainder = total % REMAINDER_SCALE;
   return { quantity: milliunits((total - remainder) / REMAINDER_SCALE), remainder };

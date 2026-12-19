@@ -1,12 +1,15 @@
 import { BEDS_PER_HOUSE, CREW_SIZE, dailyNeed, driftwood, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
-import type { BuildingId, Command, CommandRefusal, Good, Transfer, World, WorldView } from '@civilarium/contracts';
+import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
+import { commuteShareAt } from './commute.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
+import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
+import { routeBetween } from './routes.ts';
 import { fillJobs, idleAdults } from './staffing.ts';
 import { createWorld } from './world.ts';
 
@@ -27,6 +30,7 @@ export function createVillage(seed: string): World {
       id, type: site.facility, tileId: site.tileId, workers: recipeOf(site.facility)?.jobs ?? 0, remainder: 0,
     });
   }
+  for (const pair of world.map.paths) addEdge(world, pair);
   world.residents = founders;
   world.crew = CREW_SIZE;
   openStore(world, HALL);
@@ -38,18 +42,46 @@ export function createVillage(seed: string): World {
   return world;
 }
 
+const storeOf = (building: Building): StoreAccount => `store:building:${building.id}`;
+
+const reachesHall = (world: WorldView, building: Building): boolean => {
+  const hall = world.buildings.find((b) => b.type === 'hall');
+  return hall !== undefined && routeBetween(world, building.tileId, hall.tileId) !== null;
+};
+
+/** Goods with no route to the hall stay at their origin (TDD M05), in a store opened the first time that happens. */
+function deliveryStore(world: World, building: Building): StoreAccount {
+  if (reachesHall(world, building)) return HALL;
+  const own = storeOf(building);
+  if (!world.accounts[own]) openStore(world, own);
+  return own;
+}
+
+/** Sends on whatever waited for a route. PHASE-3: edge capacity limits how much moves in a day. */
+function deliverWaiting(world: World): void {
+  for (const building of world.buildings) {
+    const own = storeOf(building);
+    if (!world.accounts[own] || !reachesHall(world, building)) continue;
+    const transfers = GOODS.flatMap((commodity): Transfer[] => {
+      const quantity = milliunits(balance(world, own, commodity));
+      return quantity > 0 ? [{ source: own, destination: HALL, commodity, quantity }] : [];
+    });
+    if (transfers.length > 0) post(world, { causeId: `delivery:${building.id}`, transfers });
+  }
+}
+
 function produce(world: World): void {
   const day = dayOfTick(world.tick);
   world.buildings = world.buildings.map((building) => {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
-    const { quantity, remainder } = dailyOutput(recipe, building.workers, day, building.remainder);
+    const { quantity, remainder } = dailyOutput(recipe, building.workers, day, building.remainder, commuteShareAt(world, building.tileId));
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
       post(world, {
         causeId: `building:${building.id}`,
         recipeId: building.type,
-        transfers: [{ source: `external:${building.type}`, destination: HALL, commodity: recipe.commodity, quantity }],
+        transfers: [{ source: `external:${building.type}`, destination: deliveryStore(world, building), commodity: recipe.commodity, quantity }],
       });
     }
     return { ...building, remainder };
@@ -95,6 +127,7 @@ function arrive(world: World): void {
 export const villageRules: Rules<Command, CommandRefusal> = {
   plan: planCommand,
   dawn: (world) => {
+    reopenEdges(world);
     updateConstruction(world);
     fillJobs(world);
   },
@@ -102,6 +135,7 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     workOnProject(world);
     gatherDriftwood(world);
     produce(world);
+    deliverWaiting(world);
     consume(world);
     discardOverflow(world);
   },

@@ -1,6 +1,6 @@
-import type { BuildingId, IdCursor, ProjectId, TileId } from './ids.ts';
+import type { BuildingId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
 import type { Good, LedgerEntry, StoreAccount } from './ledger.ts';
-import type { IslandMap, StartFacility } from './map.ts';
+import type { IslandMap, StartFacility, TilePair } from './map.ts';
 import type { Tick } from './time.ts';
 import type { Centicoins, Milliunits } from './units.ts';
 
@@ -11,15 +11,37 @@ export type BuildingType = StartFacility | 'quarry' | 'dock' | 'granary' | 'mark
 /** The hall is only ever a starting building. */
 export type BuildableType = Exclude<BuildingType, 'hall'>;
 
-/** A building in the construction queue. A queued one has its materials reserved; an active one has used them. */
-export interface Project {
+export type EdgeMode = 'path' | 'bridge';
+
+/** A built edge (TDD section 02). PHASE-3: goods capacity and occupied slots join it with the market. */
+export interface Edge {
+  readonly id: EdgeId;
+  readonly endpoints: TilePair;
+  readonly mode: EdgeMode;
+  readonly costMinutes: number;
+  /** Closed while this is set. It clears at the first dawn at or after this tick. */
+  readonly disabledUntil: Tick | null;
+}
+
+/** One entry in the construction queue. A queued one has its materials reserved; an active one has used them. */
+interface Work {
   readonly id: ProjectId;
-  readonly type: BuildableType;
-  readonly tileId: TileId;
   readonly state: 'queued' | 'active';
   /** Work left, in days of one crew member. */
   readonly crewDays: number;
 }
+
+export interface BuildingProject extends Work {
+  readonly type: BuildableType;
+  readonly tileId: TileId;
+}
+
+export interface EdgeProject extends Work {
+  readonly type: EdgeMode;
+  readonly edge: TilePair;
+}
+
+export type Project = BuildingProject | EdgeProject;
 
 export interface Building {
   readonly id: BuildingId;
@@ -70,6 +92,12 @@ export interface World {
    * and never changes. It rises whenever what stands or is planned on the cell changes.
    */
   tileRevisions: number[];
+  /** The same for edges, by "lower-higher" tile IDs. An edge nothing has touched is missing and counts as 0. */
+  edgeRevisions: Record<string, number>;
+  /** Built paths and bridges, sorted by ID. `map.paths` is only where they started. */
+  edges: Edge[];
+  /** Rises whenever an edge is added, closed or reopened (TDD section 02). */
+  topologyVersion: number;
   residents: Residents;
   /** PHASE-2: how many adults work on construction, as a count until citizens hold jobs. */
   crew: number;
@@ -77,11 +105,13 @@ export interface World {
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'shortages'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
   readonly queue: readonly Project[];
   readonly tileRevisions: readonly number[];
+  readonly edgeRevisions: Readonly<Record<string, number>>;
+  readonly edges: readonly Edge[];
   readonly shortages: readonly Shortage[];
 };

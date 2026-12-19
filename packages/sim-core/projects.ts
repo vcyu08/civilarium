@@ -1,39 +1,58 @@
-import { facilities } from '@civilarium/content';
+import { edgeWorks, facilities } from '@civilarium/content';
+import type { Facility } from '@civilarium/content';
 import { allocateId, milliunits } from '@civilarium/contracts';
 import type {
-  Account, BuildableType, CancelProject, Command, CommandRefusal, Milliunits, MoveProject, PlaceBuilding, Project, ProjectId, TileId,
-  Transfer, World, WorldView,
+  Account, CancelProject, Command, CommandRefusal, Milliunits, MoveProject, PlaceBuilding, PlacePath, Project, ProjectId,
+  TileId, Transfer, World, WorldView,
 } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Plan } from './clock.ts';
+import { edgeModeAt } from './edges.ts';
+import { pairKey, tilePair } from './hex.ts';
 import { post } from './ledger.ts';
-import { edgeSet, reach } from './reach.ts';
+import { routeBetween } from './routes.ts';
 import { placementRules } from './sites.ts';
 
 const MATERIALS = ['wood', 'stone'] as const;
 
 const refuse = (reason: CommandRefusal): Plan<CommandRefusal> => ({ ok: false, reason });
 
+const worksOf = (type: Project['type']): Facility => (type === 'path' || type === 'bridge' ? edgeWorks[type] : facilities[type]);
+
 /** Moves a project's materials, or the part of them that `share` returns. Costs of zero are left out. */
-function materials(type: BuildableType, source: Account, destination: Account, share = (cost: Milliunits) => cost): Transfer[] {
-  return MATERIALS.map((commodity) => ({ source, destination, commodity, quantity: share(facilities[type][commodity]) }))
+function materials(type: Project['type'], source: Account, destination: Account, share = (cost: Milliunits) => cost): Transfer[] {
+  return MATERIALS.map((commodity) => ({ source, destination, commodity, quantity: share(worksOf(type)[commodity]) }))
     .filter((transfer) => transfer.quantity > 0);
 }
 
 /** Half a cost, rounded down to whole units: costs are whole, so half of 1 wood is nothing (GDD section 03). */
 const half = (cost: Milliunits): Milliunits => milliunits(Math.floor(cost / 2000) * 1000);
 
-/** Marks a change to what stands or is planned on a cell, which makes commands drawn up before it stale. */
-export function touchTile(world: World, tileId: TileId): void {
-  world.tileRevisions[tileId - 1] = (world.tileRevisions[tileId - 1] ?? 0) + 1;
+/** The revision of the tile or edge a project is on. */
+export const projectRevision = (world: WorldView, project: Project): number =>
+  ('edge' in project ? world.edgeRevisions[pairKey(project.edge)] : world.tileRevisions[project.tileId - 1]) ?? 0;
+
+/** Marks a change to what stands or is planned somewhere, which makes commands drawn up before it stale. */
+export function touchTarget(world: World, project: Project): void {
+  const next = projectRevision(world, project) + 1;
+  if ('edge' in project) world.edgeRevisions[pairKey(project.edge)] = next;
+  else world.tileRevisions[project.tileId - 1] = next;
+}
+
+/** Hands a new project the next ID and puts it last in the queue. */
+function enqueue(world: World, make: (id: ProjectId) => Project): ProjectId {
+  const { id, cursor } = allocateId<ProjectId>(world.nextId);
+  world.nextId = cursor;
+  const project = make(id);
+  world.queue.push(project);
+  touchTarget(world, project);
+  return id;
 }
 
 /** Settlers walk only on built paths, so a site needs an unbroken one from the hall. */
 function hasPathAccess(world: WorldView, tileId: TileId): boolean {
   const hall = world.buildings.find((b) => b.type === 'hall');
-  if (!hall) return false;
-  const paths = edgeSet(world.map.paths);
-  return reach(world.map.tiles, hall.tileId, (edge) => paths.has(edge)).has(tileId);
+  return hall !== undefined && routeBetween(world, hall.tileId, tileId) !== null;
 }
 
 /** Checks technology, terrain and path access; the ledger checks the cost when it posts (TDD section 01). */
@@ -45,28 +64,41 @@ function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevision }: 
   const tile = world.map.tiles[tileId - 1];
   if (!tile) return refuse('unknown-tile');
   if (world.tileRevisions[tileId - 1] !== tileRevision) return refuse('stale-tile');
-  if ([...world.buildings, ...world.queue].some((b) => b.tileId === tileId)) return refuse('occupied');
+  if ([...world.buildings, ...world.queue].some((b) => 'tileId' in b && b.tileId === tileId)) return refuse('occupied');
   if (!placementRules(world.map.tiles, world.map.river)[recipe](tile)) return refuse('wrong-terrain');
   if (!hasPathAccess(world, tileId)) return refuse('no-path-access');
   return {
     ok: true,
     causeId: `command:${seq}`,
     transfers: materials(recipe, HALL, RESERVED),
-    commit: (next) => {
-      const { id, cursor } = allocateId<ProjectId>(next.nextId);
-      next.nextId = cursor;
-      next.queue.push({ id, type: recipe, tileId, state: 'queued', crewDays: facilities[recipe].crewDays });
-      touchTile(next, tileId);
-      return id;
-    },
+    commit: (next) => enqueue(next, (id) => ({ id, type: recipe, tileId, state: 'queued', crewDays: facilities[recipe].crewDays })),
   };
 }
 
+/** The documents set no terrain or access rule for paths, so any two neighboring land cells can be joined. */
+function planPath(world: WorldView, { seq, edge: [a, b], edgeRevision }: PlacePath): Plan<CommandRefusal> {
+  if (!world.map.tiles[a - 1]?.neighbors.includes(b)) return refuse('unknown-edge');
+  const edge = tilePair(a, b);
+  const key = pairKey(edge);
+  if ((world.edgeRevisions[key] ?? 0) !== edgeRevision) return refuse('stale-edge');
+  if (world.edges.some((e) => pairKey(e.endpoints) === key)
+    || world.queue.some((p) => 'edge' in p && pairKey(p.edge) === key)) return refuse('path-exists');
+  const mode = edgeModeAt(world, edge);
+  return {
+    ok: true,
+    causeId: `command:${seq}`,
+    transfers: materials(mode, HALL, RESERVED),
+    commit: (next) => enqueue(next, (id) => ({ id, type: mode, edge, state: 'queued', crewDays: edgeWorks[mode].crewDays })),
+  };
+}
+
+const staleReason = (project: Project): CommandRefusal => ('edge' in project ? 'stale-edge' : 'stale-tile');
+
 /** A full refund while queued, half once work has begun (GDD section 03). */
-function planCancel(world: WorldView, { seq, queueId, tileRevision }: CancelProject): Plan<CommandRefusal> {
+function planCancel(world: WorldView, { seq, queueId, targetRevision }: CancelProject): Plan<CommandRefusal> {
   const project = world.queue.find((p) => p.id === queueId);
   if (!project) return refuse('unknown-project');
-  if (world.tileRevisions[project.tileId - 1] !== tileRevision) return refuse('stale-tile');
+  if (projectRevision(world, project) !== targetRevision) return refuse(staleReason(project));
   return {
     ok: true,
     causeId: `command:${seq}`,
@@ -76,18 +108,18 @@ function planCancel(world: WorldView, { seq, queueId, tileRevision }: CancelProj
       : materials(project.type, 'external:construction', HALL, half),
     commit: (next) => {
       next.queue = next.queue.filter((p) => p.id !== queueId);
-      touchTile(next, project.tileId);
+      touchTarget(next, project);
       return undefined;
     },
   };
 }
 
 /** The queue can be reordered until work starts (GDD section 03), so nothing moves the active project or passes it. */
-function planMove(world: WorldView, { seq, queueId, before, tileRevision }: MoveProject): Plan<CommandRefusal> {
+function planMove(world: WorldView, { seq, queueId, before, targetRevision }: MoveProject): Plan<CommandRefusal> {
   const project = world.queue.find((p) => p.id === queueId);
   const target = world.queue.find((p) => p.id === before);
   if (!project || (before !== null && !target)) return refuse('unknown-project');
-  if (world.tileRevisions[project.tileId - 1] !== tileRevision) return refuse('stale-tile');
+  if (projectRevision(world, project) !== targetRevision) return refuse(staleReason(project));
   if (project.state === 'active' || target?.state === 'active') return refuse('already-started');
   return {
     ok: true,
@@ -107,6 +139,7 @@ function planMove(world: WorldView, { seq, queueId, before, tileRevision }: Move
 export function planCommand(world: WorldView, command: Command): Plan<CommandRefusal> {
   switch (command.type) {
     case 'PlaceBuilding': return planPlacement(world, command);
+    case 'PlacePath': return planPath(world, command);
     case 'CancelProject': return planCancel(world, command);
     case 'MoveProject': return planMove(world, command);
   }
@@ -121,5 +154,5 @@ export function beginWork(world: World, queueId: ProjectId): void {
   if (!posted.ok) throw new Error(`project ${queueId} has lost its reserved ${posted.commodity}`);
   world.queue = world.queue.map((p): Project => (p.id === queueId ? { ...p, state: 'active' } : p));
   // Cancelling now refunds less, so a cancel drawn up before this must not go through.
-  touchTile(world, project.tileId);
+  touchTarget(world, project);
 }

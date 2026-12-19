@@ -1,5 +1,6 @@
 import type { ProjectId, TileId } from './ids.ts';
 import type { Commodity } from './ledger.ts';
+import type { TilePair } from './map.ts';
 import type { Tick } from './time.ts';
 import type { BuildableType } from './world.ts';
 
@@ -8,37 +9,47 @@ export interface Sequenced {
   readonly seq: number;
 }
 
+/** Each command also carries its target's revision as the client saw it, and is refused if that has changed. */
 interface Targeted extends Sequenced {
   /** The tick the client saw. Advisory: the worker applies the command at its own next boundary and logs that. */
   readonly tick: Tick;
-  /** The target tile's revision as the client saw it. If the tile has changed since, the command is refused. */
-  readonly tileRevision: number;
 }
 
 /** TDD section 02. */
 export interface PlaceBuilding extends Targeted {
   readonly type: 'PlaceBuilding';
   readonly tileId: TileId;
+  readonly tileRevision: number;
   readonly recipe: BuildableType;
 }
 
-/** Takes a project off the queue. `tileRevision` is that of the project's tile. */
+/** Builds a path along one edge, or a bridge if the river runs along it. The ends may come in either order. */
+export interface PlacePath extends Targeted {
+  readonly type: 'PlacePath';
+  readonly edge: TilePair;
+  readonly edgeRevision: number;
+}
+
+/** Takes a project off the queue. `targetRevision` is that of the project's tile or edge. */
 export interface CancelProject extends Targeted {
   readonly type: 'CancelProject';
   readonly queueId: ProjectId;
+  readonly targetRevision: number;
 }
 
 /** Moves a queued project to just ahead of another, or to the end when `before` is null. */
 export interface MoveProject extends Targeted {
   readonly type: 'MoveProject';
   readonly queueId: ProjectId;
+  readonly targetRevision: number;
   readonly before: ProjectId | null;
 }
 
-export type Command = PlaceBuilding | CancelProject | MoveProject;
+export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
+  | 'unknown-edge' | 'stale-edge' | 'path-exists'
   | 'unknown-project' | 'already-started';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
