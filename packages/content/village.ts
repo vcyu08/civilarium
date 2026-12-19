@@ -1,5 +1,5 @@
 import { coins, units } from '@civilarium/contracts';
-import type { Good, StartFacility, Transfer } from '@civilarium/contracts';
+import type { Good, Transfer } from '@civilarium/contracts';
 
 /** GDD section 02: the stock the founders land with. */
 export const startingStock: readonly Pick<Transfer, 'commodity' | 'quantity'>[] = [
@@ -22,9 +22,3 @@ export const hallCapacity: Readonly<Record<Good, ReturnType<typeof units>>> = {
 };
 
 export const BEDS_PER_HOUSE = 6;
-
-/** GDD section 03: daily output at full staffing on neutral ground. Task 7 adds labor, weather and the dock. */
-export const dailyOutput: Partial<Readonly<Record<StartFacility, { readonly commodity: Good; readonly quantity: ReturnType<typeof units> }>>> = {
-  farm: { commodity: 'food', quantity: units(24) },
-  well: { commodity: 'water', quantity: units(32) },
-};

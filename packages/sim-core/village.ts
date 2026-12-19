@@ -1,8 +1,9 @@
-import { BEDS_PER_HOUSE, dailyNeed, dailyOutput, founders, hallCapacity, startingStock } from '@civilarium/content';
+import { BEDS_PER_HOUSE, dailyNeed, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
 import type { BuildingId, Good, Sequenced, Transfer, World, WorldView } from '@civilarium/contracts';
 import type { Rules } from './clock.ts';
 import { balance, openStore, post } from './ledger.ts';
+import { dailyOutput } from './production.ts';
 import { createWorld } from './world.ts';
 
 export const HALL = 'store:hall';
@@ -20,7 +21,9 @@ export function createVillage(seed: string): World {
   for (const site of world.map.sites) {
     const { id, cursor } = allocateId<BuildingId>(world.nextId);
     world.nextId = cursor;
-    world.buildings.push({ id, type: site.facility, tileId: site.tileId });
+    world.buildings.push({
+      id, type: site.facility, tileId: site.tileId, workers: recipeOf(site.facility)?.jobs ?? 0, remainder: 0,
+    });
   }
   world.residents = founders;
   openStore(world, HALL);
@@ -32,15 +35,21 @@ export function createVillage(seed: string): World {
 }
 
 function produce(world: World): void {
-  for (const building of world.buildings) {
-    const output = dailyOutput[building.type];
-    if (!output) continue;
-    post(world, {
-      causeId: `building:${building.id}`,
-      recipeId: building.type,
-      transfers: [{ source: `external:${building.type}`, destination: HALL, ...output }],
-    });
-  }
+  const day = dayOfTick(world.tick);
+  world.buildings = world.buildings.map((building) => {
+    const recipe = recipeOf(building.type);
+    if (!recipe) return building;
+    const { quantity, remainder } = dailyOutput(recipe, building.workers, day, building.remainder);
+    // The ledger takes only positive quantities, so an idle building posts nothing.
+    if (quantity > 0) {
+      post(world, {
+        causeId: `building:${building.id}`,
+        recipeId: building.type,
+        transfers: [{ source: `external:${building.type}`, destination: HALL, commodity: recipe.commodity, quantity }],
+      });
+    }
+    return { ...building, remainder };
+  });
 }
 
 /** Everyone eats and drinks from public stores. Need the stores cannot meet is recorded, not carried as debt. */

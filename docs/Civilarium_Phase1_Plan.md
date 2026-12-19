@@ -71,7 +71,7 @@ Advance exactly four ticks per day, with stages at dawn, day close, after settle
 Load the GDD's starting stock: 500 food, 160 water, 80 wood, 40 stone, 200 public coins, 20 residents and 24 beds. Each resident uses 1 food and 1 water a day. Ledger entries record tick, transaction, source, destination, good, a positive quantity and a cause. Hall storage caps from GDD section 03 apply. Residents are just a count in Phase 1; citizens arrive in Phase 2.
 **Done when:** after 30 days of a farm and a well, stores match a hand calculation exactly. Every change in stock traces back to a ledger entry.
 
-### 7. Fixed farm and dock recipes
+### 7. Fixed farm and dock recipes ✅
 These stand in for M02 until Phase 3:
 - **Farm:** 24 × (L/4)^0.55 × weather, with founder skills hard-coded so L = 4. The dry season (days 361–450 inclusive) multiplies output by 0.6.
 - **Dock:** a flat 15 food per day when fully staffed. It isn't affected by the dry season, and there is no fish-stock limit yet.

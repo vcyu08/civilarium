@@ -5,6 +5,7 @@ export * from './hex.ts';
 export * from './island.ts';
 export * from './ledger.ts';
 export * from './math.ts';
+export * from './production.ts';
 export * from './random.ts';
 export * from './village.ts';
 export * from './world.ts';

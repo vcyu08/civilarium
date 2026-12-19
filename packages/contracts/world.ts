@@ -6,10 +6,17 @@ import type { Centicoins, Milliunits } from './units.ts';
 
 export type Balances = Record<Good, Milliunits> & { coins: Centicoins };
 
+/** Facilities in Phase 1. Content holds their rules. */
+export type BuildingType = StartFacility | 'dock';
+
 export interface Building {
   readonly id: BuildingId;
-  readonly type: StartFacility;
+  readonly type: BuildingType;
   readonly tileId: TileId;
+  /** PHASE-2: a count until citizens hold jobs. */
+  readonly workers: number;
+  /** The accumulator of TDD section 03: output too small to post yet, in billionths of a milliunit. */
+  readonly remainder: number;
 }
 
 /** PHASE-2: residents are only a count until citizens and households arrive. */

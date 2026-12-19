@@ -31,8 +31,8 @@ test('one day makes 24 food and 32 water, and 20 residents use 20 of each', () =
 test('after 30 days of a farm and a well, stores match the hand calculation', () => {
   const world = createVillage('aurel');
   toDay(world, 31);
-  // Food 500 + 30 * (24 - 20). Water 160 + 30 * (32 - 20) = 520, less 40 over the 480 cap.
-  expect(stock(world)).toEqual([620_000, 480_000, 80_000, 40_000, 20_000]);
+  // Food 500 + 30 * (24 - 20). Water 160 + 30 * (32 - 20) = 520, less 40 over the 480 cap. Wood 80 + 30 * 4.
+  expect(stock(world)).toEqual([620_000, 480_000, 200_000, 40_000, 20_000]);
   expect(total(world, (e) => e.recipeId === 'farm')).toBe(720_000);
   expect(total(world, (e) => e.recipeId === 'well')).toBe(960_000);
   expect(total(world, (e) => e.causeId === 'daily-needs' && e.commodity === 'food')).toBe(600_000);
@@ -91,6 +91,26 @@ test('a passive village holds 24 residents by day 61 and 680 food on day 361', (
   expect(world.residents).toEqual({ adults: 16, children: 8 });
   expect(balance(world, hall, 'food')).toBe(680_000);
   expect(world.shortages).toEqual([]);
+});
+
+test('a passive village runs out of food on day 431 of the dry season and misses 184', () => {
+  const world = createVillage('aurel');
+  toDay(world, 451);
+  expect(balance(world, hall, 'food')).toBe(0);
+  expect(world.shortages.every((s) => s.commodity === 'food')).toBe(true);
+  expect(world.shortages.map((s) => dayOfTick(s.tick))).toEqual(Array.from({ length: 20 }, (_, i) => 431 + i));
+  expect(world.shortages.reduce((sum, s) => sum + s.quantity, 0)).toBe(184_000);
+  expect(auditLedger(world)).toEqual([]);
+});
+
+test('a short-handed farm carries its remainder in the building and posts whole thousandths', () => {
+  const world = createVillage('aurel');
+  world.buildings = world.buildings.map((b) => (b.type === 'farm' ? { ...b, workers: 3 } : b));
+  toDay(world, 4);
+  // 20.4876... a day: three days make 61.4633..., where flooring alone would give 61.461.
+  expect(total(world, (e) => e.recipeId === 'farm')).toBe(Math.floor(3 * 24_000 * 0.75 ** 0.55));
+  expect(world.buildings.find((b) => b.type === 'farm')?.remainder).toBeGreaterThan(0);
+  expect(auditLedger(world)).toEqual([]);
 });
 
 test('a passive year repeats to the same hash', () => {
