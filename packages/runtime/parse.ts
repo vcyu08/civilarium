@@ -1,0 +1,53 @@
+import type { Command } from '@civilarium/contracts';
+import { speeds } from './pacer.ts';
+import type { Request } from './protocol.ts';
+
+type Fields = Readonly<Record<string, unknown>>;
+type Check = (value: unknown) => boolean;
+
+const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+const text: Check = (value) => typeof value === 'string';
+const count: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 0;
+const entityId: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 1;
+const entityPair: Check = (value) => Array.isArray(value) && value.length === 2 && value.every(entityId);
+
+const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Check>>>> = {
+  // The rules refuse an unknown recipe or tile with a reason; here they only need the right shape.
+  PlaceBuilding: { tileId: entityId, tileRevision: count, recipe: text },
+  PlacePath: { edge: entityPair, edgeRevision: count },
+  CancelProject: { queueId: entityId, targetRevision: count },
+  MoveProject: { queueId: entityId, targetRevision: count, before: (value) => value === null || entityId(value) },
+};
+
+function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {
+  for (const [name, check] of Object.entries(checks)) {
+    if (!check(fields[name])) throw new TypeError(`${what} has a bad ${name}`);
+  }
+}
+
+const isCommand: Check = (value) => {
+  if (!isFields(value) || typeof value['type'] !== 'string' || !Object.hasOwn(commandFields, value['type'])) return false;
+  has(value, { seq: entityId, tick: count, ...commandFields[value['type'] as Command['type']] }, value['type']);
+  return true;
+};
+
+const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Check>>>> = {
+  Init: { seed: text },
+  Queue: { command: isCommand },
+  SetSpeed: { speed: (value) => speeds.some((speed) => speed === value) },
+  Pause: {},
+  Checkpoint: {},
+  Restore: {},
+  RequestFullState: {},
+};
+
+/** Validates a packet at the worker boundary (TDD section 02). Throws when it is not a well-formed request. */
+export function parseRequest(data: unknown): Request {
+  if (!isFields(data) || typeof data['type'] !== 'string' || !Object.hasOwn(requestFields, data['type'])) {
+    throw new TypeError('unknown request');
+  }
+  const type = data['type'] as Request['type'];
+  has(data, { sessionId: text, revision: count, ...requestFields[type] }, type);
+  // Every field of this request type has just been checked.
+  return data as unknown as Request;
+}

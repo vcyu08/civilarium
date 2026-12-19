@@ -95,7 +95,7 @@ Four crew members work through a first-in, first-out queue, using the build days
 
 **Done when:** **A06** passes (closing the only bridge stops deliveries; reopening restores routes on the next graph revision). Commute-share tests also cover round trips of 60, 120 and 200 minutes.
 
-### 11. Worker runtime
+### 11. Worker runtime ✅
 The simulation runs in a Web Worker using the TDD's message set:
 - **The UI sends:** Init, Queue, SetSpeed, Pause, Checkpoint, Restore.
 - **The worker returns:** Ready, Ack, Reject, Delta, FullState, Fault.

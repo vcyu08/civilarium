@@ -1,0 +1,228 @@
+import { expect, test } from 'vitest';
+import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
+import type { Command, Sequenced, TileId, World } from '@civilarium/contracts';
+import { createVillage, runUntil, stateHash, tileIdAt, villageRules } from '@civilarium/sim-core';
+import { SimLink } from '../messages.ts';
+import type { Request, Response } from '../messages.ts';
+import { Session } from '../session.ts';
+
+const at = (q: number, r: number): TileId => {
+  const found = tileIdAt(q, r);
+  if (found === null) throw new Error('ocean');
+  return found;
+};
+
+/** A session and its UI joined by a pretend worker boundary: every packet is copied, as postMessage would. */
+function connect(seed = 'aurel') {
+  let now = 0;
+  const seen: Response[] = [];
+  const dropped = { next: false };
+  const session = new Session((response) => {
+    const packet = structuredClone(response);
+    seen.push(packet);
+    if (dropped.next && packet.type === 'Delta') { dropped.next = false; return; }
+    link.receive(packet);
+  });
+  const link = new SimLink((request) => { session.receive(structuredClone(request), now); }, 's1');
+  link.init(seed);
+  const run = (ms: number) => { for (const end = now + ms; now < end;) { now += 16; session.pump(now); } };
+  return { session, link, seen, dropped, run, raw: (packet: unknown) => { session.receive(packet, now); } };
+}
+const worldOf = (link: SimLink): World => {
+  if (!link.world) throw new Error('no world yet');
+  return link.world;
+};
+const types = (seen: readonly Response[]) => seen.map((r) => r.type);
+
+test('Init answers Ready and the full state, paused at day 1', () => {
+  const { link, seen, run } = connect();
+  expect(types(seen)).toEqual(['Ready', 'FullState']);
+  expect(stateHash(worldOf(link))).toBe(stateHash(createVillage('aurel')));
+  run(5_000);
+  expect(worldOf(link).tick).toBe(0);
+  expect(seen).toHaveLength(2);
+});
+
+test('deltas keep the UI copy equal to the worker, with matching hashes at every 30-day checkpoint', () => {
+  const { session, link, seen, run } = connect();
+  link.setSpeed(20);
+  const hashes: number[] = [];
+  for (let i = 0; i < 400; i += 1) {
+    const from = seen.length;
+    run(16);
+    expect(worldOf(link).revision).toBe(session.world?.revision);
+    for (const packet of seen.slice(from)) {
+      if (packet.type !== 'Delta' || packet.hash === undefined) continue;
+      hashes.push(worldOf(link).tick);
+      // A checkpoint ends its own delta, but later ticks of the same frame may already have followed it.
+      if (packet === seen.at(-1)) expect(stateHash(worldOf(link))).toBe(packet.hash);
+    }
+  }
+  expect(hashes.length).toBe(Math.floor(worldOf(link).tick / 120));
+  expect(stateHash(worldOf(link))).toBe(stateHash(session.world));
+});
+
+test('a delta carries only what changed and new ledger entries', () => {
+  const { link, seen, run } = connect();
+  link.setSpeed(1);
+  run(256);
+  const delta = seen.at(-1);
+  if (delta?.type !== 'Delta') throw new Error('expected a delta');
+  expect(Object.keys(delta.changes).sort()).toEqual(['revision', 'tick']);
+  expect(delta.appended.ledger).toEqual([]);
+  run(1_000);
+  const total = seen.reduce((sum, p) => sum + (p.type === 'Delta' ? p.appended.ledger.length : 0), 0);
+  expect(total).toBe(worldOf(link).ledger.length - createVillage('aurel').ledger.length);
+});
+
+test('a missed delta makes the UI ask for the full state, and it ignores deltas until that comes', () => {
+  const { session, link, seen, dropped, run } = connect();
+  link.setSpeed(5);
+  run(100);
+  dropped.next = true;
+  run(200);
+  expect(types(seen).filter((t) => t === 'FullState')).toHaveLength(2);
+  run(1_000);
+  expect(stateHash(worldOf(link))).toBe(stateHash(session.world));
+});
+
+test('an accepted command is acknowledged with its tick and queue ID, even while paused', () => {
+  const { link, seen } = connect();
+  const seq = link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+  const ack = seen.at(-1);
+  expect(ack).toMatchObject({ type: 'Ack', seq, tick: 0, queueId: worldOf(link).queue[0]?.id });
+  expect(ack?.revision).toBe(worldOf(link).revision);
+});
+
+test('a refused command is rejected with its reason and the current revision', () => {
+  const { link, seen } = connect();
+  const seq = link.queue({ type: 'PlaceBuilding', recipe: 'dock', tileId: at(0, 5), tileRevision: 0 });
+  expect(seen.at(-1)).toMatchObject({ type: 'Reject', seq, tick: 0, reason: 'no-path-access', revision: worldOf(link).revision });
+  expect(worldOf(link).ledger).toHaveLength(createVillage('aurel').ledger.length);
+});
+
+test('the log records the tick each command was really applied at, and replaying it gives the same hash', () => {
+  const { session, link, run } = connect();
+  link.setSpeed(20);
+  for (const r of [1, 2, 3, 4]) {
+    run(333);
+    link.queue({ type: 'PlacePath', edge: [at(0, r), at(0, r + 1)], edgeRevision: 0 });
+  }
+  link.queue({ type: 'PlaceBuilding', recipe: 'dock', tileId: at(0, 5), tileRevision: 0 });
+  run(3_000);
+  link.queue({ type: 'PlaceBuilding', recipe: 'dock', tileId: at(0, 5), tileRevision: 0 });
+  run(2_000);
+  expect(session.log).toHaveLength(6);
+  expect(session.log.map((e) => e.tick > 0)).toEqual(Array(6).fill(true));
+  const replayed = createVillage('aurel');
+  runUntil(replayed, session.log, worldOf(link).tick, villageRules);
+  expect(replayed.buildings.some((b) => b.type === 'dock')).toBe(true);
+  expect(stateHash(replayed)).toBe(stateHash(worldOf(link)));
+});
+
+test('speed does not change the result', () => {
+  const end = firstTickOfDay(gameDay(20));
+  const hashes = ([1, 5, 20] as const).map((speed) => {
+    const { session, link, run } = connect();
+    link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+    link.setSpeed(speed);
+    run(20_000 / speed - 1_000 / speed);
+    link.pause();
+    const replayed = createVillage('aurel');
+    runUntil(replayed, session.log, tick(Math.max(end, worldOf(link).tick)), villageRules);
+    const live = structuredClone(worldOf(link));
+    runUntil(live, [], replayed.tick, villageRules);
+    expect(stateHash(live)).toBe(stateHash(replayed));
+    return session.world && session.world.tick <= end ? stateHash(live) : 'ran past the end';
+  });
+  expect(new Set(hashes).size).toBe(1);
+});
+
+test('Pause stops the clock, and the next speed carries on from there', () => {
+  const { link, run } = connect();
+  link.setSpeed(20);
+  run(160);
+  link.pause();
+  const stopped = worldOf(link).tick;
+  expect(stopped).toBeGreaterThan(0);
+  run(5_000);
+  expect(worldOf(link).tick).toBe(stopped);
+  link.setSpeed(20);
+  run(160);
+  expect(worldOf(link).tick).toBeGreaterThan(stopped);
+  expect(worldOf(link).tick).toBeLessThan(stopped + 20);
+});
+
+test('Restore goes back to the last checkpoint, paused, and play continues to the same future', () => {
+  const { session, link, seen, run } = connect();
+  link.setSpeed(20);
+  run(500);
+  link.checkpoint();
+  const saved = seen.at(-1);
+  if (saved?.type !== 'Delta' || saved.hash === undefined) throw new Error('expected a checkpoint hash');
+  const from = worldOf(link).tick;
+  link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+  expect(session.log).toHaveLength(1);
+  link.restore();
+  expect(worldOf(link).tick).toBe(from);
+  expect(stateHash(worldOf(link))).toBe(saved.hash);
+  expect(session.log).toHaveLength(0);
+  run(500);
+  expect(worldOf(link).tick).toBe(from);
+  const seq = link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+  expect(seen.at(-1)).toMatchObject({ type: 'Ack', seq });
+});
+
+test('malformed packets are faults that change nothing', () => {
+  const { session, link, seen, raw } = connect();
+  const before = stateHash(session.world);
+  const base = { sessionId: 's1', revision: 0 };
+  const place = { type: 'PlaceBuilding', seq: 1, tick: 0, tileId: 1, tileRevision: 0, recipe: 'dock' };
+  for (const bad of [
+    null, 'Pause', {}, { ...base, type: 'Dance' }, { type: 'Pause' }, { ...base, type: 'SetSpeed', speed: 3 },
+    { ...base, type: 'Pause', revision: 0.5 }, { ...base, type: 'Init', seed: 4 }, { ...base, type: 'Queue' },
+    ...[{ seq: 0 }, { seq: 1.5 }, { tick: -1 }, { tileId: '1' }, { tileRevision: NaN }, { recipe: 7 }, { type: 'Cheat' },
+      { type: 'PlacePath', edge: [1], edgeRevision: 0 }, { type: 'CancelProject', queueId: 1 },
+      { type: 'MoveProject', queueId: 1, targetRevision: 0 },
+    ].map((change) => ({ ...base, type: 'Queue', command: { ...place, ...change } })),
+  ]) {
+    const count = seen.length;
+    raw(bad);
+    expect(types(seen.slice(count)), JSON.stringify(bad)).toEqual(['Fault']);
+  }
+  expect(stateHash(session.world)).toBe(before);
+  link.setSpeed(1);
+  expect(link.fault).toBeNull();
+});
+
+test('packets from another session are ignored on both sides', () => {
+  const { link, seen, raw, run } = connect();
+  const stray: Request = { type: 'SetSpeed', sessionId: 'old', revision: 0, speed: 20 };
+  raw(stray);
+  run(1_000);
+  expect(worldOf(link).tick).toBe(0);
+  const full = seen.find((p) => p.type === 'FullState');
+  if (!full) throw new Error('no full state');
+  link.receive({ ...full, sessionId: 'old', world: { ...full.world, tick: tick(99) } });
+  expect(worldOf(link).tick).toBe(0);
+});
+
+test('an engine failure stops the clock and is reported, instead of running on from a broken state', () => {
+  const { session, link, seen, run } = connect();
+  if (session.world) session.world.accounts = {};
+  link.setSpeed(20);
+  run(1_000);
+  const faults = seen.filter((p) => p.type === 'Fault');
+  expect(faults).toHaveLength(1);
+  expect(link.fault).toContain('not open');
+  link.init('aurel');
+  expect(link.fault).toBeNull();
+  expect(worldOf(link).tick).toBe(0);
+});
+
+test('commands are numbered by the link, so they never repeat', () => {
+  const { link } = connect();
+  const place: Omit<Extract<Command, { type: 'PlacePath' }>, keyof Sequenced | 'tick'> =
+    { type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 };
+  expect([link.queue(place), link.queue(place), link.queue(place)]).toEqual([1, 2, 3]);
+});

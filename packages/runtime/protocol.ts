@@ -1,0 +1,52 @@
+import type { Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
+import type { Speed } from './pacer.ts';
+
+/** On every packet (TDD section 10). From the UI, `revision` is the last one it saw; from the worker, the current one. */
+interface Packet {
+  readonly sessionId: string;
+  readonly revision: number;
+}
+
+type RequestBody =
+  | { readonly type: 'Init'; readonly seed: string }
+  | { readonly type: 'Queue'; readonly command: Command }
+  /** Also starts the clock when it is paused. */
+  | { readonly type: 'SetSpeed'; readonly speed: Speed }
+  | { readonly type: 'Pause' }
+  | { readonly type: 'Checkpoint' }
+  | { readonly type: 'Restore' }
+  /** Sent after a gap in the deltas. */
+  | { readonly type: 'RequestFullState' };
+export type Request = RequestBody & Packet;
+
+/** Never sent in a delta: the first three never change, and the rest only grow, so their new entries are sent instead. */
+type Unsent = 'schemaVersion' | 'seed' | 'map' | 'ledger' | 'shortages';
+export type Changes = Partial<Omit<World, Unsent>>;
+
+type ResponseBody =
+  | { readonly type: 'Ready' }
+  /** The command was applied at `tick`, which is the tick in the log. */
+  | { readonly type: 'Ack'; readonly seq: number; readonly tick: Tick; readonly queueId?: ProjectId }
+  | {
+      readonly type: 'Reject'; readonly seq: number; readonly tick: Tick;
+      readonly reason: CommandRefusal | 'stale-sequence' | `insufficient-${string}`;
+    }
+  | {
+      readonly type: 'Delta';
+      /** The revision this builds on. A UI at any other revision has missed something. */
+      readonly baseRevision: number;
+      readonly changes: Changes;
+      readonly appended: { readonly ledger: readonly LedgerEntry[]; readonly shortages: readonly Shortage[] };
+      /** Ticks the worker is behind the chosen speed. */
+      readonly lag: number;
+      /** The state hash, when this delta ends at a checkpoint. */
+      readonly hash?: string;
+    }
+  | { readonly type: 'FullState'; readonly world: World; readonly hash: string }
+  /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
+  | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
+export type Response = ResponseBody & Packet;
+
+/** A packet before its sender adds the session and revision. */
+export type RequestContent = RequestBody;
+export type ResponseContent = ResponseBody;

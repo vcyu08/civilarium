@@ -1,0 +1,81 @@
+import type { Command, World } from '@civilarium/contracts';
+import type { Speed } from './pacer.ts';
+import type { Request, RequestContent, Response } from './protocol.ts';
+
+/** What the UI fills in; the link adds the number and the tick. */
+type Numbered = 'seq' | 'tick';
+type Unnumbered<C> = C extends Command ? Omit<C, Numbered> : never;
+export type CommandContent = Unnumbered<Command>;
+
+/** The UI's side of the protocol: it keeps a read-only copy of the world and asks for a new one after a gap. */
+export class SimLink {
+  readonly #send: (request: Request) => void;
+  readonly #sessionId: string;
+  readonly #close: () => void;
+  #world: World | null = null;
+  #waiting = false;
+  #lastSeq = 0;
+  #lag = 0;
+  #fault: string | null = null;
+
+  constructor(send: (request: Request) => void, sessionId: string, close: () => void = () => undefined) {
+    this.#send = send;
+    this.#sessionId = sessionId;
+    this.#close = close;
+  }
+
+  /** The latest copy. Each update makes a new object, so a changed reference means a changed world. */
+  get world(): World | null { return this.#world; }
+  /** Ticks the worker is behind the chosen speed. */
+  get lag(): number { return this.#lag; }
+  /** Why the simulation stopped, if it did. */
+  get fault(): string | null { return this.#fault; }
+
+  init(seed: string): void { this.#post({ type: 'Init', seed }); }
+  setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
+  pause(): void { this.#post({ type: 'Pause' }); }
+  checkpoint(): void { this.#post({ type: 'Checkpoint' }); }
+  restore(): void { this.#post({ type: 'Restore' }); }
+  close(): void { this.#close(); }
+
+  /** Sends a command and returns its number, which the Ack or Reject repeats. */
+  queue(content: CommandContent): number {
+    if (!this.#world) throw new Error('the simulation is not ready');
+    // Numbers only rise, even after a restore, so no command is taken for a resend.
+    this.#lastSeq = Math.max(this.#lastSeq, this.#world.lastSequence) + 1;
+    this.#post({ type: 'Queue', command: { ...content, seq: this.#lastSeq, tick: this.#world.tick } });
+    return this.#lastSeq;
+  }
+
+  receive(response: Response): void {
+    if (response.sessionId !== this.#sessionId) return;
+    if (response.type === 'FullState') {
+      this.#world = response.world;
+      this.#waiting = false;
+      this.#fault = null;
+    } else if (response.type === 'Fault' && response.fatal) {
+      this.#fault = response.message;
+    } else if (response.type === 'Delta') {
+      const world = this.#world;
+      if (!world || this.#waiting) return;
+      // TDD section 10: a delta fits only the revision it was made from.
+      if (response.baseRevision !== world.revision) {
+        this.#waiting = true;
+        this.#post({ type: 'RequestFullState' });
+        return;
+      }
+      const { changes, appended, lag } = response;
+      this.#lag = lag;
+      this.#world = {
+        ...world,
+        ...changes,
+        ledger: appended.ledger.length === 0 ? world.ledger : [...world.ledger, ...appended.ledger],
+        shortages: appended.shortages.length === 0 ? world.shortages : [...world.shortages, ...appended.shortages],
+      };
+    }
+  }
+
+  #post(content: RequestContent): void {
+    this.#send({ ...content, sessionId: this.#sessionId, revision: this.#world?.revision ?? 0 });
+  }
+}

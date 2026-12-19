@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "types": ["node"], "allowJs": true },
+  "compilerOptions": { "types": ["node"], "lib": ["ES2023", "WebWorker"], "allowJs": true },
   "include": ["*.ts", "*.mjs", "tools/**/*.ts", "packages/*/test/**/*.ts"]
 }
