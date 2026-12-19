@@ -56,7 +56,7 @@ Add branded integer IDs that are never reused within a branch. Store money in hu
 
 **Done when:** golden-value tests pass bit for bit in Node, Chrome, Safari and Firefox (run with Vitest's browser mode or Playwright).
 
-### 4. Hex map and the Aurel seed
+### 4. Hex map and the Aurel seed ✅
 - **Grid:** a radius-5 axial grid of 91 cells, with IDs sorted by r then q and neighbor links.
 - **Terrain:** generated from seeded noise fields.
 - **Validation:** retry up to 16 derived seeds, then fall back to the built-in Aurel layout. Each map must have connected start paths, an empty fertile tile, a reachable stone deposit and a free coast.

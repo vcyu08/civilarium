@@ -1,11 +1,12 @@
 import { safeInteger } from '@civilarium/contracts';
 import type { Tick } from '@civilarium/contracts';
+import { utf8 } from './utf8.ts';
 
 /**
  * TDD section 03: separate domains, so adding a draw to one system never shifts another's.
  * These numbers are part of every saved world. Add new ones; never change or reuse one.
  */
-export const streams = { weather: 1, decisions: 2 } as const;
+export const streams = { weather: 1, decisions: 2, terrain: 3 } as const;
 
 export type SeedKey = readonly [low: number, high: number];
 type Words = readonly [number, number, number, number];
@@ -35,18 +36,6 @@ export function philox4x32(counter: Words, key: SeedKey): Words {
     k1 = (k1 + 0xbb67ae85) >>> 0;
   }
   return [a, b, c, d];
-}
-
-function utf8(text: string): number[] {
-  const bytes: number[] = [];
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
-    else if (code < 0x10000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-    else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-  }
-  return bytes;
 }
 
 /** Turns the World record's text seed into a generator key with 64-bit FNV-1a. */
