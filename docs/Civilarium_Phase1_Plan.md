@@ -63,7 +63,7 @@ Add branded integer IDs that are never reused within a branch. Store money in hu
 
 **Done when:** **A01** passes. Generating 1,000 seeds twice gives 91 unique cells, legal starts, a reachable quarry and coast, and identical hashes for each seed.
 
-### 5. Clock and transaction order
+### 5. Clock and transaction order ✅
 Advance exactly four ticks per day, with stages at dawn, day close, after settlement and month close (Phase 1 uses only the stages it needs). Commands are sorted by tick and sequence. A transaction that would make any account negative is rejected, and every creation or loss is posted as an explicit source or sink.
 **Done when:** a 360-day run with no commands produces the same state hash twice, and tests show a rejected command spends nothing.
 
