@@ -84,7 +84,7 @@ Round down to thousandths of a unit and carry the remainder in the building's ac
 Add `PlaceBuilding` with sequence number, tile and recipe. The worker checks technology, terrain, cost and path access against the current state. Success reserves materials and returns a queue ID. Failure returns a reason and spends nothing. Cancelling before work starts refunds in full; cancelling active work refunds half the materials, rounded down.
 **Done when:** tests cover every rejection reason, the refund rules and a command against an out-of-date tile revision.
 
-### 9. Construction crew and queue
+### 9. Construction crew and queue ✅
 Four crew members work through a first-in, first-out queue, using the build days from GDD section 03. A short-handed crew builds proportionally slower. Materials are used when work starts, and the queue can be reordered until then. Add the driftwood rule: when the hall holds under 20 wood, idle adults gather 0.25 wood each per day, logged as an external source.
 **Done when:** a scripted run builds a dock in 6 days with a full crew and 8 days with three workers, and the ledger shows the materials being used.
 

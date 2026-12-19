@@ -106,6 +106,8 @@ test('a passive village runs out of food on day 431 of the dry season and misses
 test('a short-handed farm carries its remainder in the building and posts whole thousandths', () => {
   const world = createVillage('aurel');
   world.buildings = world.buildings.map((b) => (b.type === 'farm' ? { ...b, workers: 3 } : b));
+  // Nobody is idle, so the open job stays open: 3 farmers, 1 at the well, 2 loggers and 4 crew.
+  world.residents = { adults: 10, children: 6 };
   toDay(world, 4);
   // 20.4876... a day: three days make 61.4633..., where flooring alone would give 61.461.
   expect(total(world, (e) => e.recipeId === 'farm')).toBe(Math.floor(3 * 24_000 * 0.75 ** 0.55));

@@ -17,6 +17,8 @@ export interface Project {
   readonly type: BuildableType;
   readonly tileId: TileId;
   readonly state: 'queued' | 'active';
+  /** Work left, in days of one crew member. */
+  readonly crewDays: number;
 }
 
 export interface Building {
@@ -69,6 +71,8 @@ export interface World {
    */
   tileRevisions: number[];
   residents: Residents;
+  /** PHASE-2: how many adults work on construction, as a count until citizens hold jobs. */
+  crew: number;
   shortages: Shortage[];
 }
 

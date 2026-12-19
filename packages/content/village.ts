@@ -21,4 +21,7 @@ export const hallCapacity: Readonly<Record<Good, ReturnType<typeof units>>> = {
   food: units(1200), water: units(480), wood: units(300), stone: units(300),
 };
 
+/** GDD section 03: while the hall holds less wood than this, each idle adult gathers some a day. */
+export const driftwood = { below: units(20), perAdult: units(0.25) } as const;
+
 export const BEDS_PER_HOUSE = 6;

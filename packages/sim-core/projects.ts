@@ -1,7 +1,7 @@
 import { facilities } from '@civilarium/content';
 import { allocateId, milliunits } from '@civilarium/contracts';
 import type {
-  Account, BuildableType, CancelProject, Command, CommandRefusal, Milliunits, PlaceBuilding, Project, ProjectId, TileId,
+  Account, BuildableType, CancelProject, Command, CommandRefusal, Milliunits, MoveProject, PlaceBuilding, Project, ProjectId, TileId,
   Transfer, World, WorldView,
 } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
@@ -23,7 +23,8 @@ function materials(type: BuildableType, source: Account, destination: Account, s
 /** Half a cost, rounded down to whole units: costs are whole, so half of 1 wood is nothing (GDD section 03). */
 const half = (cost: Milliunits): Milliunits => milliunits(Math.floor(cost / 2000) * 1000);
 
-function touchTile(world: World, tileId: TileId): void {
+/** Marks a change to what stands or is planned on a cell, which makes commands drawn up before it stale. */
+export function touchTile(world: World, tileId: TileId): void {
   world.tileRevisions[tileId - 1] = (world.tileRevisions[tileId - 1] ?? 0) + 1;
 }
 
@@ -54,7 +55,7 @@ function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevision }: 
     commit: (next) => {
       const { id, cursor } = allocateId<ProjectId>(next.nextId);
       next.nextId = cursor;
-      next.queue.push({ id, type: recipe, tileId, state: 'queued' });
+      next.queue.push({ id, type: recipe, tileId, state: 'queued', crewDays: facilities[recipe].crewDays });
       touchTile(next, tileId);
       return id;
     },
@@ -81,14 +82,37 @@ function planCancel(world: WorldView, { seq, queueId, tileRevision }: CancelProj
   };
 }
 
+/** The queue can be reordered until work starts (GDD section 03), so nothing moves the active project or passes it. */
+function planMove(world: WorldView, { seq, queueId, before, tileRevision }: MoveProject): Plan<CommandRefusal> {
+  const project = world.queue.find((p) => p.id === queueId);
+  const target = world.queue.find((p) => p.id === before);
+  if (!project || (before !== null && !target)) return refuse('unknown-project');
+  if (world.tileRevisions[project.tileId - 1] !== tileRevision) return refuse('stale-tile');
+  if (project.state === 'active' || target?.state === 'active') return refuse('already-started');
+  return {
+    ok: true,
+    causeId: `command:${seq}`,
+    transfers: [],
+    commit: (next) => {
+      if (before !== queueId) {
+        const others = next.queue.filter((p) => p.id !== queueId);
+        const at = before === null ? others.length : others.findIndex((p) => p.id === before);
+        next.queue = [...others.slice(0, at), project, ...others.slice(at)];
+      }
+      return undefined;
+    },
+  };
+}
+
 export function planCommand(world: WorldView, command: Command): Plan<CommandRefusal> {
   switch (command.type) {
     case 'PlaceBuilding': return planPlacement(world, command);
     case 'CancelProject': return planCancel(world, command);
+    case 'MoveProject': return planMove(world, command);
   }
 }
 
-/** Uses up a queued project's materials and makes it active. The crew of Task 9 decides when. */
+/** Uses up a queued project's materials and makes it active. The crew decides when. */
 export function beginWork(world: World, queueId: ProjectId): void {
   const project = world.queue.find((p) => p.id === queueId);
   if (!project) throw new Error(`project ${queueId} is not in the queue`);

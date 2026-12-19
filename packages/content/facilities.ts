@@ -4,23 +4,29 @@ import type { BuildableType, Milliunits } from '@civilarium/contracts';
 export interface Facility {
   readonly wood: Milliunits;
   readonly stone: Milliunits;
+  /** Crew-days of work: the GDD's build days assume the full crew. */
+  readonly crewDays: number;
   /** The research project that unlocks it. */
   readonly technology?: 'tools' | 'pottery' | 'writing' | 'currency' | 'sanitation';
 }
 
-const cost = (wood: number, stone: number) => ({ wood: units(wood), stone: units(stone) });
+/** PHASE-2: the crew is a count until citizens hold jobs (GDD section 03). */
+export const CREW_SIZE = 4;
 
-/** Construction costs and unlocks (GDD section 03). */
+const build = (wood: number, stone: number, days: number) =>
+  ({ wood: units(wood), stone: units(stone), crewDays: days * CREW_SIZE });
+
+/** Construction costs, build days and unlocks (GDD section 03). */
 export const facilities: Readonly<Record<BuildableType, Facility>> = {
-  house: cost(10, 2),
-  farm: cost(12, 2),
-  well: cost(4, 6),
-  lumberCamp: cost(6, 0),
-  quarry: cost(8, 0),
-  dock: cost(16, 4),
-  granary: { ...cost(18, 6), technology: 'pottery' },
-  market: { ...cost(20, 8), technology: 'currency' },
-  school: { ...cost(20, 10), technology: 'writing' },
-  workshop: { ...cost(24, 12), technology: 'tools' },
-  clinic: { ...cost(22, 14), technology: 'sanitation' },
+  house: build(10, 2, 3),
+  farm: build(12, 2, 5),
+  well: build(4, 6, 3),
+  lumberCamp: build(6, 0, 3),
+  quarry: build(8, 0, 4),
+  dock: build(16, 4, 6),
+  granary: { ...build(18, 6, 6), technology: 'pottery' },
+  market: { ...build(20, 8, 7), technology: 'currency' },
+  school: { ...build(20, 10, 8), technology: 'writing' },
+  workshop: { ...build(24, 12, 8), technology: 'tools' },
+  clinic: { ...build(22, 14, 9), technology: 'sanitation' },
 };

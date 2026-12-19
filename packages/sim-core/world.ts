@@ -20,6 +20,7 @@ export function createWorld(seed: string): World {
     queue: [],
     tileRevisions: map.tiles.map(() => 0),
     residents: { adults: 0, children: 0 },
+    crew: 0,
     shortages: [],
   };
 }

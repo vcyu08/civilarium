@@ -25,6 +25,8 @@ export const recipes = {
   well: { commodity: 'water', quantity: units(32), jobs: 1 },
   // PHASE-5: adjacent forest stock and the reserve limit this.
   lumberCamp: { commodity: 'wood', quantity: units(4), jobs: 2 },
+  // PHASE-5: the seam is finite.
+  quarry: { commodity: 'stone', quantity: units(3), jobs: 2 },
 } as const satisfies Partial<Record<BuildingType, Recipe>>;
 
 export const recipeOf = (type: BuildingType): Recipe | undefined =>

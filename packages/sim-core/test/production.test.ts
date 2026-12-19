@@ -3,7 +3,7 @@ import { recipes } from '@civilarium/content';
 import { gameDay } from '@civilarium/contracts';
 import { dailyOutput } from '../production.ts';
 
-const { farm, dock, well, lumberCamp } = recipes;
+const { farm, dock, well, lumberCamp, quarry } = recipes;
 const normal = gameDay(1);
 const dry = gameDay(400);
 
@@ -12,6 +12,7 @@ test('a fully staffed building makes its GDD section 03 output', () => {
   expect(dailyOutput(dock, 3, normal, 0)).toEqual({ quantity: 15_000, remainder: 0 });
   expect(dailyOutput(well, 1, normal, 0)).toEqual({ quantity: 32_000, remainder: 0 });
   expect(dailyOutput(lumberCamp, 2, normal, 0)).toEqual({ quantity: 4_000, remainder: 0 });
+  expect(dailyOutput(quarry, 2, normal, 0)).toEqual({ quantity: 3_000, remainder: 0 });
 });
 
 test('the dry season covers days 361 to 450 inclusive and cuts only the farm', () => {

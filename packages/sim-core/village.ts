@@ -1,11 +1,13 @@
-import { BEDS_PER_HOUSE, dailyNeed, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
+import { BEDS_PER_HOUSE, CREW_SIZE, dailyNeed, driftwood, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
 import type { BuildingId, Command, CommandRefusal, Good, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
+import { updateConstruction, workOnProject } from './construction.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
+import { fillJobs, idleAdults } from './staffing.ts';
 import { createWorld } from './world.ts';
 
 const GOODS: readonly Good[] = ['food', 'water', 'wood', 'stone'];
@@ -26,6 +28,7 @@ export function createVillage(seed: string): World {
     });
   }
   world.residents = founders;
+  world.crew = CREW_SIZE;
   openStore(world, HALL);
   openStore(world, RESERVED);
   post(world, {
@@ -51,6 +54,13 @@ function produce(world: World): void {
     }
     return { ...building, remainder };
   });
+}
+
+/** Fallen branches and driftwood, so construction can always restart (TDD section 05). Judged before the day's output arrives. */
+function gatherDriftwood(world: World): void {
+  const quantity = multiply(driftwood.perAdult, idleAdults(world));
+  if (balance(world, HALL, 'wood') >= driftwood.below || quantity === 0) return;
+  post(world, { causeId: 'driftwood', transfers: [{ source: 'external:driftwood', destination: HALL, commodity: 'wood', quantity }] });
 }
 
 /** Everyone eats and drinks from public stores. Need the stores cannot meet is recorded, not carried as debt. */
@@ -84,7 +94,13 @@ function arrive(world: World): void {
 
 export const villageRules: Rules<Command, CommandRefusal> = {
   plan: planCommand,
+  dawn: (world) => {
+    updateConstruction(world);
+    fillJobs(world);
+  },
   dayClose: (world) => {
+    workOnProject(world);
+    gatherDriftwood(world);
     produce(world);
     consume(world);
     discardOverflow(world);

@@ -1,16 +1,17 @@
 import { dayOfTick, DAYS_PER_MONTH, safeInteger, tick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type {
-  CommandOutcome, LoggedCommand, ProjectId, Sequenced, Tick, Transaction, TransactionId, World, WorldView,
+  CommandOutcome, LoggedCommand, ProjectId, Sequenced, Tick, Transaction, World, WorldView,
 } from '@civilarium/contracts';
 import { post } from './ledger.ts';
 
 /**
- * What a command would do. `commit` makes any other change, and runs only once the transaction has posted.
+ * What a command would do. Without transfers nothing is posted. `commit` makes any other change, and runs only
+ * once the transaction has posted.
  * It returns the ID of the project it queued, if any.
  */
 export type Plan<Reason extends string> =
   | { readonly ok: false; readonly reason: Reason }
-  | (Transaction & { readonly ok: true; readonly commit?: (world: World, transactionId: TransactionId) => ProjectId | undefined });
+  | (Transaction & { readonly ok: true; readonly commit?: (world: World) => ProjectId | undefined });
 
 type Stage = (world: World) => void;
 
@@ -37,9 +38,11 @@ export function applyCommand<C extends Sequenced, R extends string>(world: World
   world.lastSequence = seq;
   world.revision += 1;
   if (!plan.ok) return { ok: false, reason: plan.reason };
-  const posted = post(world, plan);
-  if (!posted.ok) return { ok: false, reason: `insufficient-${posted.commodity}` };
-  const queueId = plan.commit?.(world, posted.transactionId);
+  if (plan.transfers.length > 0) {
+    const posted = post(world, plan);
+    if (!posted.ok) return { ok: false, reason: `insufficient-${posted.commodity}` };
+  }
+  const queueId = plan.commit?.(world);
   return queueId === undefined ? { ok: true } : { ok: true, queueId };
 }
 

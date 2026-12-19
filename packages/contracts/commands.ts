@@ -28,11 +28,18 @@ export interface CancelProject extends Targeted {
   readonly queueId: ProjectId;
 }
 
-export type Command = PlaceBuilding | CancelProject;
+/** Moves a queued project to just ahead of another, or to the end when `before` is null. */
+export interface MoveProject extends Targeted {
+  readonly type: 'MoveProject';
+  readonly queueId: ProjectId;
+  readonly before: ProjectId | null;
+}
+
+export type Command = PlaceBuilding | CancelProject | MoveProject;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
-  | 'unknown-project';
+  | 'unknown-project' | 'already-started';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

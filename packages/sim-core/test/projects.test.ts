@@ -1,46 +1,14 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay, id, milliunits, tick } from '@civilarium/contracts';
-import type { BuildableType, CancelProject, Command, PlaceBuilding, ProjectId, TileId, World } from '@civilarium/contracts';
+import type { BuildableType, Command, ProjectId, TileId, World } from '@civilarium/contracts';
 import { HALL, RESERVED } from '../accounts.ts';
-import { applyCommand, runUntil } from '../clock.ts';
+import { runUntil } from '../clock.ts';
 import { stateHash } from '../hash.ts';
-import { tileIdAt, tilePair } from '../hex.ts';
 import { auditLedger, balance, post } from '../ledger.ts';
 import { beginWork } from '../projects.ts';
-import { createVillage, villageRules } from '../village.ts';
+import { villageRules } from '../village.ts';
+import { at, cancel, coast, inland, place, placed, revisionOf, send, village } from './building.ts';
 
-const at = (q: number, r: number): TileId => {
-  const found = tileIdAt(q, r);
-  if (found === null) throw new Error('ocean');
-  return found;
-};
-const inland = at(0, 2);
-const coast = at(0, 5);
-
-/** Aurel with a path from the well to the south coast, and one to each extra cell. Path building is Task 10's. */
-function village(...extra: readonly (readonly [TileId, TileId])[]): World {
-  const world = createVillage('aurel');
-  const south = [1, 2, 3, 4].map((r) => [at(0, r), at(0, r + 1)] as const);
-  return { ...world, map: { ...world.map, paths: [...world.map.paths, ...[...south, ...extra].map(([a, b]) => tilePair(a, b))] } };
-}
-
-const revisionOf = (world: World, tileId: TileId): number => world.tileRevisions[tileId - 1] ?? -1;
-const place = (world: World, recipe: BuildableType, tileId: TileId, change: Partial<PlaceBuilding> = {}): PlaceBuilding => ({
-  type: 'PlaceBuilding', seq: world.lastSequence + 1, tick: world.tick, tileId, tileRevision: revisionOf(world, tileId), recipe, ...change,
-});
-const cancel = (world: World, queueId: ProjectId, change: Partial<CancelProject> = {}): CancelProject => {
-  const project = world.queue.find((p) => p.id === queueId);
-  return {
-    type: 'CancelProject', seq: world.lastSequence + 1, tick: world.tick, queueId,
-    tileRevision: project ? revisionOf(world, project.tileId) : 0, ...change,
-  };
-};
-const send = (world: World, command: Command) => applyCommand(world, command, villageRules);
-function placed(world: World, recipe: BuildableType, tileId: TileId): ProjectId {
-  const outcome = send(world, place(world, recipe, tileId));
-  if (!outcome.ok || outcome.queueId === undefined) throw new Error(`not placed: ${JSON.stringify(outcome)}`);
-  return outcome.queueId;
-}
 const materials = (world: World, account: typeof HALL | typeof RESERVED) =>
   [balance(world, account, 'wood'), balance(world, account, 'stone')];
 
@@ -54,7 +22,7 @@ function expectRefused(world: World, command: Command, reason: string): void {
 test('placing a dock reserves 16 wood and 4 stone and returns its queue ID', () => {
   const world = village();
   const queueId = placed(world, 'dock', coast);
-  expect(world.queue).toEqual([{ id: queueId, type: 'dock', tileId: coast, state: 'queued' }]);
+  expect(world.queue).toEqual([{ id: queueId, type: 'dock', tileId: coast, state: 'queued', crewDays: 24 }]);
   expect(materials(world, HALL)).toEqual([64_000, 36_000]);
   expect(materials(world, RESERVED)).toEqual([16_000, 4_000]);
   expect(revisionOf(world, coast)).toBe(1);
