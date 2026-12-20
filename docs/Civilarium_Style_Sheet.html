@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civilarium art style sheet</title>
+<style>
+  :root { color-scheme: light; --ink: #2b3338; --soft: #56616a; --paper: #f6f1e4; --line: #d8cfb9; --sea: #3e8fb5; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1, h2 { font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; line-height: 1.15; margin: 0; text-wrap: balance; }
+  h1 { font-size: 38px; }
+  h2 { font-size: 25px; margin: 52px 0 6px; }
+  p { max-width: 68ch; margin: 8px 0; }
+  .note { color: var(--soft); font-size: 14px; }
+  canvas { display: block; width: 100%; }
+  #scene { height: min(62vw, 590px); min-height: 330px; background: var(--sea); border-radius: 6px; margin-top: 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  button { font: inherit; min-height: 44px; padding: 0 16px; color: var(--ink); background: #fffaf0; border: 1px solid #8d8671; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #fff; border-color: var(--ink); }
+  button[aria-pressed="true"] { background: var(--ink); color: #fffaf0; }
+  button:focus-visible { outline: 3px solid var(--sea); outline-offset: 2px; }
+  .grid { display: grid; gap: 20px 16px; margin-top: 16px; }
+  #palette { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+  .swatch { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; font-size: 14px; line-height: 1.3; }
+  .swatch svg { width: 52px; height: 58px; }
+  .swatch code, td code { font-size: 13px; color: var(--soft); }
+  #pieces { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+  figure { margin: 0; }
+  #pieces canvas { height: 170px; }
+  figcaption { font-size: 14px; line-height: 1.4; }
+  figcaption b { display: block; font-size: 16px; }
+  #sizes { height: 230px; margin-top: 10px; }
+  .wide { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-top: 1px solid var(--line); }
+  th { font-weight: 600; width: 190px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Civilarium art style sheet</h1>
+  <p>The look of the Phase 1 map, from GDD section 06: simple flat-shaded shapes, no textures and one palette. Everything below is drawn with the camera, light and shading the game will use.</p>
+
+  <canvas id="scene" role="img" aria-label="Sample island with a hall, three houses, a farm, a well, a lumber camp, a quarry, a dock, a bridge and workers"></canvas>
+  <div class="controls">
+    <button id="left">Rotate left 60°</button>
+    <button id="right">Rotate right 60°</button>
+    <button id="dry" aria-pressed="false">Dry season</button>
+  </div>
+  <p class="note">A sample arrangement, not the Aurel map. The pale hexagon is a selected cell, and the see-through building is a placed project.</p>
+
+  <h2>Palette</h2>
+  <p>Each color has one meaning. Blue is only ever water, gold is only ever farms, and orange roofs are only ever homes.</p>
+  <div id="palette" class="grid"></div>
+
+  <h2>Pieces</h2>
+  <p>Built from boxes, gable roofs and cylinders or cones with eight sides or fewer. Heights are in map units, where a cell is 1.73 across.</p>
+  <div id="pieces" class="grid"></div>
+
+  <h2>Proportions</h2>
+  <p>People are oversized. A worker is more than half as tall as a house, so they still stand about 12 pixels tall when a cell is 72 pixels wide, which is the mid zoom.</p>
+  <canvas id="sizes" role="img" aria-label="Worker, well, tree, house and hall side by side to compare heights"></canvas>
+
+  <h2>Light, camera and ground</h2>
+  <div class="wide"><table>
+    <tr><th>Camera</th><td>Orthographic, looking down at 45°. It starts turned 30° so buildings show two walls, and rotates in 60° steps.</td></tr>
+    <tr><th>Light</th><td>One sun at the viewer’s upper left, 65° high. It turns with the camera, so every view is equally readable.</td></tr>
+    <tr><th>Shading</th><td>One brightness per face: 62% ambient and 38% sun. No gradients, gloss or outlines.</td></tr>
+    <tr><th>Shadows</th><td>Ink at 18%, falling right and back. Their length is 0.47 of the height. Nothing is taller than 1.0, so a centered building’s shadow stays almost entirely on its own cell.</td></tr>
+    <tr><th>Ground height</th><td>Grass and forest 0.20, hills 0.38 and rock 0.56 above the sea. Paths slope between them.</td></tr>
+    <tr><th>Paths</th><td>Sand strips 0.18 wide, running from cell center to cell center.</td></tr>
+    <tr><th>Rivers</th><td>Blue channels 0.30 wide, running along the sides between cells.</td></tr>
+  </table></div>
+
+  <h2>States in Phase 1</h2>
+  <p>Shape always changes along with color, and the inspector gives the same state in words.</p>
+  <div class="wide"><table>
+    <tr><th>Dry season</th><td>Fields turn pale, farm soil shows cracks, grass yellows and the river narrows to 0.16.</td></tr>
+    <tr><th>Short-staffed farm</th><td>One crop row stands for each worker. Missing workers leave bare soil rows.</td></tr>
+    <tr><th>Project in the queue</th><td>The finished shape in cream at 45% opacity. Once work starts, it gains corner posts.</td></tr>
+    <tr><th>Selected cell</th><td>A cream hexagon outline. Circles are kept for citizens.</td></tr>
+    <tr><th>Spot that can’t be used</th><td>A brick-red hexagon outline with diagonal hatching.</td></tr>
+  </table></div>
+</main>
+
+<script>
+'use strict';
+const C = {
+  grass: '#8fb35a', fertile: '#78a043', grassDry: '#bdb468', hills: '#abae6b', hillsDry: '#c4b579', forest: '#5f8b4c',
+  tree: '#2f6148', trunk: '#6f4d37', rock: '#a2a5a3', boulder: '#7e8487', earth: '#a27c56',
+  sea: '#3e8fb5', river: '#58accc', path: '#dcc392', timber: '#9c6b43', timberDark: '#75503a',
+  wall: '#f3e6cb', homeRoof: '#d4633d', stoneRoof: '#6d7478', stone: '#b4b6b2',
+  crop: '#e8b93f', cropDry: '#ead9a6', soil: '#a8743c', soilDry: '#c9a878', crack: '#8f6c45',
+  cream: '#fff6df', refuse: '#b3362b', ink: '#22303a',
+  skinA: '#8a5a3c', skinB: '#e0b08a', skinC: '#c08560', tunicA: '#f0ead8', tunicB: '#7b4a68', tunicC: '#4d5b3c',
+};
+const EL = Math.PI / 4, YAW0 = Math.PI / 6, S3 = Math.sqrt(3);
+const SUN = (() => { const e = 65 * Math.PI / 180, h = Math.cos(e); return [-0.8 * h, Math.sin(e), 0.6 * h]; })();
+const SHADOW = 1 / Math.tan(65 * Math.PI / 180);
+const GROUND = { grass: 0.2, fertile: 0.2, forest: 0.2, hills: 0.38, rock: 0.56 };
+
+// ---- Shapes. A part is a convex solid: a list of faces and a color.
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+const mean = (ps) => [0, 1, 2].map((i) => ps.reduce((s, p) => s + p[i], 0) / ps.length);
+
+function solid(faces, color) {
+  const center = mean(faces.flat());
+  return { color, center, faces: faces.map((points) => {
+    const n = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])));
+    return { points, normal: dot(n, sub(mean(points), center)) < 0 ? n.map((v) => -v) : n };
+  }) };
+}
+/** A box standing on y, or a gable roof when `ridge` is set. */
+function box(x, y, z, w, h, d, color) {
+  const [a, b, c, e] = [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]];
+  const lo = [a, b, c, e].map(([px, pz]) => [px, y, pz]), hi = [a, b, c, e].map(([px, pz]) => [px, y + h, pz]);
+  return solid([hi, lo, ...[0, 1, 2, 3].map((i) => [lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]])], color);
+}
+function gable(x, y, z, w, h, d, color) {
+  const p = (sx, sz) => [x + sx * w / 2, y, z + sz * d / 2], r0 = [x - w / 2, y + h, z], r1 = [x + w / 2, y + h, z];
+  return solid([[p(-1, 1), p(1, 1), r1, r0], [p(-1, -1), p(1, -1), r1, r0], [p(-1, -1), p(-1, 1), r0], [p(1, -1), p(1, 1), r1], [p(-1, -1), p(1, -1), p(1, 1), p(-1, 1)]], color);
+}
+function drum(x, y, z, sides, r0, r1, h, color, turn = 0) {
+  const ring = (r, py) => Array.from({ length: sides }, (_, i) => { const t = turn + i * 2 * Math.PI / sides; return [x + r * Math.cos(t), py, z + r * Math.sin(t)]; });
+  const lo = ring(r0, y), hi = r1 > 0 ? ring(r1, y + h) : null, tip = [x, y + h, z];
+  return solid([lo, ...(hi ? [hi] : []), ...lo.map((p, i) => { const j = (i + 1) % sides; return hi ? [p, lo[j], hi[j], hi[i]] : [p, lo[j], tip]; })], color);
+}
+/** Turns a model about its middle and moves it into place. */
+function put(parts, x, y, z, turn = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const spin = ([px, py, pz]) => [px * c - pz * s, py, px * s + pz * c];
+  return parts.map((part) => {
+    const move = (p) => { const q = spin(p); return [q[0] + x, q[1] + y, q[2] + z]; };
+    return { ...part, center: move(part.center), faces: part.faces.map((f) => ({ points: f.points.map(move), normal: spin(f.normal) })) };
+  });
+}
+
+// ---- Models, centered on their cell.
+const worker = (tunic = C.tunicB, skin = C.skinA) => [
+  drum(0, 0, 0, 6, 0.1, 0.065, 0.25, tunic), drum(0, 0.25, 0, 8, 0.07, 0.085, 0.085, skin), drum(0, 0.335, 0, 8, 0.085, 0.04, 0.085, skin)];
+const house = () => [box(0, 0, 0, 0.66, 0.36, 0.5, C.wall), gable(0, 0.36, 0, 0.78, 0.34, 0.62, C.homeRoof),
+  box(0.06, 0, 0.255, 0.14, 0.25, 0.02, C.timberDark), box(-0.2, 0.46, 0.12, 0.1, 0.26, 0.1, C.stone)];
+const hall = () => [{ ...box(0, 0, 0, 1.02, 0.08, 0.8, C.stone), slab: true }, box(0, 0.08, 0, 0.9, 0.42, 0.62, C.wall), gable(0, 0.5, 0, 1.04, 0.36, 0.78, C.stoneRoof),
+  box(0, 0.08, 0.315, 0.2, 0.3, 0.02, C.timberDark), box(-0.28, 0.2, 0.315, 0.1, 0.14, 0.02, C.timber), box(0.28, 0.2, 0.315, 0.1, 0.14, 0.02, C.timber),
+  box(0.56, 0, 0.46, 0.035, 1, 0.035, C.timberDark), box(0.69, 0.82, 0.46, 0.24, 0.15, 0.02, C.cream)];
+const farm = (staff, dry) => [{ ...box(0, 0, 0, 1.24, 0.04, 1.0, dry ? C.soilDry : C.soil), slab: true },
+  ...[0, 1, 2, 3].flatMap((i) => (i < staff ? [box(0, 0.04, -0.36 + i * 0.24, 1.12, 0.12, 0.12, dry ? C.cropDry : C.crop)] : [])),
+  ...(dry ? [[-0.4, -0.24, 0.3], [0.1, 0, -0.5], [0.36, 0.24, 0.2], [-0.2, 0.24, -0.3]].flatMap(([x, z, t]) => put([box(0, 0, 0, 0.3, 0.012, 0.025, C.crack)], x, 0.04, z, t)) : []),
+  ...[[-0.62, 0.5], [0, 0.5], [0.62, 0.5], [-0.62, -0.5], [0.62, -0.5]].map(([x, z]) => box(x, 0, z, 0.05, 0.16, 0.05, C.timber)),
+  box(0, 0.09, 0.5, 1.24, 0.03, 0.025, C.timber)];
+const well = () => [drum(0, 0, 0, 8, 0.26, 0.26, 0.17, C.stone), drum(0, 0.17, 0, 8, 0.19, 0.19, 0.01, C.river),
+  box(-0.23, 0.1, 0, 0.05, 0.36, 0.05, C.timber), box(0.23, 0.1, 0, 0.05, 0.36, 0.05, C.timber), gable(0, 0.44, 0, 0.64, 0.16, 0.4, C.timberDark)];
+const log = (x, y, z, len) => box(x, y, z, len, 0.1, 0.1, C.timber);
+const camp = () => [box(-0.24, 0, -0.14, 0.04, 0.34, 0.04, C.timberDark), box(0.3, 0, -0.14, 0.04, 0.34, 0.04, C.timberDark), box(0.03, 0, -0.3, 0.6, 0.36, 0.06, C.timber),
+  gable(0.03, 0.34, -0.2, 0.74, 0.18, 0.46, C.timberDark), log(0, 0, 0.24, 0.6), log(0, 0, 0.35, 0.6), log(0, 0.1, 0.295, 0.6), drum(-0.46, 0, 0.1, 7, 0.1, 0.1, 0.12, C.timber)];
+const quarry = () => [box(-0.1, 0, -0.2, 0.8, 0.3, 0.34, C.boulder), box(-0.22, 0, 0.04, 0.5, 0.16, 0.2, C.stone), box(0.3, 0, 0.3, 0.2, 0.16, 0.18, C.stone), box(0.08, 0, 0.36, 0.18, 0.13, 0.16, C.stone),
+  box(0.38, 0, -0.04, 0.05, 0.6, 0.05, C.timberDark), box(0.26, 0.56, -0.04, 0.36, 0.05, 0.05, C.timberDark)];
+// The pier runs toward +x, which is turned to face the sea.
+const dock = () => [box(-0.1, 0, -0.2, 0.44, 0.3, 0.34, C.timber), gable(-0.1, 0.3, -0.2, 0.54, 0.2, 0.44, C.timberDark),
+  ...[0.5, 0.95, 1.4].map((x) => box(x, -0.26, 0.2, 0.06, 0.28, 0.26, C.timberDark)), box(0.68, 0.02, 0.2, 1.56, 0.05, 0.28, C.timber),
+  box(1.16, -0.18, -0.2, 0.5, 0.1, 0.2, C.wall), box(1.16, -0.08, -0.2, 0.03, 0.46, 0.03, C.timberDark), box(1.28, 0.05, -0.2, 0.2, 0.26, 0.02, C.cream)];
+const tree = (s = 1) => [drum(0, 0, 0, 6, 0.05 * s, 0.05 * s, 0.14 * s, C.trunk), drum(0, 0.12 * s, 0, 7, 0.23 * s, 0, 0.34 * s, C.tree), drum(0, 0.3 * s, 0, 7, 0.17 * s, 0, 0.3 * s, C.tree)];
+const grove = () => [[-0.42, -0.22, 1.1], [0.05, -0.45, 0.95], [0.46, -0.12, 1.15], [-0.1, 0.06, 1.25], [0.28, 0.42, 1], [-0.4, 0.36, 1.05]].flatMap(([x, z, s]) => put(tree(s), x, 0, z, x * 9));
+const boulders = () => [drum(-0.25, 0, -0.15, 6, 0.36, 0.2, 0.4, C.boulder, 0.4), drum(0.3, 0, 0.05, 5, 0.27, 0.12, 0.28, C.stone, 0.9), drum(-0.1, 0, 0.4, 5, 0.18, 0.1, 0.16, C.boulder, 0.2)];
+const ghost = (parts) => parts.map((p) => ({ ...p, color: C.cream, alpha: 0.45 }));
+const started = (parts) => [...ghost(parts), ...[[-0.45, -0.4], [0.45, -0.4], [0.45, 0.4], [-0.45, 0.4]].map(([x, z]) => box(x, 0, z, 0.05, 0.42, 0.05, C.timber))];
+const bridge = () => [box(0, 0, 0, 0.62, 0.06, 0.3, C.timber), box(0, 0.06, 0.15, 0.62, 0.09, 0.03, C.timberDark), box(0, 0.06, -0.15, 0.62, 0.09, 0.03, C.timberDark)];
+
+// ---- Drawing.
+function shade(hex, k) {
+  return `rgb(${[1, 3, 5].map((i) => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).join()})`;
+}
+function view(ctx, yaw, scale, ox, oy) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const turn = ([x, y, z]) => [x * c - z * s, y, x * s + z * c];
+  const at = (p) => { const [x, y, z] = turn(p); return [ox + x * scale, oy + (z * Math.sin(EL) - y * Math.cos(EL)) * scale]; };
+  const depth = (p) => { const [, y, z] = turn(p); return z * Math.cos(EL) + y * Math.sin(EL); };
+  const trace = (points) => { points.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...at(p))); ctx.closePath(); };
+  const fill = (points, style) => { ctx.beginPath(); trace(points); ctx.fillStyle = style; ctx.strokeStyle = style; ctx.lineWidth = 0.6; ctx.fill(); ctx.stroke(); };
+  const eye = [0, Math.sin(EL), Math.cos(EL)];
+  // The sun is fixed to the viewer, so turn shadow directions back into map space.
+  const sx = -SUN[0] / Math.hypot(SUN[0], SUN[2]), sz = -SUN[2] / Math.hypot(SUN[0], SUN[2]);
+  const away = [sx * c + sz * s, -sx * s + sz * c];
+  return {
+    at, depth, trace, fill, ctx,
+    parts(list) {
+      const faces = list.flatMap((part) => part.faces
+        .map((f) => ({ ...f, n: turn(f.normal), part }))
+        .filter((f) => dot(f.n, eye) > 0.001));
+      const order = new Map([...new Set(list)].sort((a, b) => Number(b.slab ?? false) - Number(a.slab ?? false) || depth(a.center) - depth(b.center)).map((p, i) => [p, i]));
+      faces.sort((a, b) => order.get(a.part) - order.get(b.part) || depth(mean(a.points)) - depth(mean(b.points)));
+      for (const f of faces) {
+        ctx.globalAlpha = f.part.alpha ?? 1;
+        fill(f.points, shade(f.part.color, 0.62 + 0.38 * Math.max(0, dot(f.n, SUN))));
+      }
+      ctx.globalAlpha = 1;
+    },
+    shadow(list, ground) {
+      ctx.beginPath();
+      for (const part of list) {
+        if (part.alpha) continue;
+        const flat = part.faces.flatMap((f) => f.points).filter((p) => p[1] >= ground - 0.01)
+          .map((p) => [p[0] + away[0] * (p[1] - ground) * SHADOW, p[2] + away[1] * (p[1] - ground) * SHADOW]);
+        if (flat.length > 2) trace(hull(flat).map(([x, z]) => [x, ground, z]));
+      }
+      ctx.fillStyle = 'rgba(34,48,58,0.18)';
+      ctx.fill();
+    },
+  };
+}
+function hull(points) {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (list) => { const h = []; for (const q of list) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  return [...half(p), ...half(p.reverse())];
+}
+const center = (q, r) => [S3 * (q + r / 2), 1.5 * r];
+const corners = (x, z, y, k = 1) => Array.from({ length: 6 }, (_, i) => { const t = Math.PI / 6 + i * Math.PI / 3; return [x + k * Math.cos(t), y, z + k * Math.sin(t)]; });
+
+function prepare(canvas) {
+  const ratio = window.devicePixelRatio || 1, { width, height } = canvas.getBoundingClientRect();
+  canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.lineJoin = 'round';
+  return { ctx, width, height };
+}
+
+// ---- The sample island.
+const land = {
+  '0,-2': 'forest', '1,-2': 'grass', '2,-2': 'rock', '-1,-1': 'forest', '0,-1': 'grass', '1,-1': 'grass', '2,-1': 'hills',
+  '-2,0': 'grass', '-1,0': 'grass', '0,0': 'grass', '1,0': 'grass', '2,0': 'fertile', '-2,1': 'fertile', '-1,1': 'grass', '0,1': 'grass', '1,1': 'grass',
+  '-2,2': 'grass', '-1,2': 'grass', '0,2': 'grass',
+};
+const roads = [[0, 0, -1, 0], [0, 0, 0, -1], [0, 0, 1, -1], [0, 0, 1, 0], [0, 0, 0, 1], [0, 0, -1, 1], [-1, 0, -2, 0], [0, 1, -1, 2], [0, -1, 1, -2], [0, 1, 1, 1]];
+const heightOf = (q, r) => GROUND[land[`${q},${r}`]];
+
+function drawScene(yaw, dry) {
+  const { ctx, width, height } = prepare(document.getElementById('scene'));
+  const scale = Math.min(width / 10.4, height / 7.1);
+  const v = view(ctx, yaw, scale, width / 2, height / 2 + scale * 0.1);
+  const cells = Object.entries(land).map(([key, kind]) => { const [q, r] = key.split(',').map(Number); const [x, z] = center(q, r); return { q, r, x, z, kind, y: GROUND[kind] }; })
+    .sort((a, b) => v.depth([a.x, 0, a.z]) - v.depth([b.x, 0, b.z]));
+  const tint = { grass: dry ? C.grassDry : C.grass, fertile: dry ? C.grassDry : C.fertile, hills: dry ? C.hillsDry : C.hills, forest: C.forest, rock: C.rock };
+  // A pale shelf around the land.
+  for (const k of cells) v.fill(corners(k.x, k.z, 0, 1.14), '#63a9c8');
+  // The river runs at grass height along the sides between the far row and the rest.
+  const w = dry ? 0.08 : 0.15, y = 0.205;
+  const strip = (a, b, half, y0, y1, color) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * half, nz = dx / l * half;
+    v.fill([[a[0] + nx, y0, a[1] + nz], [b[0] + nx, y1, b[1] + nz], [b[0] - nx, y1, b[1] - nz], [a[0] - nx, y0, a[1] - nz]], color);
+  };
+  const near = (name) => { const [x, z] = center(...name.split(',').map(Number)); return v.depth([x, 0, z]); };
+  const sides = [[0, -2], [1, -2], [2, -2]].flatMap(([q, r]) => {
+    const ring = corners(...center(q, r), 0).map(([x, , z]) => [x, z]), key = (a, b) => `${a},${b}`;
+    return [[0, 1, key(q, r + 1)], [1, 2, key(q - 1, r + 1)]].map(([i, j, across]) => {
+      const front = [key(q, r), across].sort((m, n) => near(n) - near(m))[0];
+      return { ends: [ring[i], ring[j]], front, hidden: GROUND[land[front]] > 0.21 };
+    });
+  });
+  const flow = ({ ends: [a, b] }) => {
+    strip(a, b, w, y, y, C.river);
+    for (const p of [a, b]) v.fill(Array.from({ length: 10 }, (_, n) => [p[0] + w * Math.cos(n * Math.PI / 5), y, p[1] + w * Math.sin(n * Math.PI / 5)]), C.river);
+  };
+  // Draws a cell, and first any river that its higher ground stands in front of.
+  for (const k of cells) {
+    for (const side of sides) if (side.hidden && side.front === `${k.q},${k.r}`) flow(side);
+    v.parts([drum(k.x, 0, k.z, 6, 1, 1, k.y, C.earth, Math.PI / 6)]);
+    v.fill(corners(k.x, k.z, k.y), tint[k.kind]);
+    ctx.beginPath(); v.trace(corners(k.x, k.z, k.y, 0.985)); ctx.strokeStyle = 'rgba(34,48,58,0.13)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+  for (const side of sides) if (!side.hidden) flow(side);
+  for (const [q0, r0, q1, r1] of roads) {
+    const a = center(q0, r0), b = center(q1, r1);
+    strip(a, b, 0.09, heightOf(q0, r0) + 0.006, heightOf(q1, r1) + 0.006, C.path);
+  }
+  // The selected cell.
+  const [hx, hz] = center(2, 0);
+  ctx.beginPath(); v.trace(corners(hx, hz, 0.2, 0.93)); ctx.strokeStyle = C.ink; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = C.cream; ctx.lineWidth = 3; ctx.stroke();
+
+  const things = [];
+  const add = (q, r, parts, turn = 0, dx = 0, dz = 0) => { const [x, z] = center(q, r), y = heightOf(q, r); things.push({ y, at: [x + dx, y, z + dz], parts: put(parts, x + dx, y, z + dz, turn) }); };
+  add(0, 0, hall()); add(-1, 0, house(), 0.5); add(1, -1, house(), -0.35); add(-1, 1, house(), 0.2);
+  add(1, 0, farm(4, dry)); add(0, 1, well()); add(-2, 0, camp()); add(1, -2, quarry()); add(1, 1, ghost(house()));
+  add(-1, 2, dock(), 1.9);
+  for (const [q, r] of [[0, -2], [-1, -1]]) [[-0.42, -0.22, 1.1], [0.05, -0.45, 0.95], [0.46, -0.12, 1.15], [-0.1, 0.06, 1.25], [0.28, 0.42, 1], [-0.4, 0.36, 1.05]].forEach(([x, z, s]) => add(q, r, tree(s), x * 9, x, z));
+  add(2, -1, tree(0.9), 0, -0.3, -0.2); add(2, -1, tree(1.05), 1, 0.3, 0.2); add(0, 2, tree(1), 0, 0.4, 0.2); add(0, 2, tree(0.85), 1, -0.1, 0.45); add(-2, 2, tree(0.95), 2, -0.35, 0.3);
+  add(2, -2, boulders());
+  const [bx, bz] = [(center(0, -1)[0] + center(1, -2)[0]) / 2, (center(0, -1)[1] + center(1, -2)[1]) / 2];
+  things.push({ y: 0.21, at: [bx, 0.2, bz], parts: put(bridge(), bx, 0.21, bz, -Math.PI / 3) });
+  add(0, 0, worker(C.tunicB, C.skinA), 0, 1.0, 0.02); add(1, 0, worker(C.tunicA, C.skinB), 0, -0.2, 0.62); add(1, 0, worker(C.tunicC, C.skinC), 0, 0.4, 0.64);
+  add(0, 0, worker(C.tunicC, C.skinB), 0, 0.45, 0.62); add(-1, 0, worker(C.tunicA, C.skinA), 0, -0.75, 0.02); add(0, -1, worker(C.tunicB, C.skinC), 0, 0.2, -0.35);
+  for (const t of things) v.shadow(t.parts, t.y + 0.001);
+  things.sort((a, b) => v.depth(a.at) - v.depth(b.at));
+  for (const t of things) v.parts(t.parts);
+}
+
+// ---- Palette and pieces.
+const swatches = [
+  ['Grass', 'grass'], ['Fertile grass', 'fertile'], ['Hills', 'hills'], ['Forest floor', 'forest'], ['Trees', 'tree'], ['Rock', 'rock'], ['Boulders', 'boulder'], ['Cut earth', 'earth'],
+  ['Sea', 'sea'], ['River', 'river'], ['Paths', 'path'], ['Timber', 'timber'], ['Dark timber', 'timberDark'], ['Walls', 'wall'], ['Homes: roof', 'homeRoof'], ['Hall: roof', 'stoneRoof'], ['Stonework', 'stone'],
+  ['Farms: crop', 'crop'], ['Farms: soil', 'soil'], ['Dry season: grass', 'grassDry'], ['Dry season: crop', 'cropDry'], ['Dry season: soil', 'soilDry'], ['Selected, planned', 'cream'], ['Can’t be used', 'refuse'], ['Ink, shadows', 'ink'],
+];
+document.getElementById('palette').innerHTML = swatches.map(([name, key]) =>
+  `<div class="swatch"><svg viewBox="0 0 52 58" aria-hidden="true"><path d="M26 2 49 15.500V42.500L26 56 3 42.500V15.500Z" fill="${C[key]}" stroke="#22303a" stroke-opacity=".3"/></svg><span>${name}<br><code>${C[key]}</code></span></div>`).join('');
+
+const pieces = [
+  ['House', '0.70 tall. Orange roof, cream walls and a chimney.', house, 0.35], ['Town hall', '1.00 with its flag. Slate roof on a stone base.', hall, 0],
+  ['Farm, fully staffed', '0.16 tall. Four gold rows behind a low fence.', () => farm(4, false), 0], ['Farm, two workers', 'Unworked rows stay bare.', () => farm(2, false), 0],
+  ['Farm, dry season', 'Pale crop and cracked soil.', () => farm(4, true), 0], ['Well', '0.60 tall. Stone ring with blue water.', well, 0.2],
+  ['Lumber camp', '0.52 tall. Open shed and a log pile.', camp, 0], ['Quarry', '0.61 tall. Cut grey steps and a hoist.', quarry, 0],
+  ['Dock', '0.50 tall. Pier and boat reach over the sea.', dock, 0.1, -0.5], ['Trees', '0.57 to 0.75 tall. Six to a forest cell.', grove, 0],
+  ['Boulders', '0.40 tall. Three to a rock cell.', boulders, 0], ['Bridge', '0.15 tall. Spans the channel with rails.', bridge, 0.3],
+  ['Workers', '0.42 tall. Round heads; varied skin and clothing.', () => [[-0.3, C.tunicB, C.skinA], [0, C.tunicA, C.skinB], [0.3, C.tunicC, C.skinC]].flatMap(([x, t, s]) => put(worker(t, s), x, 0, x * 0.4)), 0],
+  ['Planned building', 'Cream, see-through, no shadow.', () => ghost(house()), 0.35],
+  ['Work started', 'The same, with timber posts at the corners.', () => started(house()), 0.35],
+  ['Spot that can’t be used', 'Brick-red outline and hatching.', () => [], 0],
+];
+const pieceGrid = document.getElementById('pieces');
+pieceGrid.innerHTML = pieces.map(([name, text]) => `<figure><canvas aria-hidden="true"></canvas><figcaption><b>${name}</b>${text}</figcaption></figure>`).join('');
+function drawPieces() {
+  [...pieceGrid.querySelectorAll('canvas')].forEach((canvas, i) => {
+    const [name, , make, turn, shift = 0] = pieces[i];
+    const { ctx, width, height } = prepare(canvas);
+    const scale = name === 'Workers' ? 175 : name === 'Dock' ? 62 : 98;
+    const v = view(ctx, YAW0, scale, width / 2 + shift * scale, height * 0.62);
+    const parts = put(make(), 0, 0, 0, turn);
+    if (name !== 'Dock' && name !== 'Workers') v.fill(corners(0, 0, 0, 0.98), name === 'Trees' ? C.forest : name === 'Boulders' ? C.rock : C.grass);
+    else if (name === 'Dock') { v.fill([[-1.1, -0.28, -1], [2.2, -0.28, -1], [2.2, -0.28, 1], [-1.1, -0.28, 1]], C.sea); v.parts([box(-0.3, -0.28, 0, 1.1, 0.279, 1.3, C.earth)]); v.fill([[-0.85, 0, -0.65], [0.25, 0, -0.65], [0.25, 0, 0.65], [-0.85, 0, 0.65]], C.grass); }
+    if (name === 'Bridge') v.fill([[-0.15, 0.001, -0.85], [0.15, 0.001, -0.85], [0.15, 0.001, 0.85], [-0.15, 0.001, 0.85]], C.river);
+    if (name.startsWith('Spot')) {
+      ctx.save(); ctx.beginPath(); v.trace(corners(0, 0, 0, 0.9)); ctx.strokeStyle = C.refuse; ctx.lineWidth = 4; ctx.stroke(); ctx.clip();
+      ctx.lineWidth = 3; ctx.beginPath();
+      for (let x = -width; x < width * 2; x += 14) { ctx.moveTo(x, 0); ctx.lineTo(x - height, height); }
+      ctx.stroke(); ctx.restore();
+    }
+    v.shadow(parts, 0);
+    if (name === 'Trees') { const t = [[-0.42, -0.22, 1.1], [0.05, -0.45, 0.95], [0.46, -0.12, 1.15], [-0.1, 0.06, 1.25], [0.28, 0.42, 1], [-0.4, 0.36, 1.05]].map(([x, z, s]) => put(tree(s), x, 0, z, x * 9)); t.sort((a, b) => v.depth(a[0].center) - v.depth(b[0].center)).forEach((p) => v.parts(p)); } else v.parts(parts);
+  });
+}
+function drawSizes() {
+  const { ctx, width, height } = prepare(document.getElementById('sizes'));
+  const scale = Math.min(150, width / 5.2), base = height - 46;
+  const items = [['Worker', 0.42, worker(), 0], ['Well', 0.6, well(), 0], ['House', 0.7, house(), 0], ['Tree', 0.75, tree(1.25), 0], ['Hall', 1, hall(), 0]];
+  ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center';
+  // Seen straight on, so heights can be compared directly.
+  items.forEach(([name, h, parts], i) => {
+    const x = width * [0.08, 0.25, 0.46, 0.66, 0.86][i];
+    const flat = parts.flatMap((p) => p.faces.filter((f) => f.normal[2] > 0.001).map((f) => ({ f, p }))).sort((a, b) => mean(a.f.points)[2] - mean(b.f.points)[2]);
+    for (const { f, p } of flat) {
+      ctx.beginPath(); f.points.forEach(([px, py], n) => ctx[n ? 'lineTo' : 'moveTo'](x + px * scale, base - py * scale)); ctx.closePath();
+      ctx.fillStyle = shade(p.color, 0.62 + 0.38 * Math.max(0, dot(f.normal, SUN))); ctx.fill();
+    }
+    ctx.fillStyle = '#2b3338'; ctx.fillText(name, x, base + 20); ctx.fillStyle = '#56616a'; ctx.fillText(h.toFixed(2), x, base + 38);
+  });
+  ctx.strokeStyle = '#8d8671'; ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(width, base); ctx.stroke();
+}
+
+// ---- Controls.
+let step = 0, dry = false;
+const redraw = () => { drawScene(YAW0 + step * Math.PI / 3, dry); drawPieces(); drawSizes(); };
+document.getElementById('left').onclick = () => { step -= 1; drawScene(YAW0 + step * Math.PI / 3, dry); };
+document.getElementById('right').onclick = () => { step += 1; drawScene(YAW0 + step * Math.PI / 3, dry); };
+document.getElementById('dry').onclick = (e) => { dry = !dry; e.currentTarget.setAttribute('aria-pressed', String(dry)); drawScene(YAW0 + step * Math.PI / 3, dry); };
+window.addEventListener('resize', redraw);
+redraw();
+</script>
+</body>
+</html>
