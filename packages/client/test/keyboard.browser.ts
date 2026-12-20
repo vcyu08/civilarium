@@ -1,0 +1,160 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { App } from '../app.tsx';
+
+let root: Root;
+let page: HTMLElement;
+let styles: HTMLLinkElement;
+beforeEach(async () => {
+  styles = document.createElement('link');
+  styles.rel = 'stylesheet';
+  styles.href = new URL('../app.css', import.meta.url).href;
+  const ready = new Promise((done) => { styles.onload = done; });
+  document.head.append(styles);
+  await ready;
+  page = document.createElement('div');
+  page.id = 'app';
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(App, { database: `keys-${crypto.randomUUID()}` }));
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+});
+afterEach(() => { root.unmount(); page.remove(); styles.remove(); });
+
+const press = (keys: string) => userEvent.keyboard(keys);
+const nameOf = (element: Element | null): string => element?.getAttribute('aria-label') ?? element?.textContent ?? '';
+const panel = (): string => page.querySelector('.panel')?.textContent ?? '';
+const list = (): HTMLElement => {
+  const found = page.querySelector<HTMLElement>('[role="listbox"]');
+  if (!found) throw new Error('the list of cells is not open');
+  return found;
+};
+const paused = (): boolean => page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed') === 'true';
+
+async function tabTo(name: RegExp): Promise<void> {
+  for (let i = 0; i < 60; i += 1) {
+    if (document.activeElement !== document.body && name.test(nameOf(document.activeElement))) return;
+    await press('{Tab}');
+  }
+  throw new Error(`Tab never reached ${String(name)}`);
+}
+/** Walks the list with the arrow keys alone. */
+async function arrowTo(name: RegExp): Promise<void> {
+  expect(document.activeElement).toBe(list());
+  for (const key of ['{ArrowDown}', '{ArrowUp}']) {
+    for (let i = 0; i < 91; i += 1) {
+      if (name.test(list().querySelector('[aria-selected="true"]')?.textContent ?? '')) return;
+      await press(key);
+    }
+  }
+  throw new Error(`the arrow keys never reached ${String(name)}`);
+}
+
+test('the dock is placed and built with the keyboard alone', { timeout: 60_000 }, async () => {
+  await tabTo(/^\s*Path/);
+  await press('{Enter}');
+  await expect.poll(() => document.activeElement?.role).toBe('listbox');
+  await arrowTo(/Well$/);
+  await press('{Enter}');
+  // From the well to the south coast. Each edge is chosen with one Enter and built with another.
+  for (let edge = 0; edge < 4; edge += 1) {
+    await arrowTo(/^South-east/);
+    await press('{Enter}');
+    await expect.poll(panel).toContain('Press Enter to build');
+    await press('{Enter}');
+    await expect.poll(panel).toContain('Now choose a cell next to it');
+  }
+  await press('{Escape}');
+  expect(page.querySelector('.panel')).toBeNull();
+  expect(nameOf(document.activeElement)).toMatch(/^\s*Path/);
+
+  await tabTo(/^Play at 20/);
+  await press('{Enter}');
+  await expect.poll(() => Number(page.querySelector('.reading b')?.textContent), { timeout: 10_000 }).toBeGreaterThanOrEqual(6);
+  await press(' ');
+  await expect.poll(paused).toBe(true);
+
+  await tabTo(/^\s*Dock/);
+  await press('{Enter}');
+  await expect.poll(() => document.activeElement?.role).toBe('listbox');
+  await arrowTo(/^Row 11, cell 6/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('food a day');
+  await press('{Enter}');
+  await expect.poll(panel).toContain('Planned dock');
+  await press(' ');
+  await expect.poll(paused).toBe(false);
+  await expect.poll(panel, { timeout: 10_000 }).toMatch(/^Dock3 of 3 workers/);
+  await expect.poll(() => page.querySelector('[role="status"]')?.textContent).toContain('Dock finished');
+});
+
+test('Space pauses and resumes at the same speed, even with a button focused', async () => {
+  await tabTo(/^Play at 5/);
+  await press('{Enter}');
+  await press(' ');
+  expect(paused()).toBe(true);
+  await press(' ');
+  await expect.poll(() => page.querySelector('[aria-label^="Play at 5"]')?.getAttribute('aria-pressed')).toBe('true');
+});
+
+test('Escape closes the food panel and returns to the button that opened it', async () => {
+  await tabTo(/^\s*Food/);
+  await press('{Enter}');
+  expect(panel()).toContain('In store');
+  await tabTo(/^Close$/);
+  await press('{Escape}');
+  expect(page.querySelector('.panel')).toBeNull();
+  expect(nameOf(document.activeElement)).toMatch(/^\s*Food/);
+});
+
+test('the list inspects cells too', async () => {
+  await tabTo(/^List of cells/);
+  await press('{Enter}');
+  await expect.poll(() => document.activeElement?.role).toBe('listbox');
+  await arrowTo(/Farm$/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('4 of 4 workers');
+});
+
+type Color = readonly [number, number, number, number];
+const colorOf = (css: string): Color => {
+  const [r = 0, g = 0, b = 0, a = 1] = (css.match(/[\d.]+/g) ?? []).map(Number);
+  return [r, g, b, a];
+};
+const light = ([r, g, b]: Color): number => {
+  const part = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+};
+function contrastOf(element: Element): number {
+  let behind: Element | null = element;
+  while (behind && colorOf(getComputedStyle(behind).backgroundColor)[3] < 1) behind = behind.parentElement;
+  const [a, b] = [light(colorOf(getComputedStyle(element).color)), behind ? light(colorOf(getComputedStyle(behind).backgroundColor)) : 1];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+test('all text reaches 7:1 and every control is at least 44 pixels, in every panel', async () => {
+  const check = (where: string): void => {
+    for (const element of page.querySelectorAll('*')) {
+      const speaks = [...element.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      // Controls that cannot be used are exempt from contrast targets.
+      if (speaks && !element.closest('button:disabled')) {
+        expect(contrastOf(element), `${where}: ${element.textContent}`).toBeGreaterThanOrEqual(7);
+      }
+    }
+    for (const control of page.querySelectorAll('button, [role="option"]')) {
+      const { width, height } = control.getBoundingClientRect();
+      expect(Math.min(width, height), `${where}: ${nameOf(control)}`).toBeGreaterThanOrEqual(44);
+    }
+  };
+  check('start');
+  for (const name of [/^\s*Food/, /^\s*Farm/, /^List of cells/]) {
+    await tabTo(name);
+    await press('{Enter}');
+    await expect.poll(panel).not.toBe('');
+    check(String(name));
+    await press('{Escape}');
+  }
+});

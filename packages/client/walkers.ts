@@ -97,9 +97,11 @@ export class Walkers {
     }
   }
 
-  /** Everyone who is out of doors. */
-  figures(): Figure[] {
+  /** Everyone who is out of doors, or everyone at work when `still`. */
+  figures(still = false): Figure[] {
     return [...this.#walkers.values()].flatMap(({ doing, route, marks, walked, look }) => {
+      const post = route.points.at(-1);
+      if (still) return post ? [{ look, ...post }] : [];
       if (doing === 'home') return [];
       const i = Math.max(1, marks.findIndex((mark) => mark >= walked));
       const [a, b] = [route.points[i - 1], route.points[i]];

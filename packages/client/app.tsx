@@ -1,8 +1,10 @@
-import type { World } from '@civilarium/contracts';
+import type { TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
+import { Button } from './button.tsx';
+import { CellList } from './cell-list.tsx';
 import { FoodPanel } from './food-panel.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
@@ -11,7 +13,8 @@ import { PlacePanel } from './place-panel.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
 import { TopStrip } from './top-strip.tsx';
-import { refusalText } from './words.ts';
+import { useKeys } from './keys.ts';
+import { buildingNames, refusalText, workNames } from './words.ts';
 
 const SEED = 'aurel';
 
@@ -29,8 +32,13 @@ function previewOf(world: World, mode: Mode): Preview | null {
   return draft.type === 'PlacePath' ? { site: { edge: draft.edge }, allowed } : null;
 }
 
-const selectedIn = (mode: Mode) =>
-  (mode.kind === 'look' || mode.kind === 'building' ? mode.tile : mode.kind === 'path' ? mode.from : null);
+const selectedIn = (mode: Mode, cursor: TileId | null): TileId[] => {
+  const chosen = mode.kind === 'look' || mode.kind === 'building' ? mode.tile : mode.kind === 'path' ? mode.from : null;
+  return [...new Set([chosen, cursor])].filter((tile) => tile !== null);
+};
+
+/** Keyboards and screen readers click a button without pressing a pointer. */
+const byKeyboard = (event: { readonly detail: number }): boolean => event.detail === 0;
 
 /** `database` names where saves are kept, so a test can bring its own. */
 export function App({ database }: { readonly database?: string }) {
@@ -41,6 +49,14 @@ export function App({ database }: { readonly database?: string }) {
   const [speed, setSpeed] = useState<Speed | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [cursor, setCursor] = useState<TileId | null>(null);
+  /** What a screen reader says next. Each event goes here once (GDD section 06). */
+  const [said, setSaid] = useState('');
+  /** The button that opened the panel, which gets the focus back. */
+  const opener = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const lastSpeed = useRef<Speed>(1);
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
   const saved = useRef(-1);
 
@@ -62,6 +78,7 @@ export function App({ database }: { readonly database?: string }) {
           return;
         case 'Reject':
           setRefusal(refusalText(packet.reason));
+          setSaid(refusalText(packet.reason));
           return;
         default:
           setWorld(sim.world);
@@ -94,6 +111,7 @@ export function App({ database }: { readonly database?: string }) {
     if (next === null) pauseAndSave();
     else {
       link.current?.setSpeed(next);
+      lastSpeed.current = next;
       setSpeed(next);
     }
   };
@@ -106,7 +124,46 @@ export function App({ database }: { readonly database?: string }) {
     setMode(next);
   };
 
+  /** Opening anything by keyboard also opens the list of cells, because the map itself needs a pointer. */
+  const begin = (next: Mode, event: { readonly detail: number; readonly currentTarget: HTMLElement }): void => {
+    opener.current = event.currentTarget;
+    if (byKeyboard(event) && next.kind !== 'food') setListOpen(true);
+    if (next.kind === 'food') setListOpen(false);
+    go(next);
+  };
+  const close = (): void => {
+    const inside = panel.current?.contains(document.activeElement) ?? false;
+    setListOpen(false);
+    go(LOOKING);
+    if (inside) opener.current?.focus();
+  };
+
   const draft = world && draftOf(world, mode);
+  const answer = world && draft ? judgeDraft(world, draft) : null;
+  const confirm = (): void => {
+    if (!draft || !answer?.ok) return;
+    const work = mode.kind === 'building' ? mode.type : 'path';
+    send(draft);
+    setSaid(`${workNames[work]} planned.`);
+    setMode(afterBuilding(mode));
+  };
+  useKeys({
+    // Space always means pause, so pressing it after clicking a speed does not press that button again.
+    pause: () => { if (world && problem === null) changeSpeed(speed === null ? lastSpeed.current : null); },
+    confirm, cancel: close,
+  });
+
+  const verdict = answer && (answer.ok ? 'This can be built here.' : refusalText(answer.reason, mode.kind === 'building' ? mode.type : undefined));
+  useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
+  const newest = world?.buildings.at(-1);
+  const known = useRef<number | null>(null);
+  useEffect(() => {
+    if (!newest) return;
+    if (known.current !== null && newest.id > known.current) setSaid(`${buildingNames[newest.type]} finished.`);
+    known.current = newest.id;
+  }, [newest]);
+
+  const panelOpen = mode.kind !== 'look' || mode.tile !== null || listOpen;
   return (
     <main>
       {world && (
@@ -114,42 +171,54 @@ export function App({ database }: { readonly database?: string }) {
           <TopStrip
             world={world} speed={speed} lag={link.current?.lag ?? 0} foodOpen={mode.kind === 'food'}
             warning={unsaved ? 'Saving has stopped. Progress since the last save may be lost. Pause to try again.' : null}
-            onFood={() => { go(mode.kind === 'food' ? LOOKING : { kind: 'food' }); }} onSpeed={changeSpeed}
+            onFood={(event) => { if (mode.kind === 'food') close(); else begin({ kind: 'food' }, event); }} onSpeed={changeSpeed}
           />
           <IslandMap
-            world={world} selected={selectedIn(mode)} preview={previewOf(world, mode)} paused={speed === null}
+            world={world} selected={selectedIn(mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
+            onList={(event) => {
+              if (listOpen) { close(); return; }
+              opener.current = event.currentTarget;
+              if (mode.kind === 'food') go(LOOKING);
+              setListOpen(true);
+            }}
             onSelect={(tile) => { go(tapTile(world, mode, tile)); }}
             onProblem={(reason) => { setProblem({ reason, remedy: 'none' }); }}
           />
           <BuildTray
             world={world} chosen={mode.kind === 'building' ? mode.type : mode.kind === 'path' ? 'path' : null}
-            onChoose={(type) => { go(type === 'path' ? { kind: 'path', from: null, to: null } : { kind: 'building', type, tile: null }); }}
+            onChoose={(type, event) => { begin(type === 'path' ? { kind: 'path', from: null, to: null } : { kind: 'building', type, tile: null }, event); }}
           />
-          {(mode.kind !== 'look' || mode.tile !== null) && (
-            <section className="panel" aria-live="polite">
+          {panelOpen && (
+            <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} />}
               {(mode.kind === 'building' || mode.kind === 'path') && (
                 <PlacePanel
-                  world={world} mode={mode} onCancel={() => { go(LOOKING); }}
-                  onBuild={() => { if (draft) { send(draft); setMode(afterBuilding(mode)); } }}
+                  world={world} mode={mode} keys={listOpen} onCancel={close} onBuild={confirm}
                 />
               )}
-              {refusal !== null && <p className="refusal" role="alert">{refusal}</p>}
-              <button type="button" className="close" aria-label="Close" onClick={() => { go(LOOKING); }}>×</button>
+              {refusal !== null && <p className="refusal">{refusal}</p>}
+              {listOpen && mode.kind !== 'food' && (
+                <CellList
+                  world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}
+                  onChoose={(tile) => { go(tapTile(world, mode, tile)); }}
+                />
+              )}
+              <Button className="close" aria-label="Close" onClick={close}>×</Button>
             </section>
           )}
         </>
       )}
+      <p className="spoken" role="status">{said}</p>
       {problem !== null && (
         <section className="problem" role="alert">
           <h2>{problem.remedy === 'load' ? 'The island stopped' : 'The island could not be opened'}</h2>
           <p>Reason: {problem.reason}.</p>
           {problem.remedy === 'load' && (
-            <button type="button" onClick={() => { link.current?.restore(); }}>Load the last save</button>
+            <Button onClick={() => { link.current?.restore(); }}>Load the last save</Button>
           )}
           {problem.remedy === 'start' && <>
-            <button type="button" onClick={() => { link.current?.init(SEED); }}>Start a new island</button>
+            <Button onClick={() => { link.current?.init(SEED); }}>Start a new island</Button>
             <p>This replaces the saved one.</p>
           </>}
         </section>

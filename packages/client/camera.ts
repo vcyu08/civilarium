@@ -77,6 +77,24 @@ export function pan(view: View, dx: number, dy: number): View {
   return within({ ...view, x: view.x - x, z: view.z - z });
 }
 
+/** Room for the row of buttons at the top of the map, in pixels. */
+const MAP_BUTTONS = 40;
+
+/** Parts of the screen under a panel, in pixels. */
+export interface Covered {
+  readonly left: number;
+  readonly bottom: number;
+}
+
+/** Moves the map just enough to show a point clear of the edges and of any panel. */
+export function reveal(view: View, size: Size, point: Ground, { left, bottom }: Covered = { left: 0, bottom: 0 }): View {
+  const { x, y } = toScreen(view, size, point);
+  const margin = Math.min(60, (size.width - left) / 3, (size.height - bottom) / 3);
+  const dx = clamp(x, left + margin, size.width - margin) - x;
+  const dy = clamp(y, margin + MAP_BUTTONS, size.height - bottom - margin) - y;
+  return dx === 0 && dy === 0 ? view : pan(view, dx, dy);
+}
+
 /** Zooms so that the ground under the pointer stays there. */
 export function zoom(view: View, size: Size, factor: number, px: number, py: number): View {
   const held = groundAt(view, size, px, py);

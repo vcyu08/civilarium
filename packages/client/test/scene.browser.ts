@@ -46,7 +46,7 @@ test('the village is drawn in under 100 draw calls', () => {
 test('an island with every cell in use is still drawn in under 100 draw calls', () => {
   const world = crowded();
   scene.setWorld({ ...world, tick: 1440 as World['tick'] });
-  scene.select(world.map.tiles[0]?.id ?? null);
+  scene.select(world.map.tiles.slice(0, 2).map((t) => t.id));
   let most = 0;
   for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
   expect(most).toBeGreaterThan(30);

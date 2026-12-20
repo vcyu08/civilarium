@@ -3,8 +3,8 @@ import { isDrySeason } from '@civilarium/runtime/messages';
 import { Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
 import type { BufferGeometry, Intersection, Material, Object3D } from 'three';
 import { Batch } from './batch.ts';
-import { GROUND_LEVEL, pan, startView, TILT, toScreen, turnAngle, zoom } from './camera.ts';
-import type { Size, View } from './camera.ts';
+import { GROUND_LEVEL, pan, reveal, startView, TILT, toScreen, turnAngle, zoom } from './camera.ts';
+import type { Covered, Size, View } from './camera.ts';
 import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
@@ -115,7 +115,7 @@ export class MapScene {
   #world: World | null = null;
   #drawn = { land: '', pieces: '', routes: '' };
   #last: number | null = null;
-  /** Turns jump instead of sweeping when the player asks for less motion (GDD section 06). */
+  /** Turns jump and workers stand at their work when the player asks for less motion (GDD section 06). */
   reducedMotion = false;
   /** Figures stand still while the player has paused the island. */
   paused = false;
@@ -155,6 +155,16 @@ export class MapScene {
     this.#view = zoom(this.#view, this.#size, factor, x, y);
   }
 
+  /** Zooms about the middle of the screen, for buttons. */
+  zoomMiddle(factor: number): void { this.zoom(factor, this.#size.width / 2, this.#size.height / 2); }
+
+  /** Keeps the keyboard's cell on screen. */
+  reveal(id: TileId, covered: Covered): void {
+    if (!this.#world) return;
+    this.#moved = true;
+    this.#view = reveal(this.#view, this.#size, centerOf(tileOf(this.#world, id)), covered);
+  }
+
   /** Turns the map by steps of 60 degrees. */
   turn(steps: number): void { this.#turns += steps; }
 
@@ -173,18 +183,19 @@ export class MapScene {
     return hit ? tileAt.get(hit.object)?.(hit) ?? null : null;
   }
 
-  select(tile: TileId | null): void {
-    if (tile === null || !this.#world) {
-      this.#outline.set([]);
-      return;
-    }
-    const at = tileOf(this.#world, tile);
+  /** Outlines some cells. */
+  select(tiles: readonly TileId[]): void {
+    const world = this.#world;
+    this.#outline.set(world ? tiles.flatMap((id) => this.#outlineOf(tileOf(world, id))) : []);
+  }
+
+  #outlineOf(at: Tile): Face[] {
     const { x, z } = centerOf(at);
     const band = (inner: number, outer: number, lift: number, color: string): Face[] => {
       const [from, to] = [hexagon(x, groundOf(at) + lift, z, inner), hexagon(x, groundOf(at) + lift, z, outer)];
       return to.map((p, i) => ground([p, to[(i + 1) % 6] ?? p, from[(i + 1) % 6] ?? p, from[i] ?? p], color));
     };
-    this.#outline.set([...band(0.86, 0.99, 0.014, palette.ink), ...band(0.89, 0.96, 0.018, palette.cream)]);
+    return [...band(0.86, 0.99, 0.014, palette.ink), ...band(0.89, 0.96, 0.018, palette.cream)];
   }
 
   /** Takes a new copy of the world and rebuilds only what looks different. This can run 80 times a second at 20x. */
@@ -333,7 +344,7 @@ export class MapScene {
     this.#placeCamera();
 
     if (!this.paused) this.#walkers.step(seconds);
-    const out = this.#walkers.figures();
+    const out = this.#walkers.figures(this.reducedMotion);
     this.#figures.forEach((batch, look) => {
       batch.set(out.filter((f) => f.look % this.#figures.length === look).map((f) => ({ x: f.x, y: f.y, z: f.z, turn: 0 })));
     });

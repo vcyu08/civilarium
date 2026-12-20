@@ -81,6 +81,17 @@ test('a worker whose route changes finishes the old walk first', () => {
   expect(Math.hypot(before.x - after.x, before.z - after.z)).toBeLessThan(0.03);
 });
 
+test('with less motion, workers stand at their work', () => {
+  const routes = farmRoutes();
+  const walkers = new Walkers();
+  walkers.setRoutes(routes);
+  const before = walkers.figures(true);
+  walkers.step(3);
+  expect(walkers.figures(true)).toEqual(before);
+  expect(before).toHaveLength(4);
+  for (const figure of before) expect(away(figure, 1, 0)).toBeLessThan(0.6);
+});
+
 test('a worker who loses the job leaves the map', () => {
   const routes = farmRoutes();
   const walkers = new Walkers();

@@ -1,6 +1,8 @@
 import type { World } from '@civilarium/contracts';
 import { HALL, buildOptions } from '@civilarium/runtime/messages';
 import type { BuildOption } from '@civilarium/runtime/messages';
+import type { MouseEvent } from 'react';
+import { Button } from './button.tsx';
 import { Icon } from './icon.tsx';
 import { amount, workNames } from './words.ts';
 
@@ -9,7 +11,7 @@ export type Choice = Exclude<BuildOption['type'], 'bridge'>;
 interface Props {
   readonly world: World;
   readonly chosen: Choice | null;
-  readonly onChoose: (type: Choice) => void;
+  readonly onChoose: (type: Choice, event: MouseEvent<HTMLElement>) => void;
 }
 
 export const costText = ({ wood, stone }: Pick<BuildOption, 'wood' | 'stone'>): string =>
@@ -26,7 +28,8 @@ export function BuildTray({ world, chosen, onChoose }: Props) {
   return (
     <nav className="tray" aria-label="Build">
       <p className="stock"><b>{amount(hall?.wood ?? 0)}</b> wood <b>{amount(hall?.stone ?? 0)}</b> stone</p>
-      <ul>
+      {/* Firefox would otherwise stop at the scrolling list itself before its first button. */}
+      <ul tabIndex={-1}>
         {buildOptions(world).map((option) => {
           // The map decides whether an edge needs a bridge, so paths and bridges are one choice.
           const { type } = option;
@@ -35,9 +38,9 @@ export function BuildTray({ world, chosen, onChoose }: Props) {
           return (
             <li key={type}>
               {/* Still focusable when unavailable, so a keyboard or screen reader can find out why. */}
-              <button type="button" aria-disabled={!open} aria-pressed={chosen === type} onClick={() => { if (open) onChoose(type); }}>
+              <Button aria-disabled={!open} aria-pressed={chosen === type} onClick={(event) => { if (open) onChoose(type, event); }}>
                 <Icon type={type} /> <b>{workNames[type]}</b> <small>{noteOf(option)}</small>
-              </button>
+              </Button>
             </li>
           );
         })}

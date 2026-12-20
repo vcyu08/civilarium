@@ -1,5 +1,6 @@
 import type { TileId, World } from '@civilarium/contracts';
 import type { CommandContent } from '@civilarium/runtime/messages';
+import { Button } from './button.tsx';
 import { describeTile, plannedAt } from './describe.ts';
 
 interface Props {
@@ -17,9 +18,9 @@ export function TilePanel({ world, tile, onCommand }: Props) {
       <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
       {project && (
         <div className="actions">
-          <button type="button" onClick={() => {
+          <Button onClick={() => {
             onCommand({ type: 'CancelProject', queueId: project.id, targetRevision: world.tileRevisions[tile - 1] ?? 0 });
-          }}>Cancel work</button>
+          }}>Cancel work</Button>
           {/* GDD section 03. */}
           <p>{project.state === 'queued' ? 'All materials come back.' : 'Half the materials come back.'}</p>
         </div>
