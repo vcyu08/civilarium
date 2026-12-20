@@ -120,7 +120,7 @@ A minimal React UI:
 Panels explain and buttons act.
 **Done when:** the inspector shows exactly the food left that the A02 headless test reports for the same run. This is the TDD's first engineering milestone.
 
-### 15. Keyboard and access basics
+### 15. Keyboard and access basics ✅
 Space pauses, Enter confirms, Escape cancels, and Tab moves through panels. A list of cells offers the same actions as clicking the map. Touch targets are at least 44 pixels, and text and contrast meet the targets in GDD section 06.
 **Done when:** the dock can be placed and built using only the keyboard.
 
