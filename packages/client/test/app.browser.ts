@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
+import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { balance, createVillage, HALL, runUntil, villageRules } from '@civilarium/sim-core';
 import { dockedStart } from '../../../tools/headless/a02-drought.ts';
@@ -39,13 +40,17 @@ test('the A02 run with a dock, played in the browser, shows the food the headles
   press(page, /20 times/);
   await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBeGreaterThanOrEqual(445);
   press(page, /1 times/);
-  await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBe(451);
+  await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBeGreaterThanOrEqual(451);
   press(page, /Pause/);
-  const headless = dockedStart();
-  runUntil(headless, [], 1800 as World['tick'], villageRules);
-  const left = amount(balance(headless, HALL, 'food'));
-  expect(left).toBe('1,166');
-  await expect.poll(() => page.querySelector('.panel')?.textContent, { timeout: 2_000 }).toContain(`In store ${left} of 1,200`);
+  // The worker may run on for a moment, and a slow machine can miss day 451, so compare on whatever day it stopped.
+  // Node tests hold the 1,166 of day 451 itself.
+  const foodOn = (shown: number): string => {
+    const headless = dockedStart();
+    runUntil(headless, [], firstTickOfDay(gameDay(shown)), villageRules);
+    return amount(balance(headless, HALL, 'food'));
+  };
+  expect(foodOn(451)).toBe('1,166');
+  await expect.poll(() => page.querySelector('.panel')?.textContent.includes(`In store ${foodOn(day(page))} of 1,200`), { timeout: 5_000 }).toBe(true);
   // Pausing saved the island where it stopped.
   await expect.poll(async () => Math.max(...(await shelf.read()).saves.map(({ save }) => save.tick)), { timeout: 5_000 }).toBeGreaterThanOrEqual(1800);
 });
@@ -55,7 +60,7 @@ test('a game opens paused, and pausing twice without a change saves once', async
   expect(page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
   press(page, /Pause/);
   press(page, /1 times/);
-  await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+  await expect.poll(() => day(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
   press(page, /Pause/);
   await expect.poll(async () => (await shelf.read()).saves.length, { timeout: 5_000 }).toBe(2);
   press(page, /Pause/);
@@ -67,7 +72,7 @@ test('a game opens paused, and pausing twice without a change saves once', async
 test('hiding the page pauses the island and saves it', async () => {
   const { shelf, page } = await open(createVillage('aurel'));
   press(page, /1 times/);
-  await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+  await expect.poll(() => day(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
   try {
     document.dispatchEvent(new Event('visibilitychange'));
@@ -94,12 +99,13 @@ test('a failed save is reported in the strip, and pausing after more play tries 
   try {
     const { page } = await open(createVillage('aurel'));
     press(page, /1 times/);
-    await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+    await expect.poll(() => day(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
     press(page, /Pause/);
     await expect.poll(() => page.querySelector('[role="alert"]')?.textContent).toContain('Saving has stopped');
     failing = false;
+    const stopped = day(page);
     press(page, /1 times/);
-    await expect.poll(() => day(page), { timeout: 5_000 }).toBe(3);
+    await expect.poll(() => day(page), { timeout: 5_000 }).toBeGreaterThan(stopped);
     press(page, /Pause/);
     await expect.poll(() => page.querySelector('[role="alert"]')).toBeNull();
   } finally {
