@@ -1,0 +1,284 @@
+import type { BuildingType, TileId, World } from '@civilarium/contracts';
+import { isDrySeason } from '@civilarium/runtime/messages';
+import { Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
+import type { BufferGeometry, Intersection, Material, Object3D } from 'three';
+import { Batch } from './batch.ts';
+import { GROUND_LEVEL, pan, startView, TILT, toScreen, turnAngle, zoom } from './camera.ts';
+import type { Size, View } from './camera.ts';
+import { landFaces, pathFaces } from './land.ts';
+import { centerOf, groundOf, tileOf } from './layout.ts';
+import type { Point } from './layout.ts';
+import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
+import { boat, boulders, bridge, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, models, posts, tree } from './models.ts';
+import { palette } from './palette.ts';
+import { askew, boulderSites, bridgeAt, crossesRiver, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
+import type { Placement } from './scenery.ts';
+import { ground, hexagon, tilesOfTriangles, toGeometry } from './shapes.ts';
+import type { Face } from './shapes.ts';
+import { routesIn } from './walk.ts';
+import { Walkers } from './walkers.ts';
+
+/** Drawing order after the solid pieces. */
+const SHADOWS = 1;
+const GHOST_DEPTH = 2;
+const GHOSTS = 3;
+
+const CELLS = 91;
+const TREES_PER_CELL = 6;
+/** GDD section 05: the prototype stops growing at 300 people. */
+const MOST_PEOPLE = 300;
+/** Covers the sea around the island at the widest zoom. */
+const SEA_HALF = 200;
+const CAMERA_DISTANCE = 400;
+
+/** A turn closes most of its gap in this many seconds. */
+const TURN_SECONDS = 0.09;
+/** After a stall or a hidden tab, figures carry on from where they were. */
+const LONGEST_STEP = 0.1;
+
+/** A mesh whose shape is replaced when the ground changes. */
+class Sheet {
+  readonly mesh: Mesh<BufferGeometry, Material>;
+  #tiles: (TileId | null)[] = [];
+
+  constructor(scene: Object3D, material: Material, order = 0) {
+    this.mesh = new Mesh(toGeometry([]), material);
+    this.mesh.renderOrder = order;
+    this.mesh.frustumCulled = false;
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+  }
+
+  set(faces: readonly Face[]): void {
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = toGeometry(faces);
+    this.mesh.visible = faces.length > 0;
+    this.#tiles = tilesOfTriangles(faces);
+  }
+
+  tileAt(triangle: number): TileId | null { return this.#tiles[triangle] ?? null; }
+}
+
+/**
+ * Draws a world it is handed (TDD section 10). It moves figures and the camera on display time, and never reads or
+ * drives the simulation clock.
+ */
+export class MapScene {
+  readonly #renderer: WebGLRenderer;
+  readonly #scene = new Scene();
+  readonly #camera = new OrthographicCamera();
+  readonly #raycaster = new Raycaster();
+  readonly #walkers = new Walkers();
+  readonly #materials = { solid: solid(), shadow: shadow(), ghost: ghost(), ghostDepth: ghostDepth() };
+
+  readonly #land = new Sheet(this.#scene, this.#materials.solid);
+  readonly #paths = new Sheet(this.#scene, this.#materials.solid);
+  readonly #plannedPaths = new Sheet(this.#scene, this.#materials.ghost, GHOSTS);
+  readonly #outline = new Sheet(this.#scene, this.#materials.solid);
+  readonly #buildings = new Map<string, Batch>();
+  readonly #planned = new Map<BuildingType | 'bridge', Batch>();
+  readonly #trees = this.#piece(tree(), CELLS * TREES_PER_CELL);
+  readonly #boulders = this.#piece(boulders(), CELLS);
+  readonly #posts = this.#piece(posts(), CELLS);
+  readonly #figures = figures.map((make) => this.#piece(make(), MOST_PEOPLE));
+
+  #size: Size = { width: 1, height: 1 };
+  #view: View = startView(this.#size);
+  /** Counts turns without wrapping, so that the map never spins the long way round. */
+  #turns = 0;
+  #moved = false;
+  #world: World | null = null;
+  #drawn = { land: '', pieces: '', routes: '' };
+  #last: number | null = null;
+  /** Turns jump instead of sweeping when the player asks for less motion (GDD section 06). */
+  reducedMotion = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.#renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
+    this.#renderer.setClearColor(palette.sea);
+  }
+
+  get drawCalls(): number { return this.#renderer.info.render.calls; }
+
+  #piece(faces: readonly Face[], capacity: number): Batch {
+    const { solid: material, shadow: dark } = this.#materials;
+    return new Batch(this.#scene, toGeometry(faces), [{ material, order: 0 }, { material: dark, order: SHADOWS }], capacity);
+  }
+
+  #ghostOf(faces: readonly Face[], capacity: number): Batch {
+    const { ghost: cream, ghostDepth: depth } = this.#materials;
+    return new Batch(this.#scene, toGeometry(faces), [{ material: depth, order: GHOST_DEPTH }, { material: cream, order: GHOSTS }], capacity);
+  }
+
+  resize(width: number, height: number, pixelRatio: number): void {
+    this.#size = { width: Math.max(1, width), height: Math.max(1, height) };
+    // Beyond 2 the eye gains little and a phone pays for every pixel.
+    this.#renderer.setPixelRatio(Math.min(2, pixelRatio));
+    this.#renderer.setSize(this.#size.width, this.#size.height, false);
+    if (!this.#moved) this.#view = { ...startView(this.#size), yaw: this.#view.yaw };
+  }
+
+  pan(dx: number, dy: number): void {
+    this.#moved = true;
+    this.#view = pan(this.#view, dx, dy);
+  }
+
+  zoom(factor: number, x: number, y: number): void {
+    this.#moved = true;
+    this.#view = zoom(this.#view, this.#size, factor, x, y);
+  }
+
+  /** Turns the map by steps of 60 degrees. */
+  turn(steps: number): void { this.#turns += steps; }
+
+  screenOf(point: Point): { readonly x: number; readonly y: number } { return toScreen(this.#view, this.#size, point); }
+
+  /** The cell under a point on screen, or null for open sea. A building or tree counts as its cell. */
+  pick(x: number, y: number): TileId | null {
+    this.#placeCamera();
+    this.#raycaster.setFromCamera(new Vector2((x / this.#size.width) * 2 - 1, 1 - (y / this.#size.height) * 2), this.#camera);
+    const tileAt = new Map<Object3D, (hit: Intersection) => TileId | null>();
+    tileAt.set(this.#land.mesh, (hit) => this.#land.tileAt(hit.faceIndex ?? -1));
+    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), this.#trees, this.#boulders]) {
+      if (batch.solid?.visible) tileAt.set(batch.solid, (hit) => batch.tileAt(hit.instanceId ?? -1));
+    }
+    const [hit] = this.#raycaster.intersectObjects([...tileAt.keys()], false);
+    return hit ? tileAt.get(hit.object)?.(hit) ?? null : null;
+  }
+
+  select(tile: TileId | null): void {
+    if (tile === null || !this.#world) {
+      this.#outline.set([]);
+      return;
+    }
+    const at = tileOf(this.#world, tile);
+    const { x, z } = centerOf(at);
+    const band = (inner: number, outer: number, lift: number, color: string): Face[] => {
+      const [from, to] = [hexagon(x, groundOf(at) + lift, z, inner), hexagon(x, groundOf(at) + lift, z, outer)];
+      return to.map((p, i) => ground([p, to[(i + 1) % 6] ?? p, from[(i + 1) % 6] ?? p, from[i] ?? p], color));
+    };
+    this.#outline.set([...band(0.86, 0.99, 0.014, palette.ink), ...band(0.89, 0.96, 0.018, palette.cream)]);
+  }
+
+  /** Takes a new copy of the world and rebuilds only what looks different. This can run 80 times a second at 20x. */
+  setWorld(world: World): void {
+    const island = world.map !== this.#world?.map;
+    this.#world = world;
+    const dry = isDrySeason(world);
+    const land = `${dry}`;
+    if (island || land !== this.#drawn.land) {
+      const sea = ground([[-SEA_HALF, 0, -SEA_HALF], [SEA_HALF, 0, -SEA_HALF], [SEA_HALF, 0, SEA_HALF], [-SEA_HALF, 0, SEA_HALF]], palette.sea);
+      this.#land.set([...landFaces(world.map, dry), sea]);
+    }
+    const pieces = JSON.stringify([
+      dry, world.topologyVersion, world.buildings.map((b) => [b.type, b.tileId, b.workers]), world.queue.map((p) => [p.id, p.state]),
+    ]);
+    if (island || pieces !== this.#drawn.pieces) this.#placePieces(world, dry);
+    const routes = JSON.stringify([world.topologyVersion, world.buildings.map((b) => [b.id, b.workers])]);
+    if (island || routes !== this.#drawn.routes) this.#walkers.setRoutes(routesIn(world));
+    this.#drawn = { land, pieces, routes };
+  }
+
+  #placePieces(world: World, dry: boolean): void {
+    const sites = new Map<string, Placement[]>();
+    const add = (piece: string, at: Placement): void => { sites.set(piece, [...(sites.get(piece) ?? []), at]); };
+    for (const { type, tileId, workers } of world.buildings) {
+      const tile = tileOf(world, tileId);
+      if (type === 'farm') {
+        const at = standing(tile);
+        add(dry ? 'farmDry' : 'farm', at);
+        // One row for each worker, so a short-handed farm shows bare soil (GDD section 06).
+        for (let row = 0; row < Math.min(workers, CROP_ROWS); row += 1) add(dry ? 'cropDry' : 'crop', { ...at, z: at.z + cropRowAt(row) });
+      } else if (type === 'dock') {
+        const at = standing(tile, seaward(tile));
+        add('dock', at);
+        add('boat', { ...at, y: 0 });
+      } else add(type, standing(tile, type === 'hall' ? 0 : askew(tile)));
+    }
+    for (const { endpoints } of world.edges) if (crossesRiver(world, endpoints)) add('bridge', bridgeAt(world, endpoints));
+    for (const [piece, batch] of this.#buildings) if (!sites.has(piece)) batch.set([]);
+    for (const [piece, at] of sites) this.#batchOf(piece).set(at);
+
+    const plans = new Map<BuildingType | 'bridge', Placement[]>();
+    const started: Placement[] = [];
+    for (const { type, tileId, state } of plannedBuildings(world.queue)) {
+      const tile = tileOf(world, tileId);
+      const at = standing(tile, type === 'dock' ? seaward(tile) : type === 'farm' ? 0 : askew(tile));
+      plans.set(type, [...(plans.get(type) ?? []), at]);
+      if (state === 'active') started.push(at);
+    }
+    const edges = plannedEdges(world.queue);
+    for (const { type, edge } of edges) if (type === 'bridge') plans.set('bridge', [...(plans.get('bridge') ?? []), bridgeAt(world, edge)]);
+    for (const [type, batch] of this.#planned) if (!plans.has(type)) batch.set([]);
+    for (const [type, at] of plans) this.#ghostBatchOf(type).set(at);
+
+    this.#posts.set(started);
+    this.#paths.set(pathFaces(world, world.edges.map((e) => e.endpoints), palette.path));
+    this.#plannedPaths.set(pathFaces(world, edges.map((p) => p.edge), palette.cream));
+    this.#trees.set(trees(world));
+    this.#boulders.set(boulderSites(world));
+  }
+
+  #batchOf(piece: string): Batch {
+    const known = this.#buildings.get(piece);
+    if (known) return known;
+    const special: Readonly<Record<string, () => Face[]>> = {
+      farmDry: () => farmBed(true), crop: () => cropRow(false), cropDry: () => cropRow(true), boat, bridge,
+    };
+    const make = special[piece] ?? models[piece as BuildingType];
+    const most = piece.startsWith('crop') ? CELLS * CROP_ROWS : piece === 'bridge' ? CELLS * 3 : CELLS;
+    const batch = this.#piece(make(), most);
+    this.#buildings.set(piece, batch);
+    return batch;
+  }
+
+  #ghostBatchOf(type: BuildingType | 'bridge'): Batch {
+    const known = this.#planned.get(type);
+    if (known) return known;
+    const batch = this.#ghostOf(type === 'bridge' ? bridge() : models[type](), type === 'bridge' ? CELLS * 3 : CELLS);
+    this.#planned.set(type, batch);
+    return batch;
+  }
+
+  #placeCamera(): void {
+    const { x, z, scale, yaw } = this.#view;
+    const { width, height } = this.#size;
+    this.#camera.left = -width / 2 / scale;
+    this.#camera.right = width / 2 / scale;
+    this.#camera.top = height / 2 / scale;
+    this.#camera.bottom = -height / 2 / scale;
+    this.#camera.near = 1;
+    this.#camera.far = CAMERA_DISTANCE * 2;
+    this.#camera.position.set(
+      x + Math.sin(yaw) * TILT * CAMERA_DISTANCE, GROUND_LEVEL + TILT * CAMERA_DISTANCE, z + Math.cos(yaw) * TILT * CAMERA_DISTANCE,
+    );
+    this.#camera.lookAt(x, GROUND_LEVEL, z);
+    this.#camera.updateProjectionMatrix();
+    this.#camera.updateMatrixWorld();
+  }
+
+  /** Draws one frame. `now` is display time in milliseconds. */
+  render(now: number): void {
+    const seconds = Math.min(LONGEST_STEP, Math.max(0, (now - (this.#last ?? now)) / 1000));
+    this.#last = now;
+    const gap = turnAngle(this.#turns) - this.#view.yaw;
+    const settled = this.reducedMotion || Math.abs(gap) < 0.001;
+    this.#view = { ...this.#view, yaw: settled ? turnAngle(this.#turns) : this.#view.yaw + gap * (1 - Math.exp(-seconds / TURN_SECONDS)) };
+    turnSun(this.#view.yaw);
+    this.#placeCamera();
+
+    this.#walkers.step(seconds);
+    const out = this.#walkers.figures();
+    this.#figures.forEach((batch, look) => {
+      batch.set(out.filter((f) => f.look % this.#figures.length === look).map((f) => ({ x: f.x, y: f.y, z: f.z, turn: 0 })));
+    });
+    this.#renderer.render(this.#scene, this.#camera);
+  }
+
+  dispose(): void {
+    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), this.#trees, this.#boulders, this.#posts, ...this.#figures]) batch.dispose();
+    for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline]) sheet.set([]);
+    for (const material of Object.values(this.#materials)) material.dispose();
+    this.#renderer.dispose();
+  }
+}

@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+html, body, #app, main { height: 100%; margin: 0; }
+body { background: #3e8fb5; color: #22303a; font: 1rem/1.4 system-ui, sans-serif; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+
+button {
+  min-width: 44px; min-height: 44px; padding: 0 0.75rem; border: 0; border-radius: 8px;
+  background: #22303a; color: #fff6df; font: inherit; cursor: pointer;
+}
+button:hover { background: #33454f; }
+button:focus-visible { outline: 3px solid #fff6df; outline-offset: 2px; }
+
+.turns { position: fixed; right: calc(1rem + env(safe-area-inset-right)); top: calc(1rem + env(safe-area-inset-top)); display: flex; gap: 0.5rem; }
+.turns button { padding: 0; font-size: 1.4rem; }
+
+.inspector, .problem { position: fixed; background: #fff6df; border-radius: 12px; padding: 1rem; }
+.inspector { left: calc(1rem + env(safe-area-inset-left)); top: calc(1rem + env(safe-area-inset-top)); width: 16rem; padding-right: 3.5rem; }
+.inspector button { position: absolute; top: 0.25rem; right: 0.25rem; background: none; color: inherit; font-size: 1.4rem; }
+.inspector button:focus-visible { outline-color: #22303a; outline-offset: -4px; }
+h2 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+ul { margin: 0; padding: 0; list-style: none; }
+.problem { left: 50%; top: 50%; translate: -50% -50%; width: min(24rem, calc(100% - 2rem)); }
+.problem p { margin: 0.5rem 0; }
+
+/* GDD section 06: a bottom sheet on phones. */
+@media (max-width: 40rem) {
+  .inspector { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 12px 12px 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+}

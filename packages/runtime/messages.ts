@@ -1,7 +1,12 @@
-// The only part of the runtime the client may import (TDD section 01). It must not pull in the engine.
+// The only part of the runtime the client may import (TDD section 01). The engine runs only in
+// the worker. What comes from sim-core here are pure reads of the UI's copy of the world, which rebuild what TDD
+// section 02 keeps out of saves, so the UI never needs rules of its own.
 export { SimLink } from './link.ts';
 export type { CommandContent } from './link.ts';
 export { openSimulation } from './open.ts';
 export { speeds } from './pacer.ts';
 export type { Speed } from './pacer.ts';
+export { NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
+export { commutes, isCoastal, isDrySeason, isFertile, jobsAt } from '@civilarium/sim-core';
+export type { Commute } from '@civilarium/sim-core';

@@ -15,5 +15,6 @@ export * from './random.ts';
 export * from './routes.ts';
 export * from './rules.ts';
 export * from './staffing.ts';
+export * from './view.ts';
 export * from './village.ts';
 export * from './world.ts';

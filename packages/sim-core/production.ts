@@ -19,9 +19,10 @@ function laborFactor(recipe: Recipe, workers: number, commute: number): number {
   return labor === 0 ? 0 : pow(labor / recipe.jobs, recipe.laborExponent);
 }
 
+export const isDry = (day: GameDay): boolean => day >= drySeason.firstDay && day <= drySeason.lastDay;
+
 function weather(recipe: Recipe, day: GameDay): number {
-  const dry = day >= drySeason.firstDay && day <= drySeason.lastDay;
-  return dry ? recipe.dryYield ?? WEATHER_SCALE : WEATHER_SCALE;
+  return isDry(day) ? recipe.dryYield ?? WEATHER_SCALE : WEATHER_SCALE;
 }
 
 export interface Output {

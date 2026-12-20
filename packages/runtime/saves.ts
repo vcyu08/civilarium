@@ -1,6 +1,7 @@
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 import { rulesHash, stateHash } from '@civilarium/sim-core';
 import { isLoggedCommand } from './parse.ts';
+import { NO_SAVED_GAME } from './protocol.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
@@ -83,7 +84,7 @@ export class SaveFile {
       .filter(({ save }) => before === undefined || save.tick <= before)
       .sort((a, b) => (before === undefined ? Number(b.slot === active) - Number(a.slot === active) : 0)
         || b.save.tick - a.save.tick || b.save.logCursor - a.save.logCursor);
-    if (inOrder.length === 0) throw new Error('there is no saved game');
+    if (inOrder.length === 0) throw new Error(NO_SAVED_GAME);
     let reason: string | null = null;
     for (const { save } of inOrder) {
       const problem = problemWith(save)
@@ -91,6 +92,6 @@ export class SaveFile {
       if (problem === null) return { save, commands };
       reason ??= problem;
     }
-    throw new Error(reason ?? 'there is no saved game');
+    throw new Error(reason ?? NO_SAVED_GAME);
   }
 }

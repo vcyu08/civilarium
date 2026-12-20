@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { id } from '@civilarium/contracts';
+import type { BuildableType, BuildingId, ProjectId, World } from '@civilarium/contracts';
+import { createVillage } from '@civilarium/sim-core';
+import { centerOf, groundOf } from '../layout.ts';
+import { MapScene } from '../scene.ts';
+
+let canvas: HTMLCanvasElement;
+let scene: MapScene;
+beforeEach(() => {
+  canvas = document.createElement('canvas');
+  canvas.style.cssText = 'display:block;width:800px;height:600px';
+  document.body.append(canvas);
+  scene = new MapScene(canvas);
+  scene.resize(800, 600, 1);
+});
+afterEach(() => { scene.dispose(); canvas.remove(); });
+
+const types: readonly BuildableType[] = ['house', 'farm', 'well', 'lumberCamp', 'quarry', 'dock'];
+
+/** Every cell built or planned on, with every Phase 1 piece, so this is the most the scene can be asked to draw. */
+function crowded(): World {
+  const world = createVillage('aurel');
+  const taken = new Set(world.buildings.map((b) => b.tileId));
+  const free = world.map.tiles.filter((t) => !taken.has(t.id) && t.terrain !== 'forest');
+  free.forEach((tile, i) => {
+    const type = types[i % types.length] ?? 'house';
+    if (i % 2 === 0) world.buildings.push({ id: id<BuildingId>(1000 + i), type, tileId: tile.id, workers: 2, remainder: 0 });
+    else {
+      world.queue.push({ id: id<ProjectId>(1000 + i), state: i % 4 === 1 ? 'active' : 'queued', crewDays: 4, type: types[(i >> 1) % types.length] ?? 'house', tileId: tile.id });
+    }
+  });
+  const [river] = world.map.river;
+  if (river) world.queue.push({ id: id<ProjectId>(5000), state: 'queued', crewDays: 4, type: 'bridge', edge: river });
+  world.queue.push({ id: id<ProjectId>(5001), state: 'queued', crewDays: 4, type: 'path', edge: [id(1), id(2)] });
+  return world;
+}
+
+test('the village is drawn in under 100 draw calls', () => {
+  scene.setWorld(createVillage('aurel'));
+  for (let i = 0; i < 60; i += 1) scene.render(i * 100);
+  expect(scene.drawCalls).toBeGreaterThan(5);
+  expect(scene.drawCalls).toBeLessThan(100);
+});
+
+test('an island with every cell in use is still drawn in under 100 draw calls', () => {
+  const world = crowded();
+  scene.setWorld({ ...world, tick: 1440 as World['tick'] });
+  scene.select(world.map.tiles[0]?.id ?? null);
+  let most = 0;
+  for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
+  expect(most).toBeGreaterThan(30);
+  expect(most).toBeLessThan(100);
+});
+
+test('tapping a cell picks that cell from all six sides', () => {
+  const world = createVillage('aurel');
+  scene.setWorld(world);
+  let now = 0;
+  for (let turn = 0; turn < 6; turn += 1) {
+    for (let i = 0; i < 20; i += 1) scene.render(now += 50);
+    for (const tile of world.map.tiles) {
+      const { x, z } = centerOf(tile);
+      const screen = scene.screenOf({ x, y: groundOf(tile), z });
+      expect(scene.pick(screen.x, screen.y)).toBe(tile.id);
+    }
+    scene.turn(1);
+  }
+});
+
+test('the sea is not a cell', () => {
+  scene.setWorld(createVillage('aurel'));
+  scene.render(0);
+  expect(scene.pick(2, 2)).toBeNull();
+});
+
+test('the canvas shows the palette colors exactly', () => {
+  scene.setWorld(createVillage('aurel'));
+  scene.render(0);
+  const gl = canvas.getContext('webgl2');
+  if (!gl) throw new Error('no WebGL');
+  const pixel = new Uint8Array(4);
+  gl.readPixels(2, 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  expect([...pixel.slice(0, 3)]).toEqual([0x3e, 0x8f, 0xb5]);
+});
