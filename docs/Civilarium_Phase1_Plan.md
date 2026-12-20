@@ -107,7 +107,7 @@ Every packet carries a session ID and revision. A delta is only applied on top o
 Store the snapshot, content hash, log position and checksum in one IndexedDB transaction, hashing canonical bytes with SHA-256. Write a checkpoint every 30 days. Replay restores the nearest checkpoint and re-applies logged commands at their recorded ticks.
 **Done when:** a dock command saved on day 330 and replayed to day 450 at 1×, 5× and 20× gives identical hashes. This is the Phase 1 slice of A07.
 
-### 13. Map scene
+### 13. Map scene ✅
 An orthographic camera rotating in 60° steps, with pan, pinch/wheel zoom and tap or click to inspect. Buildings and trees use `InstancedMesh`, flat-shaded with no textures and following the style sheet. Walkers are drawn between their route points. Rendering stays independent of the simulation clock.
 **Done when:** a worker can be watched walking from a house to the farm, and the frame stays under 100 draw calls.
 
