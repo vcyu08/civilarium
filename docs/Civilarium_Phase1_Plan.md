@@ -111,7 +111,7 @@ Store the snapshot, content hash, log position and checksum in one IndexedDB tra
 An orthographic camera rotating in 60° steps, with pan, pinch/wheel zoom and tap or click to inspect. Buildings and trees use `InstancedMesh`, flat-shaded with no textures and following the style sheet. Walkers are drawn between their route points. Rendering stays independent of the simulation clock.
 **Done when:** a worker can be watched walking from a house to the farm, and the frame stays under 100 draw calls.
 
-### 14. Build tray, top strip and food inspector
+### 14. Build tray, top strip and food inspector ✅
 A minimal React UI:
 - **Build tray:** affordable and locked buildings, with a placement preview.
 - **Top strip:** day, population, food days, water days and speed.
