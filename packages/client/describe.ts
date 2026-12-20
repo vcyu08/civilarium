@@ -1,11 +1,7 @@
-import type { BuildingType, TileId, WorldView } from '@civilarium/contracts';
+import type { BuildingProject, TileId, WorldView } from '@civilarium/contracts';
 import { isCoastal, isDrySeason, isFertile, jobsAt } from '@civilarium/runtime/messages';
 import { tileOf } from './layout.ts';
-
-export const buildingNames: Readonly<Record<BuildingType, string>> = {
-  hall: 'Town hall', house: 'House', farm: 'Farm', well: 'Well', lumberCamp: 'Lumber camp', quarry: 'Quarry', dock: 'Dock',
-  granary: 'Granary', market: 'Market', school: 'School', workshop: 'Workshop', clinic: 'Clinic',
-};
+import { buildingNames } from './words.ts';
 
 const terrainNames = { grass: 'Grass', hills: 'Hills', forest: 'Forest', rock: 'Rock' } as const;
 
@@ -13,6 +9,10 @@ export interface Description {
   readonly title: string;
   readonly lines: readonly string[];
 }
+
+/** The building planned on a cell. */
+export const plannedAt = (world: WorldView, id: TileId): BuildingProject | undefined =>
+  world.queue.find((p): p is BuildingProject => 'tileId' in p && p.tileId === id);
 
 /** What the map shows on a cell, in words, so that color never carries it alone (GDD section 06). */
 export function describeTile(world: WorldView, id: TileId): Description {
@@ -31,10 +31,10 @@ export function describeTile(world: WorldView, id: TileId): Description {
       ],
     };
   }
-  const project = world.queue.find((p) => 'tileId' in p && p.tileId === id);
+  const project = plannedAt(world, id);
   if (project) {
     return {
-      title: `Planned ${buildingNames[project.type as BuildingType].toLowerCase()}`,
+      title: `Planned ${buildingNames[project.type].toLowerCase()}`,
       lines: [project.state === 'active' ? 'Being built' : 'Waiting for the crew', ground, ...coast],
     };
   }

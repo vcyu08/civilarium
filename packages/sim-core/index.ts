@@ -1,5 +1,6 @@
 // Clock, random streams, map, ledger, reducers, hashes and pinned math (TDD section 01).
 export * from './accounts.ts';
+export * from './build-options.ts';
 export * from './clock.ts';
 export * from './commute.ts';
 export * from './construction.ts';
@@ -15,6 +16,7 @@ export * from './random.ts';
 export * from './routes.ts';
 export * from './rules.ts';
 export * from './staffing.ts';
+export * from './stock-report.ts';
 export * from './view.ts';
 export * from './village.ts';
 export * from './world.ts';

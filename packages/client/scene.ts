@@ -1,4 +1,4 @@
-import type { BuildingType, TileId, World } from '@civilarium/contracts';
+import type { BuildableType, BuildingType, Tile, TileId, TilePair, World } from '@civilarium/contracts';
 import { isDrySeason } from '@civilarium/runtime/messages';
 import { Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
 import type { BufferGeometry, Intersection, Material, Object3D } from 'three';
@@ -14,7 +14,7 @@ import { palette } from './palette.ts';
 import { askew, boulderSites, bridgeAt, crossesRiver, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
 import type { Placement } from './scenery.ts';
 import { ground, hexagon, tilesOfTriangles, toGeometry } from './shapes.ts';
-import type { Face } from './shapes.ts';
+import type { Face, Vec } from './shapes.ts';
 import { routesIn } from './walk.ts';
 import { Walkers } from './walkers.ts';
 
@@ -35,6 +35,12 @@ const CAMERA_DISTANCE = 400;
 const TURN_SECONDS = 0.09;
 /** After a stall or a hidden tab, figures carry on from where they were. */
 const LONGEST_STEP = 0.1;
+
+/** What the build tray would put on the map. `allowed` is the engine's answer for this spot. */
+export interface Preview {
+  readonly site: { readonly type: BuildableType; readonly tile: TileId } | { readonly edge: TilePair };
+  readonly allowed: boolean;
+}
 
 /** A mesh whose shape is replaced when the ground changes. */
 class Sheet {
@@ -59,6 +65,21 @@ class Sheet {
   tileAt(triangle: number): TileId | null { return this.#tiles[triangle] ?? null; }
 }
 
+/** The style sheet's mark for a spot that can't be used. The stripes say it without relying on the red. */
+function hatching(tile: Tile): Face[] {
+  const { x, z } = centerOf(tile);
+  const y = groundOf(tile) + 0.02;
+  const [inner, outer] = [hexagon(x, y, z, 0.88), hexagon(x, y, z, 0.96)];
+  const rim = outer.map((p, i) => ground([p, outer[(i + 1) % 6] ?? p, inner[(i + 1) % 6] ?? p, inner[i] ?? p], palette.refuse));
+  const stripes = [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].map((at) => {
+    const end = (offset: number): number => 0.9 - Math.abs(offset) / Math.sqrt(3);
+    const [left, right] = [at - 0.03, at + 0.03];
+    const points: Vec[] = [[x + left, y, z - end(left)], [x + right, y, z - end(right)], [x + right, y, z + end(right)], [x + left, y, z + end(left)]];
+    return ground(points, palette.refuse);
+  });
+  return [...rim, ...stripes];
+}
+
 /**
  * Draws a world it is handed (TDD section 10). It moves figures and the camera on display time, and never reads or
  * drives the simulation clock.
@@ -75,6 +96,10 @@ export class MapScene {
   readonly #paths = new Sheet(this.#scene, this.#materials.solid);
   readonly #plannedPaths = new Sheet(this.#scene, this.#materials.ghost, GHOSTS);
   readonly #outline = new Sheet(this.#scene, this.#materials.solid);
+  readonly #previewGround = new Sheet(this.#scene, this.#materials.solid);
+  readonly #previewPath = new Sheet(this.#scene, this.#materials.ghost, GHOSTS);
+  readonly #previewPieces = new Map<BuildingType | 'bridge', Batch>();
+  #preview: Preview | null = null;
   readonly #buildings = new Map<string, Batch>();
   readonly #planned = new Map<BuildingType | 'bridge', Batch>();
   readonly #trees = this.#piece(tree(), CELLS * TREES_PER_CELL);
@@ -92,6 +117,8 @@ export class MapScene {
   #last: number | null = null;
   /** Turns jump instead of sweeping when the player asks for less motion (GDD section 06). */
   reducedMotion = false;
+  /** Figures stand still while the player has paused the island. */
+  paused = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
@@ -215,8 +242,46 @@ export class MapScene {
     this.#posts.set(started);
     this.#paths.set(pathFaces(world, world.edges.map((e) => e.endpoints), palette.path));
     this.#plannedPaths.set(pathFaces(world, edges.map((p) => p.edge), palette.cream));
-    this.#trees.set(trees(world));
+    this.#placeTrees(world);
     this.#boulders.set(boulderSites(world));
+  }
+
+  /** Trees make way for what is being previewed, as they would if it were built. */
+  #placeTrees(world: World): void {
+    const site = this.#preview?.allowed ? this.#preview.site : null;
+    this.#trees.set(trees(world).filter((t) => !site || !('tile' in site) || t.tile !== site.tile));
+  }
+
+  /** Shows planned work in cream, or a red hatched cell where it cannot go. */
+  setPreview(preview: Preview | null): void {
+    const world = this.#world;
+    if (!world) return;
+    this.#preview = preview;
+    for (const batch of this.#previewPieces.values()) batch.set([]);
+    this.#previewPath.set([]);
+    this.#previewGround.set([]);
+    this.#placeTrees(world);
+    if (!preview) return;
+    const { site, allowed } = preview;
+    if (!allowed) {
+      this.#previewGround.set(hatching(tileOf(world, 'tile' in site ? site.tile : site.edge[1])));
+      return;
+    }
+    const show = (type: BuildingType | 'bridge', at: Placement): void => {
+      let batch = this.#previewPieces.get(type);
+      if (!batch) {
+        batch = this.#ghostOf(type === 'bridge' ? bridge() : models[type](), 1);
+        this.#previewPieces.set(type, batch);
+      }
+      batch.set([at]);
+    };
+    if ('tile' in site) {
+      const tile = tileOf(world, site.tile);
+      show(site.type, standing(tile, site.type === 'dock' ? seaward(tile) : site.type === 'farm' ? 0 : askew(tile)));
+      return;
+    }
+    this.#previewPath.set(pathFaces(world, [site.edge], palette.cream));
+    if (crossesRiver(world, site.edge)) show('bridge', bridgeAt(world, site.edge));
   }
 
   #batchOf(piece: string): Batch {
@@ -267,7 +332,7 @@ export class MapScene {
     turnSun(this.#view.yaw);
     this.#placeCamera();
 
-    this.#walkers.step(seconds);
+    if (!this.paused) this.#walkers.step(seconds);
     const out = this.#walkers.figures();
     this.#figures.forEach((batch, look) => {
       batch.set(out.filter((f) => f.look % this.#figures.length === look).map((f) => ({ x: f.x, y: f.y, z: f.z, turn: 0 })));
@@ -276,8 +341,8 @@ export class MapScene {
   }
 
   dispose(): void {
-    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), this.#trees, this.#boulders, this.#posts, ...this.#figures]) batch.dispose();
-    for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline]) sheet.set([]);
+    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), ...this.#previewPieces.values(), this.#trees, this.#boulders, this.#posts, ...this.#figures]) batch.dispose();
+    for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline, this.#previewGround, this.#previewPath]) sheet.set([]);
     for (const material of Object.values(this.#materials)) material.dispose();
     this.#renderer.dispose();
   }

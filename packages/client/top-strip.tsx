@@ -1,0 +1,47 @@
+import { dayOfTick } from '@civilarium/contracts';
+import type { World } from '@civilarium/contracts';
+import { population, speeds, stockReport } from '@civilarium/runtime/messages';
+import type { Speed } from '@civilarium/runtime/messages';
+import { plural } from './words.ts';
+
+interface Props {
+  readonly world: World;
+  /** Null while paused. */
+  readonly speed: Speed | null;
+  readonly lag: number;
+  readonly warning: string | null;
+  readonly foodOpen: boolean;
+  readonly onFood: () => void;
+  readonly onSpeed: (speed: Speed | null) => void;
+}
+
+/** Two days of ticks: less than this comes and goes unnoticed. */
+const VISIBLE_LAG = 8;
+/** Fewer days than this in store is worth the player's attention. */
+const LOW_DAYS = 5;
+
+export function TopStrip({ world, speed, lag, warning, foodOpen, onFood, onSpeed }: Props) {
+  const food = stockReport(world, 'food').daysStored;
+  const water = stockReport(world, 'water').daysStored;
+  const low = (days: number): string => (days < LOW_DAYS ? 'reading low' : 'reading');
+  return (
+    <header className="strip">
+      <div className="readings">
+        <p className="reading"><span>Day</span> <b>{dayOfTick(world.tick)}</b></p>
+        <p className="reading people"><span>People</span> <b>{population(world)}</b></p>
+        <button type="button" className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></button>
+        <p className={low(water)}><span>Water</span> <b>{plural(water, 'day')}</b></p>
+      </div>
+      <div className="speeds" role="group" aria-label="Speed">
+        <button type="button" aria-pressed={speed === null} aria-label="Pause" onClick={() => { onSpeed(null); }}>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z" /></svg>
+        </button>
+        {speeds.map((s) => (
+          <button key={s} type="button" aria-pressed={speed === s} aria-label={`Play at ${s} times speed`} onClick={() => { onSpeed(s); }}>{s}×</button>
+        ))}
+      </div>
+      {lag > VISIBLE_LAG && <p className="notice">Catching up</p>}
+      {warning !== null && <p className="notice" role="alert">{warning}</p>}
+    </header>
+  );
+}

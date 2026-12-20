@@ -1,0 +1,108 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, expect, test } from 'vitest';
+import type { World } from '@civilarium/contracts';
+import { balance, createVillage, HALL, runUntil, villageRules } from '@civilarium/sim-core';
+import { dockedStart } from '../../../tools/headless/a02-drought.ts';
+import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
+import { makeSave } from '../../runtime/saves.ts';
+import { App } from '../app.tsx';
+import { amount } from '../words.ts';
+
+let root: Root | null = null;
+afterEach(() => { root?.unmount(); root = null; document.body.replaceChildren(); });
+
+async function open(world: World): Promise<{ readonly shelf: IndexedDbShelf; readonly page: HTMLElement }> {
+  const database = `app-${crypto.randomUUID()}`;
+  const shelf = new IndexedDbShelf(database);
+  await shelf.apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
+  const page = document.createElement('div');
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(App, { database }));
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+  return { shelf, page };
+}
+
+const press = (page: HTMLElement, name: RegExp): void => {
+  const button = [...page.querySelectorAll('button')].find((b) => name.test(b.getAttribute('aria-label') ?? b.textContent));
+  if (!button) throw new Error(`no button ${String(name)}`);
+  button.click();
+};
+const day = (page: HTMLElement): number => Number(page.querySelector('.reading b')?.textContent);
+
+test('the A02 run with a dock, played in the browser, shows the food the headless run reports', { timeout: 60_000 }, async () => {
+  const { shelf, page } = await open(dockedStart());
+  expect(day(page)).toBe(361);
+  press(page, /^Food/);
+  press(page, /20 times/);
+  await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBeGreaterThanOrEqual(445);
+  press(page, /1 times/);
+  await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBe(451);
+  press(page, /Pause/);
+  const headless = dockedStart();
+  runUntil(headless, [], 1800 as World['tick'], villageRules);
+  const left = amount(balance(headless, HALL, 'food'));
+  expect(left).toBe('1,166');
+  await expect.poll(() => page.querySelector('.panel')?.textContent, { timeout: 2_000 }).toContain(`In store ${left} of 1,200`);
+  // Pausing saved the island where it stopped.
+  await expect.poll(async () => Math.max(...(await shelf.read()).saves.map(({ save }) => save.tick)), { timeout: 5_000 }).toBeGreaterThanOrEqual(1800);
+});
+
+test('a game opens paused, and pausing twice without a change saves once', async () => {
+  const { shelf, page } = await open(createVillage('aurel'));
+  expect(page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
+  press(page, /Pause/);
+  press(page, /1 times/);
+  await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+  press(page, /Pause/);
+  await expect.poll(async () => (await shelf.read()).saves.length, { timeout: 5_000 }).toBe(2);
+  press(page, /Pause/);
+  press(page, /Pause/);
+  await new Promise((done) => { setTimeout(done, 200); });
+  expect((await shelf.read()).saves).toHaveLength(2);
+});
+
+test('hiding the page pauses the island and saves it', async () => {
+  const { shelf, page } = await open(createVillage('aurel'));
+  press(page, /1 times/);
+  await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+  try {
+    document.dispatchEvent(new Event('visibilitychange'));
+  } finally {
+    Reflect.deleteProperty(document, 'visibilityState');
+  }
+  await expect.poll(() => page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
+  await expect.poll(async () => Math.max(...(await shelf.read()).saves.map(({ save }) => save.tick)), { timeout: 5_000 }).toBeGreaterThanOrEqual(4);
+});
+
+test('a failed save is reported in the strip, and pausing after more play tries again', async () => {
+  const real = window.Worker;
+  // Stands in for a full disk: the worker's answer to a Checkpoint is the Fault a failed write sends.
+  let failing = true;
+  window.Worker = class extends real {
+    override postMessage(message: { readonly type: string; readonly sessionId: string }): void {
+      super.postMessage(message);
+      if (message.type === 'Checkpoint' && failing) {
+        const data = { type: 'Fault', sessionId: message.sessionId, revision: 0, message: 'autosave stopped: full', fatal: false };
+        setTimeout(() => { this.dispatchEvent(new MessageEvent('message', { data })); }, 50);
+      }
+    }
+  };
+  try {
+    const { page } = await open(createVillage('aurel'));
+    press(page, /1 times/);
+    await expect.poll(() => day(page), { timeout: 5_000 }).toBe(2);
+    press(page, /Pause/);
+    await expect.poll(() => page.querySelector('[role="alert"]')?.textContent).toContain('Saving has stopped');
+    failing = false;
+    press(page, /1 times/);
+    await expect.poll(() => day(page), { timeout: 5_000 }).toBe(3);
+    press(page, /Pause/);
+    await expect.poll(() => page.querySelector('[role="alert"]')).toBeNull();
+  } finally {
+    window.Worker = real;
+  }
+});

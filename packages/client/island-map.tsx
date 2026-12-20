@@ -2,10 +2,13 @@ import type { TileId, World } from '@civilarium/contracts';
 import { useEffect, useRef } from 'react';
 import { Gestures } from './gestures.ts';
 import { MapScene } from './scene.ts';
+import type { Preview } from './scene.ts';
 
 interface Props {
   readonly world: World;
   readonly selected: TileId | null;
+  readonly preview: Preview | null;
+  readonly paused: boolean;
   readonly onSelect: (tile: TileId | null) => void;
   readonly onProblem: (message: string) => void;
 }
@@ -22,7 +25,7 @@ const PINCH_ZOOM = 0.01;
 /** Pixels in a line, for wheels that count lines. */
 const WHEEL_LINE = 16;
 
-export function IslandMap({ world, selected, onSelect, onProblem }: Props) {
+export function IslandMap({ world, selected, preview, paused, onSelect, onProblem }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<MapScene | null>(null);
   const report = useRef({ onSelect, onProblem });
@@ -100,13 +103,18 @@ export function IslandMap({ world, selected, onSelect, onProblem }: Props) {
   useEffect(() => { scene.current?.setWorld(world); }, [world]);
   useEffect(() => { scene.current?.select(selected); }, [selected]);
 
+  // Previews are small, and the same one often comes again with each new copy of the world.
+  const shown = JSON.stringify(preview);
+  useEffect(() => { scene.current?.setPreview(JSON.parse(shown) as Preview | null); }, [shown]);
+  useEffect(() => { if (scene.current) scene.current.paused = paused; }, [paused]);
+
   return (
-    <>
+    <div className="map">
       <canvas ref={canvas} role="img" aria-label="Map of the island" />
       <div className="turns">
         <button type="button" aria-label="Turn the map left" onClick={() => scene.current?.turn(-1)}>⟲</button>
         <button type="button" aria-label="Turn the map right" onClick={() => scene.current?.turn(1)}>⟳</button>
       </div>
-    </>
+    </div>
   );
 }

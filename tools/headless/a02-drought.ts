@@ -7,7 +7,7 @@ function same(actual: number, expected: number, what: string): void {
 }
 
 /** The frozen fixture of TDD section 05: 24 residents and 680 food at dawn on day 361. */
-function droughtStart(): World {
+export function droughtStart(): World {
   const world = createVillage('aurel');
   world.tick = firstTickOfDay(gameDay(361));
   world.residents = { adults: 16, children: 8 };
@@ -20,12 +20,27 @@ function droughtStart(): World {
 }
 
 /** Runs days 361 to 450 and returns the unmet food. */
-function runDrought(world: World): number {
+export function runDrought(world: World): number {
   runUntil(world, [], firstTickOfDay(gameDay(451)), villageRules);
   same(world.residents.adults + world.residents.children, 24, 'residents stay frozen');
   same(auditLedger(world).length, 0, 'ledger problems');
   same(world.shortages.filter((s) => s.commodity !== 'food').length, 0, 'other shortages');
   return world.shortages.reduce((sum, s) => sum + s.quantity, 0);
+}
+
+/** The same start with one staffed dock. */
+export function dockedStart(): World {
+  const world = droughtStart();
+  const taken = new Set(world.buildings.map((b) => b.tileId));
+  const hall = world.buildings.find((b) => b.type === 'hall');
+  const tile = world.map.tiles.find((t) => hall && !taken.has(t.id) && t.neighbors.some((n) => n !== null && taken.has(n) && n !== hall.tileId));
+  const beside = tile?.neighbors.find((n) => n !== null && taken.has(n));
+  if (!tile || !beside) throw new Error('no free tile for the dock');
+  // Next to the village, so no work is lost to the commute. Placement rules have their own tests.
+  addEdge(world, tilePair(tile.id, beside));
+  world.buildings.push({ id: id<BuildingId>(world.nextId), type: 'dock', tileId: tile.id, workers: 3, remainder: 0 });
+  world.nextId = id(world.nextId + 1);
+  return world;
 }
 
 /** A02: the dry season with and without one staffed dock (TDD section 11). */
@@ -36,16 +51,7 @@ export function a02Drought(): void {
   const first = passive.shortages[0];
   same(first ? dayOfTick(first.tick) : 0, 431, 'day stores run out');
 
-  const docked = droughtStart();
-  const taken = new Set(docked.buildings.map((b) => b.tileId));
-  const hall = docked.buildings.find((b) => b.type === 'hall');
-  const tile = docked.map.tiles.find((t) => hall && !taken.has(t.id) && t.neighbors.some((n) => n !== null && taken.has(n) && n !== hall.tileId));
-  const beside = tile?.neighbors.find((n) => n !== null && taken.has(n));
-  if (!tile || !beside) throw new Error('no free tile for the dock');
-  // Next to the village, so no work is lost to the commute. Placement rules have their own tests.
-  addEdge(docked, tilePair(tile.id, beside));
-  docked.buildings.push({ id: id<BuildingId>(docked.nextId), type: 'dock', tileId: tile.id, workers: 3, remainder: 0 });
-  docked.nextId = id(docked.nextId + 1);
+  const docked = dockedStart();
   same(runDrought(docked), 0, 'unmet food with a dock');
   same(balance(docked, HALL, 'food'), units(1166), 'food left with a dock');
 }

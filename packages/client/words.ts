@@ -1,0 +1,43 @@
+import type { BuildingType } from '@civilarium/contracts';
+import type { Judgement } from '@civilarium/runtime/messages';
+
+export const buildingNames: Readonly<Record<BuildingType, string>> = {
+  hall: 'Town hall', house: 'House', farm: 'Farm', well: 'Well', lumberCamp: 'Lumber camp', quarry: 'Quarry', dock: 'Dock',
+  granary: 'Granary', market: 'Market', school: 'School', workshop: 'Workshop', clinic: 'Clinic',
+};
+export const workNames = { ...buildingNames, path: 'Path', bridge: 'Bridge' } as const;
+
+const digits = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
+/** Stored goods count in thousandths. Nothing is rounded away, so the number always matches the ledger. */
+export const amount = (stored: number): string => digits.format(stored / 1000);
+export const plural = (count: number, one: string, many = `${one}s`): string => `${digits.format(count)} ${count === 1 ? one : many}`;
+
+type Refusal = Extract<Judgement, { ok: false }>['reason'] | `insufficient-${string}`;
+
+/** Each reason also says what to do about it, where something can be done. */
+const refusals: Readonly<Partial<Record<string, string>>> = {
+  'needs-technology': 'This needs research first.',
+  'occupied': 'Something already stands or is planned here.',
+  'no-path-access': 'No finished path leads here. Build one from the village first.',
+  'path-exists': 'These cells are already joined, or soon will be.',
+  'unknown-edge': 'A path joins two neighboring cells.',
+  'stale-tile': 'This cell has just changed. Please check it and try again.',
+  'stale-edge': 'This path has just changed. Please check it and try again.',
+  'unknown-project': 'This work is already finished or cancelled.',
+  'already-started': 'The crew has already started this.',
+};
+/** GDD section 03. */
+const terrain: Readonly<Partial<Record<BuildingType, string>>> = {
+  house: 'Houses need hills, or grass away from the river.',
+  farm: 'Farms need grass.',
+  well: 'Wells need grass or hills away from the coast.',
+  lumberCamp: 'Lumber camps need grass or hills next to a forest.',
+  quarry: 'Quarries need grass or hills next to rock.',
+  dock: 'Docks need grass or hills on the coast.',
+};
+
+export function refusalText(reason: Refusal, type?: BuildingType): string {
+  if (reason === 'wrong-terrain') return (type && terrain[type]) ?? 'This cannot stand on this ground.';
+  if (reason.startsWith('insufficient-')) return `The hall has too little ${reason.slice('insufficient-'.length)}.`;
+  return refusals[reason] ?? 'That could not be done.';
+}

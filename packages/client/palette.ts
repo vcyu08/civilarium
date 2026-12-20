@@ -5,7 +5,7 @@ export const palette = {
   sea: '#3e8fb5', shelf: '#63a9c8', river: '#58accc', path: '#dcc392', timber: '#9c6b43', timberDark: '#75503a',
   wall: '#f3e6cb', homeRoof: '#d4633d', hallRoof: '#6d7478', stone: '#b4b6b2',
   crop: '#e8b93f', cropDry: '#ead9a6', soil: '#a8743c', soilDry: '#c9a878', crack: '#8f6c45',
-  cream: '#fff6df', ink: '#22303a',
+  cream: '#fff6df', refuse: '#b3362b', ink: '#22303a',
   skinA: '#8a5a3c', skinB: '#e0b08a', skinC: '#c08560', tunicA: '#f0ead8', tunicB: '#7b4a68', tunicC: '#4d5b3c',
 } as const;
 

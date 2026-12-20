@@ -53,6 +53,27 @@ test('an island with every cell in use is still drawn in under 100 draw calls', 
   expect(most).toBeLessThan(100);
 });
 
+test('previews and refusals stay within the draw budget and clear away', () => {
+  const world = crowded();
+  scene.setWorld(world);
+  scene.render(0);
+  const before = scene.drawCalls;
+  const tile = world.map.tiles[45];
+  const [edge] = world.map.river;
+  if (!tile || !edge) throw new Error('no map');
+  for (const preview of [
+    { site: { type: 'dock', tile: tile.id }, allowed: true }, { site: { type: 'dock', tile: tile.id }, allowed: false }, { site: { edge }, allowed: true },
+  ] as const) {
+    scene.setPreview(preview);
+    scene.render(0);
+    expect(scene.drawCalls).toBeGreaterThan(before);
+    expect(scene.drawCalls).toBeLessThan(100);
+  }
+  scene.setPreview(null);
+  scene.render(0);
+  expect(scene.drawCalls).toBe(before);
+});
+
 test('tapping a cell picks that cell from all six sides', () => {
   const world = createVillage('aurel');
   scene.setWorld(world);

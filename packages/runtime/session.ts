@@ -3,6 +3,7 @@ import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts'
 import { advance, applyCommand, canonicalText, createVillage, stateHash, villageRules } from '@civilarium/sim-core';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
+import { AUTOSAVE_STOPPED } from './protocol.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
 import { makeSave, SaveFile } from './saves.ts';
 import type { Save, Shelf } from './shelf.ts';
@@ -224,7 +225,7 @@ export class Session {
   #store(work: () => Promise<void> | void): void {
     this.#storage = this.#storage.then(work).catch((error: unknown) => {
       this.#saving = false;
-      this.#post({ type: 'Fault', message: `autosave stopped: ${messageOf(error)}`, fatal: false });
+      this.#post({ type: 'Fault', message: `${AUTOSAVE_STOPPED}: ${messageOf(error)}`, fatal: false });
     });
   }
 

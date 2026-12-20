@@ -11,6 +11,8 @@ const firefox = {
 
 // TDD section 03: the simulation must agree on V8, SpiderMonkey and JavaScriptCore.
 export default defineConfig({
+  // Lets Vite find React and Three.js before the first test. Finding them later reloads the page in the middle of one.
+  optimizeDeps: { entries: ['packages/client/main.tsx', 'packages/client/test/*.browser.ts'] },
   test: {
     include: ['packages/{contracts,content,sim-core,runtime}/test/**/*.test.ts', 'packages/{runtime,client}/test/**/*.browser.ts'],
     browser: {

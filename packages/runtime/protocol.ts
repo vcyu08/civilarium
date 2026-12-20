@@ -51,6 +51,9 @@ type ResponseBody =
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;
 
+/** How the Fault begins when a save could not be written. The game goes on, and the next Checkpoint tries again. */
+export const AUTOSAVE_STOPPED = 'autosave stopped';
+
 /** The Fault a Restore gets when nothing was ever saved, so the UI can start a new island without asking. */
 export const NO_SAVED_GAME = 'there is no saved game';
 
