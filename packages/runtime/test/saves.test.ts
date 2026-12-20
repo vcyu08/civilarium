@@ -90,7 +90,7 @@ test('truncating drops later commands and only the saves that depend on them', a
   await file.write(0, [], saveAt(4));
   await file.write(0, [entry(1, 5)], saveAt(8, 1));
   await file.write(1, [entry(2, 9)], saveAt(12, 2));
-  await file.truncate(1);
+  await file.truncate(1, tick(8));
   const after = await shelf.read();
   expect(after.commands).toHaveLength(1);
   expect(after.saves.map((s) => s.save.tick).sort((a, b) => a - b)).toEqual([4, 8]);

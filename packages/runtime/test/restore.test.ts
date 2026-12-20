@@ -139,3 +139,63 @@ test('a failed write keeps the earlier save, reports once and stops autosaving u
   expect((await shelf.read()).saves.map((s) => s.save.tick)).toContain(worldOf(link).tick);
   expect(faults()).toHaveLength(1);
 });
+
+/** Plays on from `played`, so the three saves kept are those of days 61, 91 and 121. */
+async function playedLong() {
+  const game = await played();
+  game.link.setSpeed(20);
+  game.runToTick(490);
+  await game.session.settled();
+  return game;
+}
+const kept = async (shelf: { read: MemoryShelf['read'] }) => (await shelf.read()).saves.map((s) => s.save.tick).sort((a, b) => a - b);
+
+test('the saves are listed newest first, without a damaged one, and listing changes nothing', async () => {
+  const { session, link, shelf, seen } = await playedLong();
+  const damaged = (await shelf.read()).saves.find(({ save }) => save.tick === 360);
+  if (!damaged) throw new Error('no save to damage');
+  await shelf.apply({ save: { slot: damaged.slot, save: { ...damaged.save, checksum: 'wrong' } } });
+  const before = worldOf(link).tick;
+  link.listSaves();
+  await session.settled();
+  expect(seen.at(-1)).toMatchObject({ type: 'Saves', ticks: [480, 240] });
+  expect(worldOf(link).tick).toBe(before);
+  expect(await kept(shelf)).toEqual([240, 360, 480]);
+});
+
+test('a replay keeps every save, so the player can go back again, and saving resumes after the last one', async () => {
+  const { session, link, shelf, runToTick } = await playedLong();
+  const hash = stateHash(worldOf(link));
+  const end = worldOf(link).tick;
+  link.restore({ tick: 240 as typeof end, replay: true });
+  await session.settled();
+  expect(worldOf(link).tick).toBe(240);
+  link.setSpeed(1);
+  runToTick(250);
+  link.checkpoint();
+  link.setSpeed(1);
+  runToTick(end);
+  await session.settled();
+  expect(stateHash(worldOf(link))).toBe(hash);
+  expect(await kept(shelf)).toEqual([240, 360, 480]);
+  link.checkpoint();
+  await session.settled();
+  expect(await kept(shelf)).toEqual([360, 480, end]);
+});
+
+test('a new command after going back drops the saves of the old future, even when no old command followed', async () => {
+  const { session, link, shelf, runToTick } = await playedLong();
+  link.restore({ tick: 240 as never, replay: true });
+  await session.settled();
+  layPath(link, 3);
+  await session.settled();
+  expect(await kept(shelf)).toEqual([240]);
+  link.setSpeed(20);
+  runToTick(300);
+  const reopened = connect({ seed: null, shelf });
+  reopened.link.restore({ replay: true });
+  await reopened.session.settled();
+  reopened.link.setSpeed(1);
+  reopened.runToTick(worldOf(link).tick);
+  expect(stateHash(worldOf(reopened.link))).toBe(stateHash(worldOf(link)));
+});

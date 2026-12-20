@@ -19,6 +19,8 @@ type RequestBody =
    * that save are applied again at their recorded ticks. Without it, play starts afresh from the save.
    */
   | { readonly type: 'Restore'; readonly tick?: Tick; readonly replay: boolean }
+  /** Asks which saves Restore could open. Answered with Saves. */
+  | { readonly type: 'ListSaves' }
   /** Sent after a gap in the deltas. */
   | { readonly type: 'RequestFullState' };
 export type Request = RequestBody & Packet;
@@ -47,6 +49,8 @@ type ResponseBody =
       readonly hash?: string;
     }
   | { readonly type: 'FullState'; readonly world: World; readonly hash: string }
+  /** The ticks of the usable saves, newest first. */
+  | { readonly type: 'Saves'; readonly ticks: readonly Tick[] }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;

@@ -119,6 +119,21 @@ test('the list inspects cells too', async () => {
   await expect.poll(panel).toContain('4 of 4 workers');
 });
 
+test('no key is lost when arrow keys come faster than the browser gets to other work', async () => {
+  await tabTo(/^List of cells/);
+  await press('{Enter}');
+  await expect.poll(() => document.activeElement?.role).toBe('listbox');
+  const chosen = () => list().querySelector('[aria-selected="true"]');
+  await press('{Home}');
+  const cells = [...list().querySelectorAll('[role="option"]')];
+  for (let i = 0; i < 80; i += 1) {
+    list().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    // Lets React finish this key, but gives no turn to anything it has put off.
+    await Promise.resolve();
+  }
+  await expect.poll(() => cells.findIndex((c) => c === chosen())).toBe(80);
+});
+
 type Color = readonly [number, number, number, number];
 const colorOf = (css: string): Color => {
   const [r = 0, g = 0, b = 0, a = 1] = (css.match(/[\d.]+/g) ?? []).map(Number);
@@ -150,7 +165,7 @@ test('all text reaches 7:1 and every control is at least 44 pixels, in every pan
     }
   };
   check('start');
-  for (const name of [/^\s*Food/, /^\s*Farm/, /^List of cells/]) {
+  for (const name of [/^\s*Day/, /^\s*Food/, /^\s*Farm/, /^List of cells/]) {
     await tabTo(name);
     await press('{Enter}');
     await expect.poll(panel).not.toBe('');

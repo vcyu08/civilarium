@@ -59,6 +59,8 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .cells [role='option'][aria-selected='true'] { background: var(--ink); color: var(--cream); }
 /* Heard but not seen. */
 .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.saves { display: grid; gap: 0.5rem; }
+.saves button { width: 100%; text-align: left; }
 .refusal { color: #8f2a21; font-weight: 600; }
 .actions { display: flex; align-items: center; gap: 0.6rem; }
 .actions button:not(.main), .close { background: none; color: inherit; }
@@ -66,6 +68,7 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .actions button:not(.main):hover, .close:hover { background: var(--line); }
 .actions button:disabled { background: #d9d0ba; color: #5c6268; }
 .panel button:not(.main):focus-visible { outline-color: var(--ink); }
+.panel .saves button:not(.main):focus-visible { outline-color: var(--cream); }
 .close { position: absolute; top: 0.25rem; right: 0.25rem; padding: 0; font-size: 1.4rem; }
 
 .tray {

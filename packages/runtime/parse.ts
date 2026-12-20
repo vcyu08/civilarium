@@ -47,6 +47,7 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
   Pause: {},
   Checkpoint: {},
   Restore: { tick: (value) => value === undefined || count(value), replay: (value) => typeof value === 'boolean' },
+  ListSaves: {},
   RequestFullState: {},
 };
 

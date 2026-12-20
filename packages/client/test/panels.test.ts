@@ -13,7 +13,7 @@ import { amount } from '../words.ts';
 const textOf = (markup: string): string => markup.replace(/<(?:svg).*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const food = (world: World) => textOf(renderToStaticMarkup(createElement(FoodPanel, { world })));
 const strip = (world: World) => textOf(renderToStaticMarkup(createElement(TopStrip, {
-  world, speed: null, lag: 0, warning: null, foodOpen: false, onFood: () => undefined, onSpeed: () => undefined,
+  world, speed: null, lag: 0, warning: null, foodOpen: false, savesOpen: false, onSaves: () => undefined, onFood: () => undefined, onSpeed: () => undefined,
 })));
 
 test('A02 in the inspector: with a dock, the food left is what the headless run reports', () => {

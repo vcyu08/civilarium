@@ -58,10 +58,13 @@ export class SaveFile {
     index.active = slot;
   }
 
-  /** Drops the commands from a position on, with the saves that contain any of them. */
-  async truncate(commands: number): Promise<void> {
+  /** Drops what came after a point in the game: the commands from a position on, and every save made later. */
+  async truncate(commands: number, after: Tick): Promise<void> {
     const index = await this.#load();
-    const dropSlots = SLOTS.filter((slot) => (index.slots.get(slot)?.logCursor ?? 0) > commands);
+    const dropSlots = SLOTS.filter((slot) => {
+      const save = index.slots.get(slot);
+      return save !== undefined && (save.logCursor > commands || save.tick > after);
+    });
     for (const slot of dropSlots) index.slots.delete(slot);
     const [latest = null] = [...index.slots].sort(([, a], [, b]) => b.tick - a.tick).map(([slot]) => slot);
     const active = index.active !== null && index.slots.has(index.active) ? index.active : latest;
@@ -72,6 +75,12 @@ export class SaveFile {
   async clear(): Promise<void> {
     await this.#shelf.apply({ clear: true });
     this.#index = { slots: new Map(), active: null };
+  }
+
+  /** The ticks of the usable saves, newest first. */
+  async ticks(): Promise<Tick[]> {
+    const { saves } = await this.#shelf.read();
+    return [...new Set(saves.filter(({ save }) => problemWith(save) === null).map(({ save }) => save.tick))].sort((a, b) => b - a);
   }
 
   /**

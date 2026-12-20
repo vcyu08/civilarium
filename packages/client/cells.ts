@@ -75,5 +75,5 @@ export const targetOf = (mode: Mode): TileId | null =>
 /** Where the list's cursor goes when the player starts something new. */
 export function startingCell(world: WorldView, groups: readonly CellGroup[], mode: Mode): TileId | null {
   const hall = world.buildings.find((b) => b.type === 'hall')?.tileId;
-  return targetOf(mode) ?? (mode.kind === 'look' || mode.kind === 'food' ? hall : undefined) ?? groups[0]?.cells[0]?.tile ?? null;
+  return targetOf(mode) ?? (mode.kind === 'building' || mode.kind === 'path' ? undefined : hall) ?? groups[0]?.cells[0]?.tile ?? null;
 }

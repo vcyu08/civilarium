@@ -1,6 +1,6 @@
 import type { TileId, World } from '@civilarium/contracts';
 import { buildOptions } from '@civilarium/runtime/messages';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { cellGroups, startingCell, targetOf } from './cells.ts';
 import type { Mode } from './mode.ts';
@@ -36,9 +36,10 @@ export function CellList({ world, mode, onPoint, onChoose, onConfirm }: Props) {
   const [cursor, setCursor] = useState<TileId | null>(() => startingCell(world, groups, mode));
 
   const latest = useRef({ world, groups, onPoint });
-  useEffect(() => { latest.current = { world, groups, onPoint }; });
-  useEffect(() => { setCursor(startingCell(latest.current.world, latest.current.groups, mode)); }, [mode]);
-  useEffect(() => {
+  // Layout effects, because updates from ordinary ones wait their turn. Enough waiting keys make React drop one.
+  useLayoutEffect(() => { latest.current = { world, groups, onPoint }; });
+  useLayoutEffect(() => { setCursor(startingCell(latest.current.world, latest.current.groups, mode)); }, [mode]);
+  useLayoutEffect(() => {
     latest.current.onPoint(cursor);
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [cursor, groups]);

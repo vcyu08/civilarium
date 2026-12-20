@@ -7,6 +7,7 @@ import { pairKey, tileOf } from './layout.ts';
 export type Mode =
   | { readonly kind: 'look'; readonly tile: TileId | null }
   | { readonly kind: 'food' }
+  | { readonly kind: 'saves' }
   | { readonly kind: 'building'; readonly type: BuildableType; readonly tile: TileId | null }
   | { readonly kind: 'path'; readonly from: TileId | null; readonly to: TileId | null };
 
@@ -17,7 +18,8 @@ export function tapTile(world: WorldView, mode: Mode, tile: TileId | null): Mode
   if (tile === null) return mode.kind === 'look' ? LOOKING : mode;
   switch (mode.kind) {
     case 'look':
-    case 'food': return { kind: 'look', tile };
+    case 'food':
+    case 'saves': return { kind: 'look', tile };
     case 'building': return { ...mode, tile };
     case 'path':
       if (tile === mode.from) return { kind: 'path', from: null, to: null };

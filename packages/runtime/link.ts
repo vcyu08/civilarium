@@ -38,6 +38,7 @@ export class SimLink {
   restore({ tick, replay = false }: { readonly tick?: Tick; readonly replay?: boolean } = {}): void {
     this.#post({ type: 'Restore', replay, ...(tick === undefined ? {} : { tick }) });
   }
+  listSaves(): void { this.#post({ type: 'ListSaves' }); }
   close(): void { this.#close(); }
 
   /** Sends a command and returns its number, which the Ack or Reject repeats. */

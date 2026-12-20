@@ -1,4 +1,4 @@
-import type { TileId, World } from '@civilarium/contracts';
+import type { Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -10,6 +10,7 @@ import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
 import type { Mode } from './mode.ts';
 import { PlacePanel } from './place-panel.tsx';
+import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
 import { TopStrip } from './top-strip.tsx';
@@ -57,6 +58,9 @@ export function App({ database }: { readonly database?: string }) {
   const opener = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement>(null);
   const lastSpeed = useRef<Speed>(1);
+  const [saves, setSaves] = useState<readonly Tick[] | null>(null);
+  /** The player has asked for an earlier save, and it is still loading. */
+  const goingBack = useRef(false);
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
   const saved = useRef(-1);
 
@@ -67,7 +71,10 @@ export function App({ database }: { readonly database?: string }) {
           if (packet.message.startsWith(AUTOSAVE_STOPPED)) setUnsaved(true);
           // A first visit has nothing to restore.
           else if (!sim.world && packet.message === NO_SAVED_GAME) sim.init(SEED);
-          else if (packet.fatal || !sim.world) setProblem({ reason: packet.message, remedy: sim.world ? 'load' : 'start' });
+          else if (goingBack.current && !packet.fatal) {
+            goingBack.current = false;
+            setRefusal(`That save could not be opened: ${packet.message}.`);
+          } else if (packet.fatal || !sim.world) setProblem({ reason: packet.message, remedy: sim.world ? 'load' : 'start' });
           return;
         case 'Ready':
           // GDD section 02: a game starts paused, and so does a loaded one. Its save has just been made or read.
@@ -75,6 +82,18 @@ export function App({ database }: { readonly database?: string }) {
           setSpeed(null);
           setUnsaved(false);
           saved.current = packet.revision;
+          if (goingBack.current) {
+            setMode(LOOKING);
+            opener.current?.focus();
+          }
+          return;
+        case 'FullState':
+          if (goingBack.current) setSaid(`Back on ${whenText(packet.world.tick)}, paused.`);
+          goingBack.current = false;
+          setWorld(sim.world);
+          return;
+        case 'Saves':
+          setSaves(packet.ticks);
           return;
         case 'Reject':
           setRefusal(refusalText(packet.reason));
@@ -110,6 +129,7 @@ export function App({ database }: { readonly database?: string }) {
   const changeSpeed = (next: Speed | null): void => {
     if (next === null) pauseAndSave();
     else {
+      if (mode.kind === 'saves') close();
       link.current?.setSpeed(next);
       lastSpeed.current = next;
       setSpeed(next);
@@ -127,8 +147,9 @@ export function App({ database }: { readonly database?: string }) {
   /** Opening anything by keyboard also opens the list of cells, because the map itself needs a pointer. */
   const begin = (next: Mode, event: { readonly detail: number; readonly currentTarget: HTMLElement }): void => {
     opener.current = event.currentTarget;
-    if (byKeyboard(event) && next.kind !== 'food') setListOpen(true);
-    if (next.kind === 'food') setListOpen(false);
+    const onMap = next.kind !== 'food' && next.kind !== 'saves';
+    if (byKeyboard(event) && onMap) setListOpen(true);
+    if (!onMap) setListOpen(false);
     go(next);
   };
   const close = (): void => {
@@ -136,6 +157,21 @@ export function App({ database }: { readonly database?: string }) {
     setListOpen(false);
     go(LOOKING);
     if (inside) opener.current?.focus();
+  };
+
+  const openSaves = (event: { readonly detail: number; readonly currentTarget: HTMLElement }): void => {
+    if (mode.kind === 'saves') { close(); return; }
+    // Only a pause: saving now could push out the very save the player came for. Hiding the page still saves.
+    link.current?.pause();
+    setSpeed(null);
+    setSaves(null);
+    link.current?.listSaves();
+    begin({ kind: 'saves' }, event);
+  };
+  const goBack = (tick: Tick): void => {
+    setRefusal(null);
+    goingBack.current = true;
+    link.current?.restore({ tick, replay: true });
   };
 
   const draft = world && draftOf(world, mode);
@@ -170,6 +206,7 @@ export function App({ database }: { readonly database?: string }) {
         <>
           <TopStrip
             world={world} speed={speed} lag={link.current?.lag ?? 0} foodOpen={mode.kind === 'food'}
+            savesOpen={mode.kind === 'saves'} onSaves={openSaves}
             warning={unsaved ? 'Saving has stopped. Progress since the last save may be lost. Pause to try again.' : null}
             onFood={(event) => { if (mode.kind === 'food') close(); else begin({ kind: 'food' }, event); }} onSpeed={changeSpeed}
           />
@@ -178,7 +215,7 @@ export function App({ database }: { readonly database?: string }) {
             onList={(event) => {
               if (listOpen) { close(); return; }
               opener.current = event.currentTarget;
-              if (mode.kind === 'food') go(LOOKING);
+              if (mode.kind === 'food' || mode.kind === 'saves') go(LOOKING);
               setListOpen(true);
             }}
             onSelect={(tile) => { go(tapTile(world, mode, tile)); }}
@@ -191,6 +228,7 @@ export function App({ database }: { readonly database?: string }) {
           {panelOpen && (
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
+              {mode.kind === 'saves' && <SavesPanel ticks={saves} onOpen={goBack} />}
               {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} />}
               {(mode.kind === 'building' || mode.kind === 'path') && (
                 <PlacePanel
@@ -198,7 +236,7 @@ export function App({ database }: { readonly database?: string }) {
                 />
               )}
               {refusal !== null && <p className="refusal">{refusal}</p>}
-              {listOpen && mode.kind !== 'food' && (
+              {listOpen && mode.kind !== 'food' && mode.kind !== 'saves' && (
                 <CellList
                   world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}
                   onChoose={(tile) => { go(tapTile(world, mode, tile)); }}

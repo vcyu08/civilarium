@@ -112,3 +112,30 @@ test('a failed save is reported in the strip, and pausing after more play tries 
     window.Worker = real;
   }
 });
+
+test('going back opens an earlier save, and playing on from it gives the same food again', { timeout: 60_000 }, async () => {
+  const { shelf, page } = await open(dockedStart());
+  const ticks = async () => (await shelf.read()).saves.map(({ save }) => save.tick).sort((a, b) => a - b);
+  press(page, /^Food/);
+  press(page, /5 times/);
+  await expect.poll(() => day(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(366);
+  press(page, /Pause/);
+  await expect.poll(async () => (await ticks()).length, { timeout: 5_000 }).toBe(2);
+  const saved = await ticks();
+  const end = saved[1] ?? 0;
+  const world = dockedStart();
+  runUntil(world, [], end as World['tick'], villageRules);
+  const stored = `In store ${amount(balance(world, HALL, 'food'))} of`;
+  await expect.poll(() => page.querySelector('.panel')?.textContent).toContain(stored);
+
+  press(page, /^Day/);
+  await expect.poll(() => [...page.querySelectorAll('.saves button')].map((b) => b.textContent)).toEqual([expect.stringMatching(/^Day 36[6-9]/), 'Day 361']);
+  [...page.querySelectorAll<HTMLElement>('.saves button')].at(-1)?.click();
+  await expect.poll(() => day(page)).toBe(361);
+  expect(page.querySelector('.panel')).toBeNull();
+  expect(page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
+  expect(await ticks()).toEqual(saved);
+  // The first save was not used up, so it can be opened again.
+  press(page, /^Day/);
+  await expect.poll(() => page.querySelectorAll('.saves button').length).toBe(2);
+});

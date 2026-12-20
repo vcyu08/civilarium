@@ -41,6 +41,8 @@ export class Session {
   /** Logged commands after the restored save, and whether to apply them again. They stay stored until play diverges. */
   #future: readonly LoggedCommand<Command>[] = [];
   #replaying = false;
+  /** The latest save of the game being replayed. Up to there a replay makes nothing that is not already saved. */
+  #savedUpTo = 0;
 
   readonly #file: SaveFile;
   /** Storage work runs one step at a time, in order, while the clock keeps going. */
@@ -135,8 +137,17 @@ export class Session {
         this.#store(() => { this.#saving = true; });
         this.#checkpoint(world);
         break;
+      case 'ListSaves': this.#listSaves(); break;
       case 'RequestFullState': this.#sendFullState(); break;
     }
+  }
+
+  #listSaves(): void {
+    this.#storage = this.#storage.then(async () => {
+      // Storage that cannot be read holds nothing the player could open.
+      const ticks = await this.#file.ticks().catch(() => []);
+      this.#post({ type: 'Saves', ticks });
+    });
   }
 
   #restore(replay: boolean, tick?: Tick): void {
@@ -145,7 +156,8 @@ export class Session {
     this.#storage = this.#storage.then(async () => {
       try {
         const { save, commands } = await this.#file.load(tick);
-        this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay);
+        const [latest = save.tick] = await this.#file.ticks();
+        this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay, latest);
         this.#stored = commands.length;
         this.#saving = true;
         this.#post({ type: 'Ready' });
@@ -159,11 +171,12 @@ export class Session {
     });
   }
 
-  #open(world: World, log: LoggedCommand<Command>[], future: readonly LoggedCommand<Command>[], replay = false): void {
+  #open(world: World, log: LoggedCommand<Command>[], future: readonly LoggedCommand<Command>[], replay = false, savedUpTo = 0): void {
     this.#world = world;
     this.#log = log;
     this.#future = future;
     this.#replaying = replay;
+    this.#savedUpTo = savedUpTo;
     this.#failed = false;
     this.#pacer.reset();
   }
@@ -171,7 +184,7 @@ export class Session {
   /** The world always rests on a tick boundary here, so the command applies at once, paused or not (TDD section 02). */
   #apply(world: World, command: Command): void {
     const { tick } = world;
-    this.#diverge();
+    if (this.#future.length > 0 || this.#savedUpTo > tick) this.#diverge(tick);
     const outcome = applyCommand(world, command, villageRules);
     this.#log.push({ tick, command });
     this.#save();
@@ -183,9 +196,11 @@ export class Session {
   }
 
   #checkpoint(world: World): void {
-    if (!this.#replaying) this.#diverge();
+    if (!this.#replaying && this.#future.length > 0) this.#diverge(world.tick);
     const hash = stateHash(world);
     this.#sendDelta(world, hash);
+    // Saving a replay's old ground again would push out the save it started from.
+    if (this.#replaying && world.tick <= this.#savedUpTo) return;
     this.#save(makeSave(world, this.#log.length, hash));
   }
 
@@ -200,12 +215,12 @@ export class Session {
   }
 
   /** Play has left the old log behind, so what followed this point goes. PHASE-6: branches keep it instead. */
-  #diverge(): void {
-    if (this.#future.length === 0) return;
+  #diverge(tick: Tick): void {
     this.#future = [];
+    this.#savedUpTo = 0;
     const commands = this.#log.length;
     this.#store(async () => {
-      await this.#file.truncate(commands);
+      await this.#file.truncate(commands, tick);
       this.#stored = commands;
     });
   }
