@@ -72,3 +72,12 @@ test('with only 15 coins left when grants fall due, three are paid in ID order a
   expect(balance(world, TREASURY, 'coins')).toBe(0);
   expect(world.ledger.filter((e) => e.causeId === 'tuition-grant').length).toBe(3);
 });
+
+test('a grant asked for on the day Currency arrives, before the treasury opens, is judged against the hall\'s coins', () => {
+  const world = createVillage('aurel');
+  knownFromStart(world, ['tools', 'writing', 'currency']);
+  enrol(world, 4);
+  expect(world.accounts[TREASURY]).toBeUndefined();
+  expect(send(world, { type: 'SetPolicy', policy: 'tuitionGrant', value: 5 })).toEqual({ ok: true });
+  expect(budgetView(world).uncommitted).toBe(coins(200) - coins(20));
+});

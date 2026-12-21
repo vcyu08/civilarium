@@ -65,7 +65,7 @@ Open and closed immigration; grants of 0 or 5 coins per student a month from unc
 Decisions 1 and 2. A11 gains a tax case and A04 a no-fee case.
 **Done when:** a 10-coin payroll at 20% gives the worker 8 and the treasury 2; commitments never exceed uncommitted funds; a commitment that cannot be met is cut and logged, and no account goes negative.
 
-### 5. Forest floor and extraction permits
+### 5. Forest floor and extraction permits ✅
 Decision 6: the controls and their saved state, with no effect yet.
 **Done when:** the eight controls of GDD section 04 can all be set and are all replayed from the log.
 

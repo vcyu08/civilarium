@@ -164,6 +164,36 @@ test('with money: 1x, 5x and 20x give the same island, wages and food sales thro
   expect(new Set(hashes).size).toBe(1);
 });
 
+// Phase 4 Task 5: all eight controls of GDD section 04 set through the session and replayed from its log.
+test('the eight policies are set from the next dawn and replay from the log to the same island', () => {
+  const { session, link, run } = connect();
+  run(16);
+  link.pause();
+  const start = session.world;
+  if (!start || start.tick !== 0) throw new Error('the session should still be at tick 0');
+  const known = ['tools', 'writing', 'currency', 'ledgers', 'forestry'] as const;
+  knownFromStart(start, known);
+  const eight = [
+    ['foodReserve', 30], ['ration', 80], ['forestFloor', 40], ['immigration', 0],
+    ['tuitionGrant', 5], ['marketFee', 0], ['incomeTax', 20], ['extractionPermits', 1],
+  ] as const;
+  for (const [policy, value] of eight) link.queue({ type: 'SetPolicy', policy, value });
+  link.setSpeed(20);
+  run(3_000);
+  link.pause();
+  const live = structuredClone(session.world);
+  if (!live) throw new Error('no world');
+  expect(live.policy).toEqual({
+    foodReserveDays: 30, rationPercent: 80, forestFloorPercent: 40, immigration: 0,
+    tuitionGrant: 5, marketFeePercent: 0, incomeTaxPercent: 20, extractionPermits: 1,
+  });
+  const replayed = createVillage('aurel');
+  knownFromStart(replayed, known);
+  runUntil(replayed, session.log, live.tick, citizenRules);
+  expect(stateHash(replayed)).toBe(stateHash(live));
+  expect(session.log.filter((c) => c.command.type === 'SetPolicy').length).toBe(8);
+});
+
 test('Pause stops the clock, and the next speed carries on from there', () => {
   const { link, run } = connect();
   link.setSpeed(20);

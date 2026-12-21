@@ -64,3 +64,15 @@ test('at a fee of 0 a 20-coin sale pays the seller all 20', () => {
   expect(send(world, { type: 'SellGoods', sellerId: seller.id, buyerId: buyer.id, commodity: 'food', quantity: units(10), price: coins(20) })).toEqual({ ok: true });
   expect([funds(seller.memberIds) - s0, balance(world, TREASURY, 'coins') - t0]).toEqual([coins(20), 0]);
 });
+
+test('Phase 4 Task 5: the forest floor takes 0, 20 or 40% from the start; permits wait for Forestry', () => {
+  const world = createVillage('aurel');
+  expect(world.policy).toMatchObject({ forestFloorPercent: 20, extractionPermits: 2 });
+  expect(send(world, { type: 'SetPolicy', policy: 'forestFloor', value: 40 })).toEqual({ ok: true });
+  expect(send(world, { type: 'SetPolicy', policy: 'forestFloor', value: 30 })).toEqual({ ok: false, reason: 'bad-policy-value' });
+  expect(send(world, { type: 'SetPolicy', policy: 'extractionPermits', value: 1 })).toEqual({ ok: false, reason: 'needs-technology' });
+  const forestry = createVillage('aurel');
+  knownFromStart(forestry, ['forestry']);
+  expect(send(forestry, { type: 'SetPolicy', policy: 'extractionPermits', value: 1 })).toEqual({ ok: true });
+  expect(send(forestry, { type: 'SetPolicy', policy: 'extractionPermits', value: 3 })).toEqual({ ok: false, reason: 'bad-policy-value' });
+});

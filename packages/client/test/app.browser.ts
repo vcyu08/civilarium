@@ -67,8 +67,14 @@ test('a game opens paused, and pausing twice without a change saves once', async
   await expect.poll(async () => (await shelf.read()).saves.length, { timeout: 5_000 }).toBe(2);
   press(page, /Pause/);
   press(page, /Pause/);
+  await expect.poll(() => page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
+  // Proving that no save follows needs a moment's wait. The two presses resume and stop the clock, and on a loaded
+  // machine it can run a tick in between: that is a change, saved once. What must never happen is a save without a
+  // change, so no two saves may hold the same tick.
   await new Promise((done) => { setTimeout(done, 200); });
-  expect((await shelf.read()).saves).toHaveLength(2);
+  const ticks = (await shelf.read()).saves.map(({ save }) => save.tick);
+  expect(new Set(ticks).size).toBe(ticks.length);
+  expect(ticks.length).toBeLessThanOrEqual(3);
 });
 
 test('hiding the page pauses the island and saves it', async () => {

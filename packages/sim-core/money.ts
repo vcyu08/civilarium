@@ -163,6 +163,13 @@ export function householdBudgets(world: WorldView): HouseholdBudget[] {
 export const students = (world: WorldView) => livingCitizens(world).filter((c) => c.study !== null).sort((a, b) => a.id - b.id);
 
 /**
+ * What the treasury holds. Until its account opens, at the first day close after Currency, the public coins that will
+ * move into it are still in the hall.
+ */
+export const treasuryFunds = (world: WorldView): number =>
+  world.accounts[TREASURY] ? balance(world, TREASURY, 'coins') : balance(world, HALL, 'coins');
+
+/**
  * The treasury's liabilities (Phase 4 decision 1): the grants due at the next month close, at the grant in force or
  * the one asked for. Construction materials are reserved in the hall's goods when a project is approved, not in coins.
  */

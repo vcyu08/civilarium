@@ -199,6 +199,9 @@ test('the opening decision\'s research and its cost, and the reserve, with the k
   // Phase 4 Task 3: immigration can be closed before Currency; grants and the fee wait for it.
   expect(panel()).toContain('Open: a household arrives at a month close');
   expect(panel()).not.toContain('Tuition grants');
+  // Phase 4 Task 5: the forest floor is there from the start, saying it waits for forest stocks; permits wait for Forestry.
+  expect(panel()).toContain('The share of the forest kept from felling. It is saved now and takes effect when forest stocks arrive');
+  expect(panel()).not.toContain('Extraction permits');
   await tabTo(/^30 days$/);
   await press('{Enter}');
   await expect.poll(panel).toContain('Food reserve (from tomorrow)');

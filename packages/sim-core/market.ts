@@ -6,7 +6,7 @@ import type { Plan } from './clock.ts';
 import { balance, post } from './ledger.ts';
 import { exp } from './math.ts';
 import { isDiscovered } from './known.ts';
-import { affordable, costOf, hasCurrency, openTreasury, payFrom, TREASURY, WAGE_POOL, walletsOf, students, committedCoins } from './money.ts';
+import { affordable, costOf, hasCurrency, openTreasury, payFrom, TREASURY, WAGE_POOL, walletsOf, students, committedCoins, treasuryFunds } from './money.ts';
 import { livingCitizens, population } from './people.ts';
 
 // Phase 3 Task 7: the staple market and the reserve (TDD M03; GDD section 05).
@@ -82,11 +82,11 @@ export function applyPolicies(world: World): void {
 export function planPolicy(_world: WorldView, { seq, policy, value }: SetPolicy): Plan<CommandRefusal> {
   if (!Object.hasOwn(POLICY_CHOICES, policy)) return { ok: false, reason: 'unknown-policy' };
   if (!(POLICY_CHOICES[policy] as readonly number[]).includes(value)) return { ok: false, reason: 'bad-policy-value' };
-  const { field, currency } = POLICY_FIELDS[policy];
-  if (currency && !hasCurrency(_world)) return { ok: false, reason: 'needs-technology' };
+  const { field, needs } = POLICY_FIELDS[policy];
+  if (needs !== null && !isDiscovered(_world, needs)) return { ok: false, reason: 'needs-technology' };
   if (policy === 'incomeTax' && value === LEDGERS_TAX_BAND && !isDiscovered(_world, 'ledgers')) return { ok: false, reason: 'needs-technology' };
   // Phase 4 decision 1: grants may not promise more than the treasury holds.
-  if (policy === 'tuitionGrant' && committedCoins(_world, value) > balance(_world, TREASURY, 'coins')) return { ok: false, reason: 'over-commitment' };
+  if (policy === 'tuitionGrant' && committedCoins(_world, value) > treasuryFunds(_world)) return { ok: false, reason: 'over-commitment' };
   const change = { [field]: value };
   return { ok: true, causeId: `command:${seq}`, transfers: [], commit: (next) => { next.pendingPolicy = { ...next.pendingPolicy, ...change }; return undefined; } };
 }
@@ -149,13 +149,13 @@ export function budgetView(world: WorldView): BudgetView {
     return wallets.length > 0 && wallets.reduce((s, w) => s + balance(world, w, 'coins'), 0) < costOf(rationed(world, wallets.length), world.foodPrice);
   }).length;
   return {
-    currency: hasCurrency(world), treasury: world.accounts[TREASURY] ? balance(world, TREASURY, 'coins') : balance(world, HALL, 'coins'),
+    currency: hasCurrency(world), treasury: treasuryFunds(world),
     foodPrice: world.foodPrice, payroll: world.payroll,
     workersPaid: paidAt === undefined ? 0 : world.ledger.filter((e) => e.causeId === 'wages' && e.source === WAGE_POOL && e.tick === paidAt).length,
     policy: world.policy, pending: world.pendingPolicy, reserve: reserveOf(world), shortOfMoney: hasCurrency(world) ? short : 0,
     students: students(world).length,
     committed: committedCoins(world),
-    uncommitted: (world.accounts[TREASURY] ? balance(world, TREASURY, 'coins') : 0) - committedCoins(world),
+    uncommitted: treasuryFunds(world) - committedCoins(world),
     // A sale's fee is the only coin a command sends to the treasury.
     feesMonth: world.ledger.filter((e) => e.commodity === 'coins' && e.destination === TREASURY && e.causeId.startsWith('command:')
       && e.tick >= firstTickOfDay(gameDay(Math.max(1, dayOfTick(world.tick) - 30)))).reduce((s, e) => s + e.quantity, 0),
