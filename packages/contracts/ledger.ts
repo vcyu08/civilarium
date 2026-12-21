@@ -3,7 +3,8 @@ import type { Tick } from './time.ts';
 import type { Centicoins, Milliunits } from './units.ts';
 
 export type Good = 'food' | 'water' | 'wood' | 'stone';
-export type Commodity = Good | 'coins';
+/** Knowledge has its own ledger entries (GDD section 03), counted in thousandths like goods. */
+export type Commodity = Good | 'knowledge' | 'coins';
 
 /** An account whose balance is tracked and may never go negative. */
 export type StoreAccount = `store:${string}`;
@@ -17,7 +18,7 @@ interface Route {
 }
 
 export type Transfer =
-  | (Route & { readonly commodity: Good; readonly quantity: Milliunits })
+  | (Route & { readonly commodity: Good | 'knowledge'; readonly quantity: Milliunits })
   | (Route & { readonly commodity: 'coins'; readonly quantity: Centicoins });
 
 /** TDD section 02. The recipe is recorded only when one caused the entry. */

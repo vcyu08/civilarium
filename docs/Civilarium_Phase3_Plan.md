@@ -53,7 +53,7 @@ The Cobb–Douglas form with hard limits: Y = min(Y*, free storage, available in
 Each rock cell holds a finite seam. Quarry output falls with what is left, and a worked-out quarry says so.
 **Done when:** a seam runs out on the day the arithmetic says, and every stone taken is in the ledger.
 
-### 3. Knowledge and research
+### 3. Knowledge and research ✅
 The hall makes 0.25 knowledge a day, the school 2, and a graduation 5, all on a knowledge ledger. Add `SetResearch` (decision 11) and the three eras.
 **Done when:** Writing completes on the day the knowledge ledger predicts. Changing projects keeps the points. Settlement opens after three Dawn discoveries.
 

@@ -3,12 +3,12 @@ import type {
   Account, Balances, Commodity, LedgerEntry, StoreAccount, Transaction, TransactionId, World, WorldView,
 } from '@civilarium/contracts';
 
-const COMMODITIES: readonly Commodity[] = ['food', 'water', 'wood', 'stone', 'coins'];
+const COMMODITIES: readonly Commodity[] = ['food', 'water', 'wood', 'stone', 'knowledge', 'coins'];
 
 const isStore = (account: Account): account is StoreAccount => account.startsWith('store:');
 
 const emptyBalances = (): Balances =>
-  ({ food: milliunits(0), water: milliunits(0), wood: milliunits(0), stone: milliunits(0), coins: centicoins(0) });
+  ({ food: milliunits(0), water: milliunits(0), wood: milliunits(0), stone: milliunits(0), knowledge: milliunits(0), coins: centicoins(0) });
 
 function setBalance(balances: Balances, commodity: Commodity, value: number): void {
   if (commodity === 'coins') balances.coins = centicoins(value);

@@ -12,6 +12,7 @@ import { pairKey, tilePair } from './hex.ts';
 import { post } from './ledger.ts';
 import { routeBetween } from './routes.ts';
 import { placementRules } from './sites.ts';
+import { planResearch } from './research.ts';
 import { allSeatsAt } from './staffing.ts';
 
 const MATERIALS = ['wood', 'stone'] as const;
@@ -170,6 +171,7 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     case 'CancelProject': return planCancel(world, command);
     case 'MoveProject': return planMove(world, command);
     case 'SetPlaces': return planPlaces(world, command);
+    case 'SetResearch': return planResearch(world, command);
   }
 }
 

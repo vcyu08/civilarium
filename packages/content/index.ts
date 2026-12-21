@@ -7,6 +7,7 @@ export * from './founders.ts';
 export * from './illness.ts';
 export * from './migration.ts';
 export * from './recipes.ts';
+export * from './research.ts';
 export * from './skill.ts';
 export * from './travel.ts';
 export * from './village.ts';

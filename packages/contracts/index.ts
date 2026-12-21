@@ -6,6 +6,7 @@ export * from './integer.ts';
 export * from './ledger.ts';
 export * from './map.ts';
 export * from './people.ts';
+export * from './research.ts';
 export * from './time.ts';
 export * from './units.ts';
 export * from './world.ts';

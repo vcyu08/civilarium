@@ -18,6 +18,7 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   CancelProject: { queueId: entityId, targetRevision: count },
   MoveProject: { queueId: entityId, targetRevision: count, before: (value) => value === null || entityId(value) },
   SetPlaces: { buildingId: entityId, tileRevision: count, places: count },
+  SetResearch: { project: (value) => value === null || typeof value === 'string' },
 };
 
 function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {

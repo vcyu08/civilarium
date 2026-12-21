@@ -1,6 +1,6 @@
 import { TRADES } from '@civilarium/contracts';
 import type { BuildingId, CitizenId, Trade, World } from '@civilarium/contracts';
-import { isSick, livingCitizens, SCHOOL, shiftsAt } from '@civilarium/sim-core';
+import { addKnowledge, isSick, KNOWLEDGE, livingCitizens, SCHOOL, shiftsAt } from '@civilarium/sim-core';
 import { record } from './events.ts';
 
 // M14 courses. A course counts student-days, so it advances only on days the student is well and a teacher is at
@@ -40,5 +40,7 @@ export function advanceCourses(world: World): void {
     record(world, 'graduation', [c.id], {
       location: c.study.schoolId, measurements: { trade: TRADES.indexOf(c.study.trade), skill: after.skill[c.study.trade], education: after.education },
     });
+    // M14 and Phase 3 Task 3: each graduation adds 5 knowledge.
+    addKnowledge(world, `graduation:${c.id}`, 'external:graduation', KNOWLEDGE.perGraduation);
   }
 }

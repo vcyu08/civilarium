@@ -1,4 +1,5 @@
 import type { LifeEvent } from './events.ts';
+import type { Discovery, ResearchId } from './research.ts';
 import type { BuildingId, CitizenId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
 import type { Good, LedgerEntry, StoreAccount } from './ledger.ts';
 import type { IslandMap, StartFacility, TilePair } from './map.ts';
@@ -6,7 +7,7 @@ import type { Citizen, Household } from './people.ts';
 import type { Tick } from './time.ts';
 import type { Centicoins, Milliunits } from './units.ts';
 
-export type Balances = Record<Good, Milliunits> & { coins: Centicoins };
+export type Balances = Record<Good | 'knowledge', Milliunits> & { coins: Centicoins };
 
 /** The facilities of GDD section 03. Content holds their rules. */
 export type BuildingType = StartFacility | 'quarry' | 'dock' | 'granary' | 'market' | 'school' | 'workshop' | 'clinic';
@@ -105,10 +106,14 @@ export interface World {
   shortages: Shortage[];
   /** Life events in the order they happened, which is also ID order. */
   events: LifeEvent[];
+  /** The one project research works on, or none (GDD section 04). */
+  research: ResearchId | null;
+  /** Completed projects, oldest first. */
+  discoveries: Discovery[];
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households' | 'events'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households' | 'events' | 'discoveries'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
@@ -120,4 +125,5 @@ export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings'
   readonly citizens: readonly Citizen[];
   readonly households: readonly Household[];
   readonly events: readonly LifeEvent[];
+  readonly discoveries: readonly Discovery[];
 };

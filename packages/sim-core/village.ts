@@ -7,6 +7,7 @@ import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput, terrainBonus } from './production.ts';
+import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
@@ -150,6 +151,8 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     workOnProject(world);
     gatherDriftwood(world);
     produce(world);
+    makeKnowledge(world);
+    advanceResearch(world);
     deliverWaiting(world);
     consume(world);
     discardOverflow(world);

@@ -1,3 +1,3 @@
 // TDD section 01 lets sim-systems depend on core alone, so core passes on the content tables its models read.
-export { BEDS_PER_HOUSE, CHOICE, dailyNeed, DEMOGRAPHY, ILLNESS, JOB_BENEFITS, JOB_TRADE, MIGRATION, RAMP, recipeOf, SCHOOL } from '@civilarium/content';
+export { BEDS_PER_HOUSE, CHOICE, dailyNeed, DEMOGRAPHY, ILLNESS, JOB_BENEFITS, JOB_TRADE, KNOWLEDGE, MIGRATION, RAMP, recipeOf, SCHOOL } from '@civilarium/content';
 export type { JobType } from '@civilarium/content';
