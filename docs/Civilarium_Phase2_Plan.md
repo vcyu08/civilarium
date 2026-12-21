@@ -71,7 +71,7 @@ Monthly risk, 10 days without work or study, and a small chance of death. Sick r
 Carrying capacity from 30-day averages, births to households with a free bed, and deaths by hazard. Family links survive a death.
 **Done when:** the TDD's example gives +0.133 people a year, zero capacity stops births without an error, and beds never go below zero.
 
-### 7. Migration (M13)
+### 7. Migration (M13) ✅
 Month-close arrivals and departures replace the fixed arrivals on days 30 and 60. Deaths, departures, births and arrivals resolve in that order.
 **Done when:** each arrival condition is tested on both sides of its limit, and every month the change in residents equals births + arrivals − deaths − departures.
 

@@ -6,7 +6,7 @@ import { utf8 } from './utf8.ts';
  * TDD section 03: separate domains, so adding a draw to one system never shifts another's.
  * These numbers are part of every saved world. Add new ones; never change or reuse one.
  */
-export const streams = { weather: 1, decisions: 2, terrain: 3, illness: 4, demography: 5 } as const;
+export const streams = { weather: 1, decisions: 2, terrain: 3, illness: 4, demography: 5, migration: 6 } as const;
 
 export type SeedKey = readonly [low: number, high: number];
 type Words = readonly [number, number, number, number];

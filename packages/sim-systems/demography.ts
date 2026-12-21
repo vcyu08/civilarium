@@ -93,11 +93,5 @@ export function resolveBirths(world: World, chances: ReadonlyMap<HouseholdId, nu
   }
 }
 
-/** M01 at month close: rates from this month's capacity, then deaths, then births (TDD section 03 order). */
-export function naturalChange(world: World): void {
-  const people = population(world);
-  if (people === 0) return;
-  const rates = naturalRates(people, carryingCapacity(world));
-  resolveDeaths(world, monthlyChance(rates.deathHazard));
-  resolveBirths(world, birthChances(world, rates.birthIntensity));
-}
+/** M01's rates for this month, read from capacity at month close before anything is resolved. */
+export const ratesNow = (world: WorldView): NaturalRates => naturalRates(population(world), carryingCapacity(world));
