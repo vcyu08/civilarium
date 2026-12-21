@@ -38,3 +38,14 @@ export function placed(world: World, recipe: BuildableType, tileId: TileId): Pro
   if (!outcome.ok || outcome.queueId === undefined) throw new Error(`not placed: ${JSON.stringify(outcome)}`);
   return outcome.queueId;
 }
+
+/** Takes citizens off the island, out of their household and job, so a test can set how many people there are. */
+export function depart(world: World, ids: readonly number[]): void {
+  const leaving = new Set(ids);
+  world.citizens = world.citizens.map((c) => (leaving.has(c.id) ? { ...c, status: 'departed', homeId: null, workplaceId: null } : c));
+  world.households = world.households.map((h) => ({ ...h, memberIds: h.memberIds.filter((m) => !leaving.has(m)) }));
+  world.buildings = world.buildings.map((b) => ({ ...b, assignedIds: b.assignedIds.filter((m) => !leaving.has(m)) }));
+}
+
+export const workersAt = (world: World, type: string): readonly number[] =>
+  world.buildings.find((b) => b.type === type)?.assignedIds ?? [];

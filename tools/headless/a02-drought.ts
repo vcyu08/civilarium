@@ -1,6 +1,8 @@
 import { firstTickOfDay, dayOfTick, gameDay, id, units } from '@civilarium/contracts';
 import type { BuildingId, World } from '@civilarium/contracts';
-import { addEdge, auditLedger, balance, createVillage, HALL, post, runUntil, tilePair, villageRules } from '@civilarium/sim-core';
+import {
+  addEdge, auditLedger, balance, createVillage, fillJobs, HALL, population, post, runUntil, settleHousehold, tilePair, villageRules,
+} from '@civilarium/sim-core';
 
 function same(actual: number, expected: number, what: string): void {
   if (actual !== expected) throw new Error(`${what}: expected ${expected}, got ${actual}`);
@@ -10,7 +12,10 @@ function same(actual: number, expected: number, what: string): void {
 export function droughtStart(): World {
   const world = createVillage('aurel');
   world.tick = firstTickOfDay(gameDay(361));
-  world.residents = { adults: 16, children: 8 };
+  // The two households the passive village gains by day 60, so 24 residents.
+  settleHousehold(world, { adults: 1, children: 1 });
+  settleHousehold(world, { adults: 1, children: 1 });
+  same(population(world), 24, 'residents on day 361');
   post(world, {
     causeId: 'fixture',
     transfers: [{ source: 'external:fixture', destination: HALL, commodity: 'food', quantity: units(180) }],
@@ -22,7 +27,7 @@ export function droughtStart(): World {
 /** Runs days 361 to 450 and returns the unmet food. */
 export function runDrought(world: World): number {
   runUntil(world, [], firstTickOfDay(gameDay(451)), villageRules);
-  same(world.residents.adults + world.residents.children, 24, 'residents stay frozen');
+  same(population(world), 24, 'residents stay frozen');
   same(auditLedger(world).length, 0, 'ledger problems');
   same(world.shortages.filter((s) => s.commodity !== 'food').length, 0, 'other shortages');
   return world.shortages.reduce((sum, s) => sum + s.quantity, 0);
@@ -38,8 +43,11 @@ export function dockedStart(): World {
   if (!tile || !beside) throw new Error('no free tile for the dock');
   // Next to the village, so no work is lost to the commute. Placement rules have their own tests.
   addEdge(world, tilePair(tile.id, beside));
-  world.buildings.push({ id: id<BuildingId>(world.nextId), type: 'dock', tileId: tile.id, workers: 3, assignedIds: [], remainder: 0 });
+  world.buildings.push({ id: id<BuildingId>(world.nextId), type: 'dock', tileId: tile.id, assignedIds: [], remainder: 0 });
   world.nextId = id(world.nextId + 1);
+  // Every other place is filled, so three idle adults take the dock.
+  fillJobs(world);
+  same(world.buildings.at(-1)?.assignedIds.length ?? 0, 3, 'dock workers');
   return world;
 }
 

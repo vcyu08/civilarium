@@ -209,10 +209,10 @@ export class MapScene {
       this.#land.set([...landFaces(world.map, dry), sea]);
     }
     const pieces = JSON.stringify([
-      dry, world.topologyVersion, world.buildings.map((b) => [b.type, b.tileId, b.workers]), world.queue.map((p) => [p.id, p.state]),
+      dry, world.topologyVersion, world.buildings.map((b) => [b.type, b.tileId, b.assignedIds.length]), world.queue.map((p) => [p.id, p.state]),
     ]);
     if (island || pieces !== this.#drawn.pieces) this.#placePieces(world, dry);
-    const routes = JSON.stringify([world.topologyVersion, world.buildings.map((b) => [b.id, b.workers])]);
+    const routes = JSON.stringify([world.topologyVersion, world.buildings.map((b) => [b.id, b.assignedIds.length])]);
     if (island || routes !== this.#drawn.routes) this.#walkers.setRoutes(routesIn(world));
     this.#drawn = { land, pieces, routes };
   }
@@ -220,7 +220,7 @@ export class MapScene {
   #placePieces(world: World, dry: boolean): void {
     const sites = new Map<string, Placement[]>();
     const add = (piece: string, at: Placement): void => { sites.set(piece, [...(sites.get(piece) ?? []), at]); };
-    for (const { type, tileId, workers } of world.buildings) {
+    for (const { type, tileId, assignedIds: { length: workers } } of world.buildings) {
       const tile = tileOf(world, tileId);
       if (type === 'farm') {
         const at = standing(tile);

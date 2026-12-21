@@ -59,7 +59,7 @@ export function routesIn(world: WorldView): Route[] {
     return points;
   };
 
-  const staff = new Map(world.buildings.map((b) => [b.id, b.workers]));
+  const staff = new Map(world.buildings.map((b) => [b.id, b.assignedIds.length]));
   return commutes(world).map(({ building, worker, tiles }) =>
     ({ key: `${building}:${worker}`, points: place(tiles, worker, staff.get(building) ?? 1) }));
 }

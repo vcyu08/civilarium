@@ -51,7 +51,7 @@ Do them in order. Each one ends with a passing test or a visible result, never a
 Create `sim-systems`. Add the Citizen and Household records from TDD section 02, with references checked on load. Raise the save format to version 2. Phase 1 saves are refused with a reason and left untouched, because save migration belongs to Phase 6.
 **Done when:** tests reject a duplicate ID, a missing home and a worker listed in two buildings, and a save with citizens reloads to the same hash.
 
-### 2. The twenty founders
+### 2. The twenty founders ✅
 Add the approved founders to `content` and house them in the four starting houses. Replace the resident count.
 **Done when:** the village opens with 14 adults and 6 children in 24 beds, 11 adults employed and 3 looking for work, and the Phase 1 food numbers are unchanged.
 

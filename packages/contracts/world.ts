@@ -48,18 +48,10 @@ export interface Building {
   readonly id: BuildingId;
   readonly type: BuildingType;
   readonly tileId: TileId;
-  /** PHASE-2: a count until citizens hold jobs. Phase 2 Task 2 replaces it with assignedIds. */
-  readonly workers: number;
-  /** The citizens who work here, sorted. */
+  /** The citizens who work here, sorted. At the hall these are the construction crew. */
   readonly assignedIds: readonly CitizenId[];
   /** The accumulator of TDD section 03: output too small to post yet, in billionths of a milliunit. */
   readonly remainder: number;
-}
-
-/** PHASE-2: residents are only a count until citizens and households arrive. */
-export interface Residents {
-  readonly adults: number;
-  readonly children: number;
 }
 
 /** Need that stores could not meet, kept apart from the ledger because nothing moved (TDD section 03). */
@@ -103,13 +95,10 @@ export interface World {
   edges: Edge[];
   /** Rises whenever an edge is added, closed or reopened (TDD section 02). */
   topologyVersion: number;
-  residents: Residents;
   /** Sorted by ID, the dead and departed included. */
   citizens: Citizen[];
   /** Sorted by ID. */
   households: Household[];
-  /** PHASE-2: how many adults work on construction, as a count until citizens hold jobs. */
-  crew: number;
   shortages: Shortage[];
 }
 

@@ -19,8 +19,9 @@ export interface Commute {
 /** Equally near houses take turns, which changes no one's walking time. Workers without a route stay at home. */
 export function commutes(world: WorldView): Commute[] {
   return world.buildings.flatMap((building) => {
-    const routes = building.workers > 0 ? nearestHomes(world, building.tileId) : [];
-    return Array.from({ length: building.workers }, (_, worker) => ({ worker, route: routes[worker % routes.length] }))
+    const staff = building.assignedIds.length;
+    const routes = staff > 0 ? nearestHomes(world, building.tileId) : [];
+    return Array.from({ length: staff }, (_, worker) => ({ worker, route: routes[worker % routes.length] }))
       .flatMap(({ worker, route }) => (route ? [{ building: building.id, worker, tiles: route.tiles }] : []));
   });
 }

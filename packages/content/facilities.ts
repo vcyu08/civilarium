@@ -10,7 +10,7 @@ export interface Facility {
   readonly technology?: 'tools' | 'pottery' | 'writing' | 'currency' | 'sanitation';
 }
 
-/** PHASE-2: the crew is a count until citizens hold jobs (GDD section 03). */
+/** GDD section 03: the crew has four places, filled by adults who work at the hall. */
 export const CREW_SIZE = 4;
 
 const build = (wood: number, stone: number, days: number) =>

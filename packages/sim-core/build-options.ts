@@ -7,7 +7,7 @@ import { commuteShare, nearestHomes } from './commute.ts';
 import { balance } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
-import { idleAdults } from './staffing.ts';
+import { idleAdults } from './people.ts';
 
 export interface BuildOption {
   readonly type: BuildableType | 'path' | 'bridge';
@@ -67,5 +67,5 @@ export function forecast(world: WorldView, type: BuildableType, tileId: TileId):
   const home = nearestHomes(world, tileId)[0];
   if (!recipe || !home) return null;
   const { quantity } = dailyOutput(recipe, recipe.jobs, dayOfTick(world.tick), 0, commuteShare(2 * home.minutes));
-  return { commodity: recipe.commodity, quantity, jobs: recipe.jobs, idle: idleAdults(world), walkMinutes: home.minutes };
+  return { commodity: recipe.commodity, quantity, jobs: recipe.jobs, idle: idleAdults(world).length, walkMinutes: home.minutes };
 }

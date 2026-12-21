@@ -1,6 +1,9 @@
 import { allocateId, firstTickOfDay, gameDay, units } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, TileId, World } from '@civilarium/contracts';
-import { addEdge, auditLedger, balance, closeEdge, createVillage, HALL, routeBetween, runUntil, tileIdAt, tilePair, villageRules } from '@civilarium/sim-core';
+import {
+  addEdge, auditLedger, balance, closeEdge, createVillage, fillJobs, HALL, routeBetween, runUntil, settleHousehold, tileIdAt, tilePair,
+  villageRules,
+} from '@civilarium/sim-core';
 
 function same(actual: unknown, expected: unknown, what: string): void {
   if (actual !== expected) throw new Error(`${what}: expected ${String(expected)}, got ${String(actual)}`);
@@ -12,10 +15,10 @@ function at(q: number, r: number): TileId {
   return tile;
 }
 
-function addBuilding(world: World, type: BuildingType, tileId: TileId, workers: number): BuildingId {
+function addBuilding(world: World, type: BuildingType, tileId: TileId): BuildingId {
   const { id, cursor } = allocateId<BuildingId>(world.nextId);
   world.nextId = cursor;
-  world.buildings.push({ id, type, tileId, workers, assignedIds: [], remainder: 0 });
+  world.buildings.push({ id, type, tileId, assignedIds: [], remainder: 0 });
   return id;
 }
 
@@ -32,9 +35,12 @@ export function a06Terrain(): void {
   addEdge(world, tilePair(at(0, -2), landing));
   addEdge(world, tilePair(landing, farmTile));
   addEdge(world, tilePair(landing, houseTile));
-  addBuilding(world, 'house', houseTile, 0);
-  const farm = addBuilding(world, 'farm', farmTile, 4);
-  world.residents = { adults: 15, children: 6 };
+  addBuilding(world, 'house', houseTile);
+  const farm = addBuilding(world, 'farm', farmTile);
+  // One more adult makes 15 adults and 21 residents. With the 3 job seekers they staff the new farm.
+  settleHousehold(world, { adults: 1, children: 0 });
+  fillJobs(world);
+  same(world.buildings.find((b) => b.id === farm)?.assignedIds.length, 4, 'far farm workers');
   const bridges = world.edges.filter((e) => e.mode === 'bridge');
   const [bridge] = bridges;
   if (!bridge || bridges.length !== 1) throw new Error('needs exactly one bridge');

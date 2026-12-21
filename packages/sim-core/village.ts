@@ -1,4 +1,4 @@
-import { BEDS_PER_HOUSE, CREW_SIZE, dailyNeed, driftwood, founders, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
+import { BEDS_PER_HOUSE, dailyNeed, driftwood, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
 import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
@@ -10,13 +10,12 @@ import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
-import { fillJobs, idleAdults } from './staffing.ts';
+import { idleAdults, population, settleFounders, settleHousehold } from './people.ts';
+import { fillJobs } from './staffing.ts';
 import { createWorld } from './world.ts';
 
 const GOODS: readonly Good[] = ['food', 'water', 'wood', 'stone'];
 const NEEDS = ['food', 'water'] as const;
-
-export const population = (world: WorldView): number => world.residents.adults + world.residents.children;
 
 export const beds = (world: WorldView): number => world.buildings.filter((b) => b.type === 'house').length * BEDS_PER_HOUSE;
 
@@ -27,18 +26,17 @@ export function createVillage(seed: string): World {
     const { id, cursor } = allocateId<BuildingId>(world.nextId);
     world.nextId = cursor;
     world.buildings.push({
-      id, type: site.facility, tileId: site.tileId, workers: recipeOf(site.facility)?.jobs ?? 0, assignedIds: [], remainder: 0,
+      id, type: site.facility, tileId: site.tileId, assignedIds: [], remainder: 0,
     });
   }
   for (const pair of world.map.paths) addEdge(world, pair);
-  world.residents = founders;
-  world.crew = CREW_SIZE;
   openStore(world, HALL);
   openStore(world, RESERVED);
   post(world, {
     causeId: 'founding',
     transfers: startingStock.map((item) => ({ ...item, source: 'external:founding', destination: HALL }) as Transfer),
   });
+  settleFounders(world);
   return world;
 }
 
@@ -75,7 +73,7 @@ function produce(world: World): void {
   world.buildings = world.buildings.map((building) => {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
-    const { quantity, remainder } = dailyOutput(recipe, building.workers, day, building.remainder, commuteShareAt(world, building.tileId));
+    const { quantity, remainder } = dailyOutput(recipe, building.assignedIds.length, day, building.remainder, commuteShareAt(world, building.tileId));
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
       post(world, {
@@ -90,7 +88,7 @@ function produce(world: World): void {
 
 /** Fallen branches and driftwood, so construction can always restart (TDD section 05). Judged before the day's output arrives. */
 function gatherDriftwood(world: World): void {
-  const quantity = multiply(driftwood.perAdult, idleAdults(world));
+  const quantity = multiply(driftwood.perAdult, idleAdults(world).length);
   if (balance(world, HALL, 'wood') >= driftwood.below || quantity === 0) return;
   post(world, { causeId: 'driftwood', transfers: [{ source: 'external:driftwood', destination: HALL, commodity: 'wood', quantity }] });
 }
@@ -120,8 +118,7 @@ function discardOverflow(world: World): void {
 const ARRIVAL_DAYS: readonly number[] = [30, 60];
 
 function arrive(world: World): void {
-  if (!ARRIVAL_DAYS.includes(dayOfTick(world.tick))) return;
-  world.residents = { adults: world.residents.adults + 1, children: world.residents.children + 1 };
+  if (ARRIVAL_DAYS.includes(dayOfTick(world.tick))) settleHousehold(world, { adults: 1, children: 1 });
 }
 
 export const villageRules: Rules<Command, CommandRefusal> = {

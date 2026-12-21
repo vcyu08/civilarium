@@ -4,7 +4,7 @@ import type { BuildingId, BuildingType, GameDay, LedgerEntry, Milliunits, WorldV
 import { HALL, RESERVED } from './accounts.ts';
 import { balance } from './ledger.ts';
 import { isDry } from './production.ts';
-import { population } from './village.ts';
+import { population } from './people.ts';
 
 export type Staple = keyof typeof dailyNeed;
 

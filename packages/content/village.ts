@@ -10,9 +10,6 @@ export const startingStock: readonly Pick<Transfer, 'commodity' | 'quantity'>[] 
   { commodity: 'coins', quantity: coins(200) },
 ];
 
-/** GDD section 02: 20 founders, 14 adults and 6 children. */
-export const founders = { adults: 14, children: 6 } as const;
-
 /** GDD section 02: each person needs one food and one water a day. */
 export const dailyNeed = { food: units(1), water: units(1) } as const;
 

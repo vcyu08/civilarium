@@ -5,6 +5,7 @@ import { HALL, RESERVED } from '../accounts.ts';
 import { runUntil } from '../clock.ts';
 import { commuteShare } from '../commute.ts';
 import { pairKey, tilePair } from '../hex.ts';
+import { settleHousehold } from '../people.ts';
 import { auditLedger, balance } from '../ledger.ts';
 import { routeBetween } from '../routes.ts';
 import { createVillage, villageRules } from '../village.ts';
@@ -104,7 +105,7 @@ test('commute share follows M05 for round trips of 60, 120 and 200 minutes', () 
 test('a 120-minute commute cuts a dock to 13.125 food and bends a farm along its labor curve', () => {
   const made = (type: 'dock' | 'farm', tileId: TileId) => {
     const world = village();
-    world.residents = { adults: 15, children: 6 };
+    settleHousehold(world, { adults: 1, children: 0 });
     placed(world, type, tileId);
     toDay(world, 12);
     const building = world.buildings.at(-1);

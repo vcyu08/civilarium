@@ -2,7 +2,8 @@ import * as content from '@civilarium/content';
 import { stateHash } from './hash.ts';
 
 /** Raise this when the engine itself starts to play the same commands differently. Content changes show by themselves. */
-const RULES_VERSION = 'phase-1.0';
+// phase-2.2: citizens hold the jobs, the crew refills from idle adults and children come of age (Phase 2 Task 2).
+const RULES_VERSION = 'phase-2.2';
 
 /** State hashes refuse fractions, but rules hold some, so numbers become text. ECMAScript fixes how they are written. */
 export function describeRules(value: unknown): unknown {

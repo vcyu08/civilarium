@@ -6,9 +6,9 @@ import { runUntil } from '../clock.ts';
 import { stateHash } from '../hash.ts';
 import { auditLedger, balance, post } from '../ledger.ts';
 import { projectRevision } from '../projects.ts';
-import { idleAdults } from '../staffing.ts';
+import { idleAdults } from '../people.ts';
 import { createVillage, villageRules } from '../village.ts';
-import { at, cancel, coast, inland, place, placed, send, village } from './building.ts';
+import { at, cancel, coast, inland, place, placed, send, village, depart, workersAt } from './building.ts';
 
 const toDay = (world: World, day: number) => runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules);
 const built = (world: World, type: string) => world.buildings.filter((b) => b.type === type).length;
@@ -34,7 +34,8 @@ function daysToBuild(world: World, type: string): number {
 test('a scripted run builds a dock in 6 days with a full crew and 8 days with three workers', () => {
   for (const [crew, days] of [[4, 6], [3, 8]] as const) {
     const world = village();
-    world.crew = crew;
+    // The job seekers leave too, or they would take the open places at the hall.
+    depart(world, [...workersAt(world, 'hall').slice(crew), ...idleAdults(world).map((c) => c.id)]);
     const log = [{ tick: tick(0), command: place(world, 'dock', coast) }];
     expect(runUntil(world, log, tick(0), villageRules)[0]?.outcome.ok).toBe(true);
     expect(daysToBuild(world, 'dock')).toBe(days);
@@ -86,7 +87,7 @@ test('the crew takes one project at a time, first in first out', () => {
 
 test('a crew of nobody neither starts work nor uses materials', () => {
   const world = village();
-  world.crew = 0;
+  depart(world, [...workersAt(world, 'hall'), ...idleAdults(world).map((c) => c.id)]);
   placed(world, 'dock', coast);
   toDay(world, 20);
   expect(world.queue[0]?.state).toBe('queued');
@@ -133,26 +134,28 @@ test('queued projects can be reordered until work starts', () => {
 
 test('idle adults fill a finished building, oldest first, and a staffed dock feeds the village', () => {
   const world = village();
-  expect(idleAdults(world)).toBe(3);
+  expect(idleAdults(world)).toHaveLength(3);
   placed(world, 'dock', coast);
   placed(world, 'farm', inland);
   toDay(world, 8);
-  expect(world.buildings.find((b) => b.type === 'dock')?.workers).toBe(3);
-  expect(idleAdults(world)).toBe(0);
+  expect(workersAt(world, 'dock')).toHaveLength(3);
+  expect(idleAdults(world)).toHaveLength(0);
   // Seven days of 24 - 20, and the dock's first day on day 7, cut by a 120-minute commute.
   expect(balance(world, HALL, 'food')).toBe(500_000 + 7 * 4_000 + 13_125);
   // The farm finds nobody until one adult arrives at the end of day 30.
   toDay(world, 31);
-  expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.workers)).toEqual([4, 0]);
+  expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.assignedIds.length)).toEqual([4, 0]);
   toDay(world, 32);
-  expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.workers)).toEqual([4, 1]);
+  expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.assignedIds.length)).toEqual([4, 1]);
 });
 
 test('idle adults gather driftwood while the hall holds under 20 wood', () => {
   const withWood = (wood: number) => {
     const world = createVillage('aurel');
     // Without the camp, its two loggers are idle too, which makes five.
+    const loggers = workersAt(world, 'lumberCamp');
     world.buildings = world.buildings.filter((b) => b.type !== 'lumberCamp');
+    world.citizens = world.citizens.map((c) => (loggers.includes(c.id) ? { ...c, workplaceId: null } : c));
     if (wood < 80) post(world, { causeId: 'test-loss', transfers: [{ source: HALL, destination: 'external:test', commodity: 'wood', quantity: units(80 - wood) }] });
     return world;
   };
@@ -169,7 +172,8 @@ test('idle adults gather driftwood while the hall holds under 20 wood', () => {
   toDay(enough, 10);
   expect(balance(enough, HALL, 'wood')).toBe(20_000);
   const busy = withWood(0);
-  busy.residents = { adults: 9, children: 6 };
+  // Nine adults, all at work.
+  depart(busy, idleAdults(busy).map((c) => c.id));
   toDay(busy, 10);
   expect(balance(busy, HALL, 'wood')).toBe(0);
 });

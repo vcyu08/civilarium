@@ -10,6 +10,7 @@ export * from './hex.ts';
 export * from './island.ts';
 export * from './ledger.ts';
 export * from './math.ts';
+export * from './people.ts';
 export * from './production.ts';
 export * from './projects.ts';
 export * from './random.ts';

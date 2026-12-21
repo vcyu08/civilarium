@@ -4,9 +4,12 @@ import type { World } from '@civilarium/contracts';
 import { runUntil } from '../clock.ts';
 import { stateHash } from '../hash.ts';
 import { auditLedger, balance, post } from '../ledger.ts';
+import { adults, idleAdults, population } from '../people.ts';
 import { beds, createVillage, villageRules } from '../village.ts';
+import { depart, workersAt } from './building.ts';
 
 const hall = 'store:hall';
+const residents = (world: World) => ({ adults: adults(world).length, children: population(world) - adults(world).length });
 /** Runs to the dawn boundary of a day, so "after 30 days" is day 31. */
 const toDay = (world: World, day: number) => runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules);
 const stock = (world: World) => (['food', 'water', 'wood', 'stone', 'coins'] as const).map((c) => balance(world, hall, c));
@@ -16,7 +19,7 @@ const total = (world: World, where: (e: World['ledger'][number]) => boolean) =>
 test('the village starts with the GDD section 02 stock', () => {
   const world = createVillage('aurel');
   expect(stock(world)).toEqual([500_000, 160_000, 80_000, 40_000, 20_000]);
-  expect(world.residents).toEqual({ adults: 14, children: 6 });
+  expect(residents(world)).toEqual({ adults: 14, children: 6 });
   expect(beds(world)).toBe(24);
   expect(world.buildings.map((b) => b.type)).toEqual(world.map.sites.map((s) => s.facility));
   expect(auditLedger(world)).toEqual([]);
@@ -52,7 +55,7 @@ test('every change in stock traces to a ledger entry with a tick, a cause and a 
   const buildings = new Set(world.buildings.map((b) => `building:${b.id}`));
   for (const entry of world.ledger) {
     expect(entry.quantity).toBeGreaterThan(0);
-    expect(buildings.has(entry.causeId) || ['founding', 'daily-needs', 'storage-full'].includes(entry.causeId)).toBe(true);
+    expect(buildings.has(entry.causeId) || ['founding', 'founders-coins', 'arrival-coins', 'daily-needs', 'storage-full'].includes(entry.causeId)).toBe(true);
   }
 });
 
@@ -82,13 +85,14 @@ test('residents eat what is left, and unmet need is recorded instead of going ne
 test('a passive village holds 24 residents by day 61 and 680 food on day 361', () => {
   const world = createVillage('aurel');
   toDay(world, 30);
-  expect(world.residents).toEqual({ adults: 14, children: 6 });
+  expect(residents(world)).toEqual({ adults: 14, children: 6 });
   toDay(world, 31);
-  expect(world.residents).toEqual({ adults: 15, children: 7 });
+  expect(residents(world)).toEqual({ adults: 15, children: 7 });
   toDay(world, 61);
-  expect(world.residents).toEqual({ adults: 16, children: 8 });
+  expect(residents(world)).toEqual({ adults: 16, children: 8 });
   toDay(world, 361);
-  expect(world.residents).toEqual({ adults: 16, children: 8 });
+  // Sella came of age on day 200 (approved founders), so one child fewer and one adult more than in Phase 1.
+  expect(residents(world)).toEqual({ adults: 17, children: 7 });
   expect(balance(world, hall, 'food')).toBe(680_000);
   expect(world.shortages).toEqual([]);
 });
@@ -105,9 +109,9 @@ test('a passive village runs out of food on day 431 of the dry season and misses
 
 test('a short-handed farm carries its remainder in the building and posts whole thousandths', () => {
   const world = createVillage('aurel');
-  world.buildings = world.buildings.map((b) => (b.type === 'farm' ? { ...b, workers: 3 } : b));
   // Nobody is idle, so the open job stays open: 3 farmers, 1 at the well, 2 loggers and 4 crew.
-  world.residents = { adults: 10, children: 6 };
+  depart(world, [...workersAt(world, 'farm').slice(3), ...idleAdults(world).map((c) => c.id)]);
+  expect(residents(world)).toEqual({ adults: 10, children: 6 });
   toDay(world, 4);
   // 20.4876... a day: three days make 61.4633..., where flooring alone would give 61.461.
   expect(total(world, (e) => e.recipeId === 'farm')).toBe(Math.floor(3 * 24_000 * 0.75 ** 0.55));

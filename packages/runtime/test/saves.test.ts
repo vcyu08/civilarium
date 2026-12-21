@@ -48,7 +48,7 @@ test('a damaged save is passed over for the one before it', async () => {
   const good = saveAt(8);
   await file.write(0, [], good);
   const slot = (await shelf.read()).saves.find((s) => s.save.tick === 8)?.slot ?? -1;
-  await shelf.apply({ save: { slot, save: { ...good, snapshot: { ...good.snapshot, crew: 5 } } } });
+  await shelf.apply({ save: { slot, save: { ...good, snapshot: { ...good.snapshot, topologyVersion: 99 } } } });
   expect((await file.load()).save.tick).toBe(4);
   await shelf.apply({ save: { slot, save: { ...good, logCursor: 3 } } });
   expect((await file.load()).save.tick).toBe(4);
@@ -104,7 +104,7 @@ test('a save with citizens and households reloads to the same hash', async () =>
   const file = new SaveFile(new MemoryShelf());
   await file.write(0, [], makeSave(world, 0));
   const { save } = await file.load();
-  expect(save.snapshot.citizens).toHaveLength(2);
+  expect(save.snapshot.citizens).toHaveLength(20);
   expect(stateHash(save.snapshot)).toBe(stateHash(world));
 });
 

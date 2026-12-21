@@ -25,10 +25,8 @@ export function createWorld(seed: string): World {
     edgeRevisions: {},
     edges: [],
     topologyVersion: 0,
-    residents: { adults: 0, children: 0 },
     citizens: [],
     households: [],
-    crew: 0,
     shortages: [],
   };
 }

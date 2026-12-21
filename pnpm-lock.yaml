@@ -278,6 +278,10 @@ importers:
       '@civilarium/sim-core':
         specifier: workspace:*
         version: link:../sim-core
+    devDependencies:
+      '@civilarium/content':
+        specifier: workspace:*
+        version: link:../content
 
   tools/headless:
     dependencies:

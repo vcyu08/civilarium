@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { id, permille } from '@civilarium/contracts';
 import type { BuildingId, CitizenId, World } from '@civilarium/contracts';
-import { createVillage } from '@civilarium/sim-core';
+import { createWorld } from '@civilarium/sim-core';
 import { peopleProblems } from '../people.ts';
-import { citizen, family } from './family.ts';
+import { citizen, family, MIRA } from './family.ts';
 
 const first = (world: World) => world.citizens[0] ?? citizen(0, 0, 0 as BuildingId);
 const with1 = (world: World, change: Partial<World['citizens'][number]>): World => {
@@ -13,7 +13,7 @@ const with1 = (world: World, change: Partial<World['citizens'][number]>): World 
 const buildingOf = (world: World, type: string) => world.buildings.find((b) => b.type === type)?.id ?? (0 as BuildingId);
 
 test('a village with no people yet, and one with a housed family, have no problems', () => {
-  expect(peopleProblems(createVillage('aurel'))).toEqual([]);
+  expect(peopleProblems(createWorld('aurel'))).toEqual([]);
   expect(peopleProblems(family())).toEqual([]);
 });
 
@@ -44,13 +44,14 @@ test('a living citizen without a home, or with a home that is not a house, is re
 
 test('a dead citizen keeps their household link but has no home and is no longer a member', () => {
   const world = family();
-  const child = world.citizens[1];
-  const household = world.households[0];
-  if (!child || !household) throw new Error('family has a child');
-  world.citizens[1] = { ...child, status: 'dead', homeId: null };
-  world.households[0] = { ...household, memberIds: [first(world).id] };
+  const child = world.citizens[MIRA];
+  const index = world.households.findIndex((h) => h.id === child?.householdId);
+  const household = world.households[index];
+  if (!child || !household) throw new Error('Elara has a daughter');
+  world.citizens[MIRA] = { ...child, status: 'dead', homeId: null };
+  world.households[index] = { ...household, memberIds: household.memberIds.filter((m) => m !== child.id) };
   expect(peopleProblems(world)).toEqual([]);
-  world.households[0] = household;
+  world.households[index] = household;
   expect(peopleProblems(world)).toContain(`household ${household.id} lists citizen ${child.id}, who is not a living member`);
 });
 

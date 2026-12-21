@@ -25,7 +25,7 @@ export function describeTile(world: WorldView, id: TileId): Description {
     return {
       title: buildingNames[building.type],
       lines: [
-        ...(jobs > 0 ? [`${building.workers} of ${jobs} workers`] : []),
+        ...(jobs > 0 ? [`${building.assignedIds.length} of ${jobs} workers`] : []),
         ...(building.type === 'farm' && isDrySeason(world) ? ['Dry season: smaller harvest'] : []),
         ground, ...coast,
       ],
