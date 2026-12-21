@@ -1,6 +1,6 @@
 # Civilarium — Phase 3 Build Plan: Economy
 
-**Draft for approval.** Plan for TDD section 12, Phase 3 only. Write the Phase 4 plan when every item in the exit checklist below passes.
+**Approved, with every recommended decision.** Plan for TDD section 12, Phase 3 only. Write the Phase 4 plan when every item in the exit checklist below passes.
 
 **Phase 3 goal:** the island earns its choices. Output follows M02 instead of fixed recipes. Research turns 0.25 knowledge a day into the fifteen discoveries. Currency brings wages, a market for staples and household budgets. The opening decision of GDD section 01 is real: research Writing toward the school, research Pottery toward a granary, or open a dock.
 

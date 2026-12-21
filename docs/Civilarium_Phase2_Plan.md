@@ -130,4 +130,4 @@ Research and eras, money, wages and markets, M02 for anything but the farm, M08 
 - [x] A citizen can be found, pinned and followed from the keyboard alone
 - [ ] Under 100 draw calls; 60 fps on the test Mac
 - [ ] Greybox test run with four newcomers
-- [ ] Phase 3 plan written
+- [x] Phase 3 plan written

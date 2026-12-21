@@ -7,7 +7,7 @@ const b = (security: number, income: number, learning: number, relationships: nu
   ({ security, income, learning, relationships, creativity });
 
 /**
- * M09 benefits from 0 to 1000 for each job (Phase 2 decision 2; DRAFT for the designer's approval). Income is the
+ * M09 benefits from 0 to 1000 for each job (Phase 2 decision 2; approved by the designer). Income is the
  * same everywhere until wages arrive with Currency (decision 3, PHASE-3). Studying and having no job are scored too.
  */
 export const JOB_BENEFITS: Readonly<Record<JobType | 'study' | 'none', Record<Benefit, number>>> = {
