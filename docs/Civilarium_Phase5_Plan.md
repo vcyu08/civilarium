@@ -1,6 +1,6 @@
 # Civilarium — Phase 5 Build Plan: Ecology
 
-**Draft, for approval.** Plan for TDD section 12, Phase 5 only. No Phase 5 code is written until you approve it. Write the Phase 6 plan when every item in the exit checklist below passes.
+**Approved, with every recommended decision.** Plan for TDD section 12, Phase 5 only. Write the Phase 6 plan when every item in the exit checklist below passes.
 
 **Phase 5 goal:** the island's fish and forest are living stocks that docks and camps draw down and that grow back (M10). A second dock can fail, and the island shows why before you build it. The forest floor, extraction permits, Forestry and Stewardship, which Phase 4 kept inert, now act. All 15 events fire. The island reports when it recovers from a crisis. The game holds its frame rate, and the balance sweeps name any dominant strategy.
 
@@ -10,7 +10,7 @@
 
 ## Before writing code
 
-The documents do not settle these. Each has a recommendation, and none is built until it is approved.
+The documents do not settle these. Each recommendation below is approved.
 
 1. **Where the stocks live.** M10 gives one number per stock ("fish at 800 of 1,000, forest at 400 of 500"). A09 says "reversing cell order changes nothing", and the tick order updates renewables "from the opening ecology buffer". The GDD's lumber camp takes wood "from adjacent forest".
    *Recommended:* one island-wide stock each for fish and forest, held as ledger accounts (`stock:fish`, `stock:forest`). Every day's harvest is computed against the stock as it stood at the opening of settlement, so the order of cells or buildings cannot change the result. Regrowth posts from `external:regrowth`, and a harvest moves goods from the stock to the building's store, so every change keeps a source and a sink. "Adjacent forest" stays a placement rule: a camp needs a forest cell next to it, as now.
