@@ -123,11 +123,16 @@ function arrive(world: World): void {
   if (ARRIVAL_DAYS.includes(dayOfTick(world.tick))) settleHousehold(world, { adults: 1, children: 1 });
 }
 
+/** Dawn's work on the land: routes reopen and finished construction opens (TDD section 03). */
+export function dawnWorks(world: World): void {
+  reopenEdges(world);
+  updateConstruction(world);
+}
+
 export const villageRules: Rules<Command, CommandRefusal> = {
   plan: planCommand,
   dawn: (world) => {
-    reopenEdges(world);
-    updateConstruction(world);
+    dawnWorks(world);
     fillJobs(world);
   },
   dayClose: (world) => {

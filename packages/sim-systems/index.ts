@@ -2,6 +2,7 @@
 export * from './death.ts';
 export * from './demography.ts';
 export * from './illness.ts';
+export * from './jobs.ts';
 export * from './migration.ts';
 export * from './people.ts';
 export * from './ramp.ts';

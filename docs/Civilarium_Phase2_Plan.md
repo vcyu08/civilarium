@@ -75,7 +75,7 @@ Carrying capacity from 30-day averages, births to households with a free bed, an
 Month-close arrivals and departures replace the fixed arrivals on days 30 and 60. Deaths, departures, births and arrivals resolve in that order.
 **Done when:** each arrival condition is tested on both sides of its limit, and every month the change in residents equals births + arrivals − deaths − departures.
 
-### 8. Choosing a job (M09)
+### 8. Choosing a job (M09) ✅
 Score each reachable open job and the current one, with travel, switching cost and keyed noise. Adults reconsider monthly or when a job closes. Conflicts go to the higher score, then the lower ID.
 **Done when:** the same village and openings lead two citizens with different weights to different jobs, and reversing the order they are evaluated in changes nothing.
 
