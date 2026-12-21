@@ -91,7 +91,7 @@ Record job changes, graduations, births, deaths, arrivals and departures as fact
 Age, home, household, job, needs, education and the last three choices with their two strongest reasons. A pin keeps one citizen in view, and a Find control leads back to them. After a death the card closes the biography and offers a descendant or student to follow.
 **Done when:** a pinned Elara can be followed from the farm to the school, by pointer and by keyboard.
 
-### 12. People on the map
+### 12. People on the map ✅
 Show every resident who is out: children, students, idle adults and the crew as well as workers. Circles mark citizens. A sick resident's door shows a cloth.
 **Done when:** every figure on the map matches a citizen's card, and the frame stays under 100 draw calls with 60 residents.
 

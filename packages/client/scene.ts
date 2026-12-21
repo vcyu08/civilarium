@@ -1,5 +1,5 @@
 import type { BuildableType, BuildingType, Tile, TileId, TilePair, World } from '@civilarium/contracts';
-import { isDrySeason } from '@civilarium/runtime/messages';
+import { isDrySeason, sickHomes } from '@civilarium/runtime/messages';
 import { Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
 import type { BufferGeometry, Intersection, Material, Object3D } from 'three';
 import { Batch } from './batch.ts';
@@ -9,7 +9,7 @@ import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
-import { boat, boulders, bridge, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, models, posts, tree } from './models.ts';
+import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, models, posts, tree } from './models.ts';
 import { palette } from './palette.ts';
 import { askew, boulderSites, bridgeAt, crossesRiver, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
 import type { Placement } from './scenery.ts';
@@ -210,18 +210,23 @@ export class MapScene {
     }
     const pieces = JSON.stringify([
       dry, world.topologyVersion, world.buildings.map((b) => [b.type, b.tileId, b.assignedIds.length]), world.queue.map((p) => [p.id, p.state]),
+      sickHomes(world),
     ]);
     if (island || pieces !== this.#drawn.pieces) this.#placePieces(world, dry);
-    const routes = JSON.stringify([world.topologyVersion, world.buildings.map((b) => [b.id, b.assignedIds.length])]);
-    if (island || routes !== this.#drawn.routes) this.#walkers.setRoutes(routesIn(world));
+    // Who is out changes with jobs, courses, illness, births and the crew's work, so the walks are compared whole.
+    const walks = routesIn(world);
+    const routes = JSON.stringify([world.topologyVersion, walks.map((w) => w.key)]);
+    if (island || routes !== this.#drawn.routes) this.#walkers.setRoutes(walks);
     this.#drawn = { land, pieces, routes };
   }
 
   #placePieces(world: World, dry: boolean): void {
     const sites = new Map<string, Placement[]>();
     const add = (piece: string, at: Placement): void => { sites.set(piece, [...(sites.get(piece) ?? []), at]); };
+    const ill = new Set(sickHomes(world));
     for (const { type, tileId, assignedIds: { length: workers } } of world.buildings) {
       const tile = tileOf(world, tileId);
+      if (ill.has(tileId)) add('cloth', standing(tile, askew(tile)));
       if (type === 'farm') {
         const at = standing(tile);
         add(dry ? 'farmDry' : 'farm', at);
@@ -299,7 +304,7 @@ export class MapScene {
     const known = this.#buildings.get(piece);
     if (known) return known;
     const special: Readonly<Record<string, () => Face[]>> = {
-      farmDry: () => farmBed(true), crop: () => cropRow(false), cropDry: () => cropRow(true), boat, bridge,
+      farmDry: () => farmBed(true), crop: () => cropRow(false), cropDry: () => cropRow(true), boat, bridge, cloth,
     };
     const make = special[piece] ?? models[piece as BuildingType];
     const most = piece.startsWith('crop') ? CELLS * CROP_ROWS : piece === 'bridge' ? CELLS * 3 : CELLS;

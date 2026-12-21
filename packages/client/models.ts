@@ -85,9 +85,14 @@ export const bridge = (): Face[] => [
 export const posts = (): Face[] =>
   ([[-0.45, -0.4], [0.45, -0.4], [0.45, 0.4], [-0.45, 0.4]] as const).flatMap(([x, z]) => box(x, 0, z, 0.05, 0.42, 0.05, c.timber));
 
+/** GDD section 04: circles are reserved for citizens, so each one stands on a cream disc. */
 const figure = (tunic: string, skin: string): Face[] => [
+  ...drum(0, 0.004, 0, 12, 0.15, 0.15, 0.006, c.cream),
   ...drum(0, 0, 0, 6, 0.1, 0.065, 0.25, tunic), ...drum(0, 0.25, 0, 8, 0.07, 0.085, 0.085, skin), ...drum(0, 0.335, 0, 8, 0.085, 0.04, 0.085, skin),
 ];
+/** A cloth hung on the door of a house with someone ill inside (GDD section 04). */
+export const cloth = (): Face[] => box(0.06, 0.1, 0.272, 0.12, 0.14, 0.015, c.refuse);
+
 export const figures: readonly (() => Face[])[] = [
   () => figure(c.tunicB, c.skinA), () => figure(c.tunicA, c.skinB), () => figure(c.tunicC, c.skinC),
 ];

@@ -104,3 +104,27 @@ test('the canvas shows the palette colors exactly', () => {
   gl.readPixels(2, 2, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   expect([...pixel.slice(0, 3)]).toEqual([0x3e, 0x8f, 0xb5]);
 });
+
+/** Aurel's crowded island with 60 residents: the founders and forty more who share their houses, some of them ill. */
+function sixty(): World {
+  const world = crowded();
+  const founders = world.citizens.filter((c) => c.status === 'living');
+  for (let i = 0; world.citizens.length < 60; i += 1) {
+    const like = founders[i % founders.length];
+    if (!like) break;
+    world.citizens.push({ ...like, id: id(9000 + i), workplaceId: null, study: null, illnessUntil: i % 7 === 0 ? (world.tick + 40) as World['tick'] : null });
+  }
+  return world;
+}
+
+test('Task 12: 60 residents out of doors, with cloths on sick doors, stay under 100 draw calls', async () => {
+  const { outings, sickHomes } = await import('@civilarium/runtime/messages');
+  const world = sixty();
+  expect(world.citizens.filter((c) => c.status === 'living')).toHaveLength(60);
+  expect(outings(world).length).toBeGreaterThan(45);
+  expect(sickHomes(world).length).toBeGreaterThan(0);
+  scene.setWorld(world);
+  let most = 0;
+  for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
+  expect(most).toBeLessThan(100);
+});

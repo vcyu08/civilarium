@@ -1,12 +1,14 @@
 import type { TileId, WorldView } from '@civilarium/contracts';
-import { commutes } from '@civilarium/runtime/messages';
+import { outings } from '@civilarium/runtime/messages';
 import { centerOf, crossing, groundOf, pairKey, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 
 /** One worker's walk, as points on the ground from the house door to the place of work. */
 export interface Route {
-  /** Stays the same while the worker keeps the job. */
+  /** Stays the same while the resident keeps going to the same place for the same reason. */
   readonly key: string;
+  /** Who walks it, so the figure is the one their card describes. */
+  readonly citizen: number;
   readonly points: readonly Point[];
 }
 
@@ -14,6 +16,7 @@ const DOOR_RADIUS = 0.5;
 /** Clear of the hall, the widest building a path can lead past. */
 const PASSING_RADIUS = 0.78;
 const WORK_RADIUS = 0.68;
+const PLAY_RADIUS = 0.75;
 /** Between the crop rows, one worker to a row. */
 const farmSpots = [{ x: -0.35, z: -0.24 }, { x: 0.3, z: 0 }, { x: -0.1, z: 0.24 }, { x: 0.42, z: -0.24 }] as const;
 const FARM_SOIL = 0.04;
@@ -28,7 +31,7 @@ function detour(center: { readonly x: number; readonly z: number }, y: number, f
   return Array.from({ length: steps + 1 }, (_, i) => around(center, from + (turn * i) / steps, PASSING_RADIUS, y));
 }
 
-/** Every worker's walk. The engine chose the cells; this only places the steps between them. */
+/** Every walk of everyone out of doors. The engine chose the cells; this only places the steps between them. */
 export function routesIn(world: WorldView): Route[] {
   const buildings = new Map(world.buildings.map((b) => [b.tileId, b]));
   const bridges = new Set(world.edges.filter((e) => e.mode === 'bridge').map((e) => pairKey(e.endpoints)));
@@ -44,7 +47,11 @@ export function routesIn(world: WorldView): Route[] {
         return Math.atan2(next.z - center.z, next.x - center.x);
       };
       const [before, after] = [cells[i - 1], cells[i + 1]];
-      if (!before) points.push(around(center, toward(after), DOOR_RADIUS, y));
+      if (!before && !after) {
+        // A child at play: out of the door and a few steps round the house.
+        const angle = Math.PI / 2 + worker * 0.9;
+        points.push(around(center, angle, DOOR_RADIUS, y), around(center, angle + 0.5, PLAY_RADIUS, y));
+      } else if (!before) points.push(around(center, toward(after), DOOR_RADIUS, y));
       else if (!after) {
         const spot = farmSpots[worker % farmSpots.length];
         if (buildings.get(cell.id)?.type === 'farm' && spot) points.push({ x: center.x + spot.x, y: y + FARM_SOIL, z: center.z + spot.z });
@@ -59,7 +66,10 @@ export function routesIn(world: WorldView): Route[] {
     return points;
   };
 
-  const staff = new Map(world.buildings.map((b) => [b.id, b.assignedIds.length]));
-  return commutes(world).map(({ building, worker, tiles }) =>
-    ({ key: `${building}:${worker}`, points: place(tiles, worker, staff.get(building) ?? 1) }));
+  const all = outings(world);
+  const together = new Map<string, number>();
+  for (const o of all) together.set(`${o.kind}:${o.building}`, (together.get(`${o.kind}:${o.building}`) ?? 0) + 1);
+  return all.map(({ citizen, kind, building, slot, tiles }) => ({
+    key: `${building}:${slot}:${kind}:${citizen}`, citizen, points: place(tiles, slot, together.get(`${kind}:${building}`) ?? 1),
+  }));
 }

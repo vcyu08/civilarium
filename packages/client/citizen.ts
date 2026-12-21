@@ -1,6 +1,6 @@
 import { dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Citizen, CitizenId, LifeEvent, TileId, Trade, UtilityTerm, WorldView } from '@civilarium/contracts';
-import { ageInYears, isSick } from '@civilarium/runtime/messages';
+import { ageInYears, isSick, outings } from '@civilarium/runtime/messages';
 import { placeOf } from './cells.ts';
 import { amount, buildingNames } from './words.ts';
 
@@ -105,12 +105,12 @@ export function describeCitizen(world: WorldView, id: CitizenId): CitizenCard | 
   return { name: c.name, lines, choices, closed, follow: closed === null ? null : followOf(world, c) };
 }
 
-/** Where to find a citizen on the map now: their school, their work, or their home; nowhere once gone. */
+/** Where to find a citizen on the map now: where they are walking to, or else their home; nowhere once gone. */
 export function whereIs(world: WorldView, id: CitizenId): TileId | null {
   const c = citizenOf(world, id);
   if (!c || c.status !== 'living') return null;
-  const place = c.study?.schoolId ?? (isSick(c, world.tick) ? null : c.workplaceId) ?? c.homeId;
-  return world.buildings.find((b) => b.id === place)?.tileId ?? null;
+  const out = outings(world).find((o) => o.citizen === id);
+  return out?.tiles.at(-1) ?? world.buildings.find((b) => b.id === c.homeId)?.tileId ?? null;
 }
 
 /** The citizens a building's panel lists: its workers and students, or a house's residents. */

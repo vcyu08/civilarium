@@ -101,3 +101,27 @@ test('a worker who loses the job leaves the map', () => {
   walkers.setRoutes(routes.slice(0, 1));
   expect(walkers.figures()).toHaveLength(1);
 });
+
+test('Task 12: every walk belongs to a living citizen and ends where their card says to find them', async () => {
+  const { describeCitizen, whereIs } = await import('../citizen.ts');
+  const { outings } = await import('@civilarium/runtime/messages');
+  const routes = routesIn(world);
+  const living = world.citizens.filter((c) => c.status === 'living');
+  expect(new Set(routes.map((r) => r.citizen)).size).toBe(routes.length);
+  expect(routes.length).toBe(living.length);
+  for (const { citizen } of outings(world)) {
+    const card = describeCitizen(world, citizen as never);
+    expect(card?.closed).toBeNull();
+    expect(whereIs(world, citizen)).toBe(outings(world).find((o) => o.citizen === citizen)?.tiles.at(-1));
+  }
+});
+
+test('a child at play walks a few steps from the door and back', () => {
+  const tam = world.citizens.find((c) => c.name === 'Tam');
+  const route = routesIn(world).find((r) => r.citizen === tam?.id);
+  expect(route?.points).toHaveLength(2);
+  const walkers = new Walkers();
+  walkers.setRoutes(route ? [route] : []);
+  walkers.step(0.5);
+  expect(walkers.figures().map((f: Figure) => f.look)).toEqual([tam?.id]);
+});

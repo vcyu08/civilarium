@@ -9,6 +9,6 @@ export type { Speed } from './pacer.ts';
 export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
 export {
-  ageInYears, buildOptions, commutes, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge, population, stockReport,
+  ageInYears, buildOptions, commutes, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge, outings, population, sickHomes, stockReport,
 } from '@civilarium/sim-core';
-export type { BuildOption, Commute, Judgement, StockReport } from '@civilarium/sim-core';
+export type { BuildOption, Commute, Judgement, Outing, StockReport } from '@civilarium/sim-core';

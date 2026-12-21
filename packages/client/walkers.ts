@@ -2,7 +2,7 @@ import type { Point } from './layout.ts';
 import type { Route } from './walk.ts';
 
 export interface Figure extends Point {
-  /** Picks clothing and skin, and stays with the worker. */
+  /** Picks clothing and skin. It is the citizen's ID, so it stays with them. */
   readonly look: number;
 }
 
@@ -47,7 +47,6 @@ const same = (a: Route, b: Route): boolean =>
 /** Moves the figures along their routes. It is told how much display time passed and reads no clock. */
 export class Walkers {
   readonly #walkers = new Map<string, Walker>();
-  #seen = 0;
 
   setRoutes(routes: readonly Route[]): void {
     const keys = new Set(routes.map((r) => r.key));
@@ -60,7 +59,7 @@ export class Walkers {
         continue;
       }
       this.#walkers.set(route.key, {
-        look: this.#seen++, route, next: route, marks: distances(route.points), doing: 'home', walked: 0, wait: DEPARTURE_GAP * leaving++,
+        look: route.citizen, route, next: route, marks: distances(route.points), doing: 'home', walked: 0, wait: DEPARTURE_GAP * leaving++,
       });
     }
   }
