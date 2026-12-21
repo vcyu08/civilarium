@@ -69,7 +69,7 @@ Build the granary, market, workshop and clinic, which makes twelve buildings in 
 Wallets, the wage pool and the treasury follow TDD section 06. Households pool their wallets.
 **Done when:** A11 passes. Total coins stay constant to the hundredth for 360 days, each day's wages equal that day's staple receipts, and no balance goes negative.
 
-### 7. The staple market and the reserve
+### 7. The staple market and the reserve ✅
 M03 sets the price of food and water. The hall offers the daily need above the reserve, and emergency staples are granted from the reserve at day close. Add the reserve and ration controls (decision 5).
 **Done when:** A04 passes, and the food price stays at 0.6 while every household can afford its need.
 

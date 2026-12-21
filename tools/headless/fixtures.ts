@@ -1,6 +1,7 @@
 import { a01Island } from './a01-island.ts';
 import { a02Drought } from './a02-drought.ts';
 import { a03Labor } from './a03-labor.ts';
+import { a04Trade } from './a04-trade.ts';
 import { a06Terrain } from './a06-terrain.ts';
 import { a07Replay } from './a07-replay.ts';
 import { a11Money } from './a11-money.ts';
@@ -16,6 +17,7 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A01', run: a01Island },
   { id: 'A02', run: a02Drought },
   { id: 'A03', run: a03Labor },
+  { id: 'A04', run: a04Trade },
   { id: 'A06', run: a06Terrain },
   { id: 'A07', run: a07Replay },
   { id: 'A11', run: a11Money },

@@ -51,8 +51,13 @@ export const EFFECTS = {
 } as const;
 
 /**
- * Currency (GDD section 05; TDD M03 and the island budget): households buy food from the hall at the market price,
- * starting at 0.6 coin a unit, in hundredths of a coin per unit. Water stays free (Phase 3 decision 4: staples are
- * food here).
+ * M03 (TDD section 05): households buy food from the hall at a posted price that starts at 0.6 coin, in
+ * ten-thousandths of a coin a unit, and moves by λ = 0.12 a day within 0.1 and 10 times the start. ε is 0.001 unit.
+ * PHASE-3: water stays free until the designer gives its starting price; no document does. The market fee is a
+ * fixed 5% until the fee policy arrives in Phase 4 (decision 5).
  */
-export const MONEY = { foodPrice: 60 } as const;
+export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 600, ceiling: 60_000, feePercent: 5 } as const;
+
+/** GDD section 05: the policies' choices and where they start. */
+export const POLICY_CHOICES = { foodReserve: [0, 15, 30], ration: [80, 100] } as const;
+export const POLICY_DEFAULTS = { foodReserveDays: 15, rationPercent: 100 } as const;

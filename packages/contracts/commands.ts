@@ -1,4 +1,5 @@
-import type { BuildingId, ProjectId, TileId } from './ids.ts';
+import type { BuildingId, HouseholdId, ProjectId, TileId } from './ids.ts';
+import type { Centicoins, Milliunits } from './units.ts';
 import type { ResearchId } from './research.ts';
 import type { Commodity } from './ledger.ts';
 import type { TilePair } from './map.ts';
@@ -64,14 +65,32 @@ export interface SetResearch extends Targeted {
   readonly project: ResearchId | null;
 }
 
-export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch;
+/** Phase 3 decision 5: the food reserve (0, 15 or 30 days) or the ration (80 or 100%), applied at the next dawn. */
+export interface SetPolicy extends Targeted {
+  readonly type: 'SetPolicy';
+  readonly policy: 'foodReserve' | 'ration';
+  readonly value: number;
+}
+
+/** Phase 3 decision 4: one household sells staples to another through the market, for a total price and a 5% fee. */
+export interface SellGoods extends Targeted {
+  readonly type: 'SellGoods';
+  readonly sellerId: HouseholdId;
+  readonly buyerId: HouseholdId;
+  readonly commodity: 'food' | 'water';
+  readonly quantity: Milliunits;
+  readonly price: Centicoins;
+}
+
+export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
   | 'unknown-edge' | 'stale-edge' | 'path-exists'
   | 'unknown-project' | 'already-started'
   | 'unknown-building' | 'too-many-places'
-  | 'unknown-research' | 'already-discovered' | 'era-locked' | 'needs-prerequisite';
+  | 'unknown-research' | 'already-discovered' | 'era-locked' | 'needs-prerequisite'
+  | 'unknown-policy' | 'bad-policy-value' | 'unknown-household' | 'no-market' | 'bad-order';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

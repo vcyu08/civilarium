@@ -1,4 +1,3 @@
-import { dailyNeed, MONEY } from '@civilarium/content';
 import { centicoins } from '@civilarium/contracts';
 import type { CitizenId, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL } from './accounts.ts';
@@ -26,40 +25,30 @@ export function openTreasury(world: World): void {
   if (coins > 0) post(world, { causeId: 'currency', transfers: [{ source: HALL, destination: TREASURY, commodity: 'coins', quantity: centicoins(coins) }] });
 }
 
-/** The cost of food in hundredths of a coin, rounded down so a buyer never pays for a part they do not get. */
-export const priceOf = (food: number): number => Math.floor((food * MONEY.foodPrice) / 1000);
+/** The cost of food at a price, in hundredths of a coin, rounded down so a buyer never pays for a part they do not get. */
+export const costOf = (food: number, price: number): number => Math.floor((food * price) / 100_000);
+
+/** The most food a sum buys at a price, in thousandths of a unit. */
+export const affordable = (funds: number, price: number): number => Math.floor((funds * 100_000) / price);
 
 /** The coins a household holds: its living members' wallets pooled (TDD section 06). */
 export function householdFunds(world: WorldView, memberIds: readonly CitizenId[]): number {
   return walletsOf(world, memberIds).reduce((sum, wallet) => sum + balance(world, wallet, 'coins'), 0);
 }
 
-function walletsOf(world: WorldView, memberIds: readonly CitizenId[]): StoreAccount[] {
+export function walletsOf(world: WorldView, memberIds: readonly CitizenId[]): StoreAccount[] {
   const living = new Set(livingCitizens(world).map((c) => c.id));
   return world.citizens.filter((c) => living.has(c.id) && memberIds.includes(c.id)).map((c) => c.walletId);
 }
 
-/**
- * Before the day's meals: each household, in ID order, pays for the food it will eat, as far as the hall has food
- * and its wallets reach, drawing from its members' wallets in ID order. What it cannot afford it still eats.
- * PHASE-3 Task 7: the reserve grants that food and the price moves with M03.
- */
-export function sellFood(world: World): void {
-  if (!hasCurrency(world)) return;
-  openTreasury(world);
-  let stock = balance(world, HALL, 'food');
-  for (const household of world.households) {
-    const wallets = walletsOf(world, household.memberIds);
-    const need = Math.min(stock, wallets.length * dailyNeed.food);
-    stock -= need;
-    let owed = Math.min(priceOf(need), wallets.reduce((sum, w) => sum + balance(world, w, 'coins'), 0));
-    const transfers = wallets.flatMap((wallet): Transfer[] => {
-      const pay = Math.min(owed, balance(world, wallet, 'coins'));
-      owed -= pay;
-      return pay > 0 ? [{ source: wallet, destination: WAGE_POOL, commodity: 'coins', quantity: centicoins(pay) }] : [];
-    });
-    if (transfers.length > 0) post(world, { causeId: `food-sale:${household.id}`, transfers });
-  }
+/** Payments from pooled wallets in member ID order. Assumes the wallets hold `amount`. */
+export function payFrom(world: WorldView, wallets: readonly StoreAccount[], amount: number, destination: StoreAccount): Transfer[] {
+  let owed = amount;
+  return wallets.flatMap((wallet): Transfer[] => {
+    const pay = Math.min(owed, balance(world, wallet, 'coins'));
+    owed -= pay;
+    return pay > 0 ? [{ source: wallet, destination, commodity: 'coins', quantity: centicoins(pay) }] : [];
+  });
 }
 
 /**

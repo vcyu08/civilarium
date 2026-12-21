@@ -19,6 +19,8 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   MoveProject: { queueId: entityId, targetRevision: count, before: (value) => value === null || entityId(value) },
   SetPlaces: { buildingId: entityId, tileRevision: count, places: count },
   SetResearch: { project: (value) => value === null || typeof value === 'string' },
+  SetPolicy: { policy: (value) => value === 'foodReserve' || value === 'ration', value: count },
+  SellGoods: { sellerId: entityId, buyerId: entityId, commodity: (value) => value === 'food' || value === 'water', quantity: count, price: count },
 };
 
 function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {

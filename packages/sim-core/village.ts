@@ -8,7 +8,8 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
-import { payWages, sellFood } from './money.ts';
+import { applyPolicies, marketDay } from './market.ts';
+import { hasCurrency, payWages } from './money.ts';
 import { dailyOutput } from './production.ts';
 import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
@@ -114,12 +115,17 @@ function gatherDriftwood(world: World): void {
   post(world, { causeId: 'driftwood', transfers: [{ source: 'external:driftwood', destination: HALL, commodity: 'wood', quantity }] });
 }
 
-/** Everyone eats and drinks from public stores. Need the stores cannot meet is recorded, not carried as debt. */
+/**
+ * Everyone eats and drinks from public stores. Need the stores cannot meet is recorded, not carried as debt, and so
+ * is the part the ration holds back. After Currency the market feeds everyone instead, so only water is shared here.
+ */
 function consume(world: World): void {
   const transfers: Transfer[] = [];
   for (const commodity of NEEDS) {
+    if (commodity === 'food' && hasCurrency(world)) continue;
     const need = multiply(dailyNeed[commodity], population(world));
-    const quantity = milliunits(Math.min(need, balance(world, HALL, commodity)));
+    const eaten = commodity === 'food' ? Math.floor((need * world.policy.rationPercent) / 100) : need;
+    const quantity = milliunits(Math.min(eaten, balance(world, HALL, commodity)));
     if (quantity > 0) transfers.push({ source: HALL, destination: 'external:consumed', commodity, quantity });
     if (quantity < need) world.shortages.push({ tick: world.tick, commodity, quantity: milliunits(need - quantity) });
   }
@@ -145,6 +151,7 @@ function arrive(world: World): void {
 
 /** Dawn's work on the land: routes reopen and finished construction opens (TDD section 03). */
 export function dawnWorks(world: World): void {
+  applyPolicies(world);
   reopenEdges(world);
   updateConstruction(world);
 }
@@ -162,7 +169,7 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     makeKnowledge(world);
     advanceResearch(world);
     deliverWaiting(world);
-    sellFood(world);
+    if (hasCurrency(world)) marketDay(world);
     consume(world);
     payWages(world);
     discardOverflow(world);

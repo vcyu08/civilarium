@@ -110,10 +110,21 @@ export interface World {
   research: ResearchId | null;
   /** Completed projects, oldest first. */
   discoveries: Discovery[];
+  /** The policies in force (GDD section 05): days of food held back from sale, and the share of need eaten. */
+  policy: Policy;
+  /** Policy changes waiting for the next dawn. */
+  pendingPolicy: Partial<Policy>;
+  /** M03's posted food price, in ten-thousandths of a coin a unit, so small moves are kept. */
+  foodPrice: number;
+}
+
+export interface Policy {
+  readonly foodReserveDays: number;
+  readonly rationPercent: number;
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households' | 'events' | 'discoveries'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households' | 'events' | 'discoveries' | 'pendingPolicy'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
@@ -126,4 +137,5 @@ export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings'
   readonly households: readonly Household[];
   readonly events: readonly LifeEvent[];
   readonly discoveries: readonly Discovery[];
+  readonly pendingPolicy: Readonly<Partial<Policy>>;
 };

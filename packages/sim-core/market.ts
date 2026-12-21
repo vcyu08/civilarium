@@ -1,0 +1,114 @@
+import { dailyNeed, MARKET, POLICY_CHOICES } from '@civilarium/content';
+import { centicoins, milliunits } from '@civilarium/contracts';
+import type { CommandRefusal, SellGoods, SetPolicy, Transfer, World, WorldView } from '@civilarium/contracts';
+import { HALL } from './accounts.ts';
+import type { Plan } from './clock.ts';
+import { balance, post } from './ledger.ts';
+import { exp } from './math.ts';
+import { affordable, costOf, hasCurrency, openTreasury, payFrom, TREASURY, WAGE_POOL, walletsOf } from './money.ts';
+import { livingCitizens, population } from './people.ts';
+
+// Phase 3 Task 7: the staple market and the reserve (TDD M03; GDD section 05).
+
+/** The food a household attempts to eat today: one a member, times the ration. */
+const rationed = (world: WorldView, members: number): number => Math.floor((members * dailyNeed.food * world.policy.rationPercent) / 100);
+
+/** What the reserve holds back from sale: so many days of the residents' full need. */
+export const reserveOf = (world: WorldView): number => world.policy.foodReserveDays * population(world) * dailyNeed.food;
+
+/** M03: p′ = clamp(p·exp[λ(D − S)/(D + S + ε)], 0.1p₀, 10p₀). With D and S both 0, or equal, p stays. */
+export function nextPrice(price: number, demand: number, supply: number): number {
+  if (demand === supply) return price;
+  const moved = Math.round(price * exp((MARKET.lambda * (demand - supply)) / (demand + supply + MARKET.epsilon)));
+  return Math.min(MARKET.ceiling, Math.max(MARKET.floor, moved));
+}
+
+export interface MarketDay {
+  readonly demand: number;
+  readonly supply: number;
+  /** Households whose wallets could not pay for their need at the day's price. */
+  readonly shortOfMoney: number;
+}
+
+/**
+ * Day close after Currency, in place of the food part of daily needs. The hall offers the day's rationed need,
+ * capped by stock above the reserve. Households buy what they can afford in ID order at the posted price, each
+ * purchase posting food and coins together. Need still unmet is granted from the stores, reserve included, so a
+ * reserve prevents sale but always allows emergency meals. The price then moves by M03.
+ */
+export function marketDay(world: World): MarketDay {
+  openTreasury(world);
+  const price = world.foodPrice;
+  const households = world.households.map((h) => ({ id: h.id, wallets: walletsOf(world, h.memberIds) })).filter((h) => h.wallets.length > 0);
+  const needs = households.map((h) => rationed(world, h.wallets.length));
+  const supply = Math.min(needs.reduce((s, n) => s + n, 0), Math.max(0, balance(world, HALL, 'food') - reserveOf(world)));
+  const funds = households.map((h) => h.wallets.reduce((s, w) => s + balance(world, w, 'coins'), 0));
+  const wants = needs.map((need, i) => Math.min(need, affordable(funds[i] ?? 0, price)));
+  const demand = wants.reduce((s, w) => s + w, 0);
+  let offered = supply;
+  let eaten = 0;
+  households.forEach((h, i) => {
+    const food = Math.min(wants[i] ?? 0, offered);
+    const cost = costOf(food, price);
+    if (food === 0) return;
+    offered -= food;
+    eaten += food;
+    post(world, {
+      causeId: `food-sale:${h.id}`,
+      transfers: [
+        { source: HALL, destination: 'external:consumed', commodity: 'food', quantity: milliunits(food) },
+        ...payFrom(world, h.wallets, cost, WAGE_POOL),
+      ],
+    });
+  });
+  const unmet = needs.reduce((s, n) => s + n, 0) - eaten;
+  const granted = Math.min(unmet, balance(world, HALL, 'food'));
+  if (granted > 0) post(world, { causeId: 'emergency-food', transfers: [{ source: HALL, destination: 'external:consumed', commodity: 'food', quantity: milliunits(granted) }] });
+  eaten += granted;
+  const fullNeed = livingCitizens(world).length * dailyNeed.food;
+  if (eaten < fullNeed) world.shortages.push({ tick: world.tick, commodity: 'food', quantity: milliunits(fullNeed - eaten) });
+  world.foodPrice = nextPrice(price, demand, supply);
+  return { demand, supply, shortOfMoney: needs.filter((need, i) => (wants[i] ?? 0) < need).length };
+}
+
+/** Dawn: policy changes made since the last dawn take effect (GDD section 05, "Apply changes next dawn"). */
+export function applyPolicies(world: World): void {
+  if (Object.keys(world.pendingPolicy).length === 0) return;
+  world.policy = { ...world.policy, ...world.pendingPolicy };
+  world.pendingPolicy = {};
+}
+
+export function planPolicy(_world: WorldView, { seq, policy, value }: SetPolicy): Plan<CommandRefusal> {
+  if (!Object.hasOwn(POLICY_CHOICES, policy)) return { ok: false, reason: 'unknown-policy' };
+  if (!(POLICY_CHOICES[policy] as readonly number[]).includes(value)) return { ok: false, reason: 'bad-policy-value' };
+  const change = policy === 'foodReserve' ? { foodReserveDays: value } : { rationPercent: value };
+  return { ok: true, causeId: `command:${seq}`, transfers: [], commit: (next) => { next.pendingPolicy = { ...next.pendingPolicy, ...change }; return undefined; } };
+}
+
+/**
+ * A private sale (A04): the buyer's pooled wallets pay the price, the seller's first living member receives it less
+ * the 5% fee, rounded down, and the treasury the fee. Goods move between the households' stores. One transaction,
+ * so a sale the buyer cannot pay for, or the seller cannot supply, moves nothing.
+ */
+export function planSale(world: WorldView, { seq, sellerId, buyerId, commodity, quantity, price }: SellGoods): Plan<CommandRefusal> {
+  if (!hasCurrency(world)) return { ok: false, reason: 'needs-technology' };
+  if (!world.buildings.some((b) => b.type === 'market')) return { ok: false, reason: 'no-market' };
+  const seller = world.households.find((h) => h.id === sellerId);
+  const buyer = world.households.find((h) => h.id === buyerId);
+  if (!seller || !buyer) return { ok: false, reason: 'unknown-household' };
+  const sellerWallet = walletsOf(world, seller.memberIds)[0];
+  const buyerWallets = walletsOf(world, buyer.memberIds);
+  if (sellerId === buyerId || !sellerWallet || buyerWallets.length === 0 || quantity <= 0 || price <= 0) return { ok: false, reason: 'bad-order' };
+  const fee = Math.floor((price * MARKET.feePercent) / 100);
+  const funds = buyerWallets.reduce((s, w) => s + balance(world, w, 'coins'), 0);
+  // Ask the ledger to refuse a sale the buyer cannot afford, by asking for the whole price from the first wallet.
+  const payments: Transfer[] = funds >= price ? payFrom(world, buyerWallets, price, sellerWallet) : [{ source: buyerWallets[0] ?? sellerWallet, destination: sellerWallet, commodity: 'coins', quantity: centicoins(price) }];
+  return {
+    ok: true, causeId: `command:${seq}`,
+    transfers: [
+      { source: seller.inventoryId, destination: buyer.inventoryId, commodity, quantity },
+      ...payments,
+      ...(fee > 0 ? [{ source: sellerWallet, destination: TREASURY, commodity: 'coins' as const, quantity: centicoins(fee) }] : []),
+    ],
+  };
+}

@@ -1,6 +1,7 @@
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
-import { auditLedger, balance, createVillage, knownFromStart, runUntil, TREASURY, WAGE_POOL } from '@civilarium/sim-core';
+import { MARKET } from '@civilarium/content';
+import { auditLedger, balance, costOf, createVillage, knownFromStart, runUntil, TREASURY, WAGE_POOL, walletsOf } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 
 function check(ok: boolean, what: string): void {
@@ -15,16 +16,23 @@ const islandCoins = (world: World): number =>
  * passively under the game's rules. Each day: the island's coins change only by the day's logged outside sources and
  * sinks (arrivals bring coins and departures take theirs; TDD section 06, "the total changes only through logged
  * sources and sinks"), the day's wages equal its food receipts, the wage pool ends empty, and no account is negative.
- * PHASE-3 Task 7 adds the price clause: food stays at 0.6 while every household can afford its need.
+ * And food stays at 0.6 while every household can afford its need.
  */
 export function a11Money(): void {
   const world = createVillage('aurel');
   knownFromStart(world, ['tools', 'writing', 'currency']);
   let coins = islandCoins(world);
   let receiptsTotal = 0;
+  let allAfford = true;
   for (let day = 1; day <= 360; day += 1) {
     const from = world.ledger.length;
+    allAfford &&= world.households.every((h) => {
+      const wallets = walletsOf(world, h.memberIds);
+      const funds = wallets.reduce((s, w) => s + balance(world, w, 'coins'), 0);
+      return costOf(wallets.length * 1000, world.foodPrice) <= funds;
+    });
     runUntil(world, [], firstTickOfDay(gameDay(day + 1)), citizenRules);
+    if (allAfford) check(world.foodPrice === MARKET.startingPrice, `day ${day}: every household could afford its food, yet the price moved to ${world.foodPrice / 10_000}`);
     const today = world.ledger.slice(from).filter((e) => e.commodity === 'coins');
     const outside = today.reduce((sum, e) => sum + (e.source.startsWith('external:') ? e.quantity : 0) - (e.destination.startsWith('external:') ? e.quantity : 0), 0);
     const now = islandCoins(world);

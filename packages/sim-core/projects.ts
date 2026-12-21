@@ -13,6 +13,7 @@ import { post } from './ledger.ts';
 import { routeBetween } from './routes.ts';
 import { placementRules } from './sites.ts';
 import { isDiscovered } from './known.ts';
+import { planPolicy, planSale } from './market.ts';
 import { planResearch } from './research.ts';
 import { allSeatsAt } from './staffing.ts';
 
@@ -173,6 +174,8 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     case 'MoveProject': return planMove(world, command);
     case 'SetPlaces': return planPlaces(world, command);
     case 'SetResearch': return planResearch(world, command);
+    case 'SetPolicy': return planPolicy(world, command);
+    case 'SellGoods': return planSale(world, command);
   }
 }
 

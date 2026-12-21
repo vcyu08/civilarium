@@ -14,6 +14,7 @@ export * from './people.ts';
 export * from './production.ts';
 export * from './discoveries.ts';
 export * from './facilities.ts';
+export * from './market.ts';
 export * from './money.ts';
 export * from './research.ts';
 export * from './seams.ts';
