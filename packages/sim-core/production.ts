@@ -27,6 +27,12 @@ function laborFactor(recipe: Recipe, labor: number): number {
   return recipe.exponents.labor === 1 ? ratio : pow(ratio, recipe.exponents.labor);
 }
 
+/** M02's (R/R₀)^γ: 1 at the reference, 0 once nothing is left. */
+function resourceFactor(recipe: Recipe, share: number): number {
+  if (share >= 1 || recipe.exponents.resource === 0) return 1;
+  return share <= 0 ? 0 : pow(share, recipe.exponents.resource);
+}
+
 export const isDry = (day: GameDay): boolean => day >= drySeason.firstDay && day <= drySeason.lastDay;
 
 /**
@@ -53,9 +59,9 @@ export function terrainBonus(recipe: Recipe, river: readonly (readonly [number, 
  * becomes an integer before weather applies, because 24 * 0.6 in floating point falls just short of 14.4.
  */
 export function dailyOutput(
-  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY, bonus = 0,
+  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY, bonus = 0, resource = 1,
 ): Output {
-  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, labor));
+  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, labor) * resourceFactor(recipe, resource));
   const total = safeInteger(labored * modifier(recipe, day, bonus) + carried, 'daily output', 0);
   const remainder = total % REMAINDER_SCALE;
   return { quantity: milliunits((total - remainder) / REMAINDER_SCALE), remainder };

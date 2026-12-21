@@ -49,7 +49,7 @@ A02 must still pass when M02 replaces the fixed farm. Aurel's founding farm has 
 The Cobb–Douglas form with hard limits: Y = min(Y*, free storage, available inputs). The exponent table is approved under decision 1. Terrain, weather and discoveries enter through A.
 **Done when:** A02 and A03 pass, a farm with river frontage makes 30, and the founding farm with three average workers makes about 20.49 before modifiers.
 
-### 2. Quarry seams
+### 2. Quarry seams ✅
 Each rock cell holds a finite seam. Quarry output falls with what is left, and a worked-out quarry says so.
 **Done when:** a seam runs out on the day the arithmetic says, and every stone taken is in the ledger.
 

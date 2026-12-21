@@ -7,6 +7,7 @@ import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput, terrainBonus } from './production.ts';
+import { fromSeams, openSeams, seamLeft } from './seams.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
 import { population, settleFounders, settleHousehold } from './people.ts';
@@ -73,16 +74,24 @@ function produce(world: World): void {
   world.buildings = world.buildings.map((building) => {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
-    const { quantity, remainder } = dailyOutput(
-      recipe, shiftsAt(world, building).length, day, building.remainder, laborAt(world, building),
-      terrainBonus(recipe, world.map.river, building.tileId),
+    const labor = laborAt(world, building);
+    if (recipe.seam && labor > 0) openSeams(world, building);
+    const seam = recipe.seam ? seamLeft(world, building.id) : null;
+    const made = dailyOutput(
+      recipe, shiftsAt(world, building).length, day, building.remainder, labor,
+      terrainBonus(recipe, world.map.river, building.tileId), seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1,
     );
+    // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
+    const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 } : made;
+    const destination = deliveryStore(world, building);
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
       post(world, {
         causeId: `building:${building.id}`,
         recipeId: building.type,
-        transfers: [{ source: `external:${building.type}`, destination: deliveryStore(world, building), commodity: recipe.commodity, quantity }],
+        transfers: seam
+          ? fromSeams(world, building, quantity, destination)
+          : [{ source: `external:${building.type}`, destination, commodity: recipe.commodity, quantity }],
       });
     }
     return { ...building, remainder };

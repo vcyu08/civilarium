@@ -1,7 +1,7 @@
-import type { BuildingProject, TileId, WorldView } from '@civilarium/contracts';
-import { isCoastal, isDrySeason, isFertile, jobsAt } from '@civilarium/runtime/messages';
+import type { BuildingId, BuildingProject, TileId, WorldView } from '@civilarium/contracts';
+import { isCoastal, isDrySeason, isFertile, jobsAt, seamLeft } from '@civilarium/runtime/messages';
 import { tileOf } from './layout.ts';
-import { buildingNames } from './words.ts';
+import { amount, buildingNames } from './words.ts';
 
 const terrainNames = { grass: 'Grass', hills: 'Hills', forest: 'Forest', rock: 'Rock' } as const;
 
@@ -13,6 +13,12 @@ export interface Description {
 /** The building planned on a cell. */
 export const plannedAt = (world: WorldView, id: TileId): BuildingProject | undefined =>
   world.queue.find((p): p is BuildingProject => 'tileId' in p && p.tileId === id);
+
+/** Phase 3 Task 2: how much stone the quarry's seams still hold. */
+function seamText(world: WorldView, id: BuildingId): string {
+  const { left, total } = seamLeft(world, id);
+  return left === 0 ? 'Worked out: the seam is spent' : `Seam: ${amount(left)} of ${amount(total)} stone left`;
+}
 
 /** What the map shows on a cell, in words, so that color never carries it alone (GDD section 06). */
 export function describeTile(world: WorldView, id: TileId): Description {
@@ -27,6 +33,7 @@ export function describeTile(world: WorldView, id: TileId): Description {
       lines: [
         ...(jobs > 0 ? [`${building.assignedIds.length} of ${jobs} workers`] : []),
         ...(building.type === 'farm' && isDrySeason(world) ? ['Dry season: smaller harvest'] : []),
+        ...(building.type === 'quarry' ? [seamText(world, building.id)] : []),
         ground, ...coast,
       ],
     };

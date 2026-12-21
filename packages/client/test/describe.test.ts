@@ -30,3 +30,17 @@ test('the dry season shows as text too', () => {
   const world = { ...createVillage('aurel'), tick: 1440 as World['tick'] };
   expect(describeTile(world, at(1, 0)).lines).toContain('Dry season: smaller harvest');
 });
+
+test('Phase 3 Task 2: a quarry names what its seam holds, and says when it is worked out', async () => {
+  const { allocateId } = await import('@civilarium/contracts');
+  const { createVillage, openSeams, post } = await import('@civilarium/sim-core');
+  const world = createVillage('aurel');
+  const { id, cursor } = allocateId(world.nextId);
+  world.nextId = cursor;
+  const quarry = { id: id as never, type: 'quarry' as const, tileId: 59 as never, assignedIds: [], remainder: 0 };
+  world.buildings.push(quarry);
+  expect(describeTile(world, quarry.tileId).lines).toContain('Seam: 1,200 of 1,200 stone left');
+  openSeams(world, quarry);
+  post(world, { causeId: 'test', transfers: [60, 69].map((cell) => ({ source: `store:seam:${cell}` as const, destination: 'external:test' as const, commodity: 'stone' as const, quantity: 600_000 as never })) });
+  expect(describeTile(world, quarry.tileId).lines).toContain('Worked out: the seam is spent');
+});

@@ -21,11 +21,19 @@ export interface Recipe {
   readonly trade: Trade;
   /** M02's α, β, γ and δ: the exponents of capital, labor, resource and energy. A zero exponent is skipped. */
   readonly exponents: Exponents;
+  /** Draws from the seams of neighbouring rock cells, which set M02's R (Phase 3 decision 3). */
+  readonly seam?: boolean;
   /** Terrain's share of A, in thousandths, for a farm with river frontage (GDD section 03). */
   readonly riverBonus?: number;
   /** Share of output left in the dry season, in thousandths. Absent when the dry season has no effect. */
   readonly dryYield?: number;
 }
+
+/**
+ * Phase 3 decision 3: the stone in each rock cell, opened the first time a quarry beside it works. DRAFT for the
+ * designer's approval: the GDD says only that seams are finite.
+ */
+export const SEAM = { perRockCell: units(600) } as const;
 
 /** GDD section 05: the dry season, both days included. */
 export const drySeason = { firstDay: 361, lastDay: 450, warningDay: 331 } as const;
@@ -47,6 +55,7 @@ export const recipes = {
   lumberCamp: { commodity: 'wood', quantity: units(4), jobs: 2, trade: 'forestry', exponents: LABOR_ONLY },
   quarry: {
     commodity: 'stone', quantity: units(3), jobs: 2, trade: 'quarrying', exponents: { capital: 0.3, labor: 0.3, resource: 0.4, energy: 0 },
+    seam: true,
   },
 } as const satisfies Partial<Record<BuildingType, Recipe>>;
 

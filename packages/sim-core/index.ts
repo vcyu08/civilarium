@@ -12,6 +12,7 @@ export * from './ledger.ts';
 export * from './math.ts';
 export * from './people.ts';
 export * from './production.ts';
+export * from './seams.ts';
 export * from './projects.ts';
 export * from './random.ts';
 export * from './routes.ts';
