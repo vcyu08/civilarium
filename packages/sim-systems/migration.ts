@@ -61,7 +61,7 @@ export const departureMonths = (world: WorldView): number =>
 export const departureChance = (months: number): number => Math.min(MIGRATION.cap, MIGRATION.perShortMonth * months);
 
 /** A household leaves the island together. Its members take their coins and goods, posted to an outside sink. */
-function depart(world: World, householdId: number, months: number): void {
+export function depart(world: World, householdId: number, months: number): void {
   const household = world.households.find((h) => h.id === householdId);
   if (!household) return;
   record(world, 'departure', household.memberIds, { location: household.dwellingId, measurements: { shortMonths: months } });

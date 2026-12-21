@@ -93,8 +93,15 @@ export interface AnswerEvent extends Targeted {
   readonly accept: boolean;
 }
 
+/** Phase 4 decision 9: pull down a standing building for a quarter of its materials. The hall is protected. */
+export interface Demolish extends Targeted {
+  readonly type: 'Demolish';
+  readonly buildingId: BuildingId;
+  readonly tileRevision: number;
+}
+
 export type Command =
-  | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent;
+  | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent | Demolish;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
@@ -106,7 +113,9 @@ export type CommandRefusal =
   /** Phase 4 decision 1: a grant may not promise more than the treasury holds. */
   | 'over-commitment'
   /** Phase 4 decision 7: no such proposal is waiting, or its effect cannot happen now. */
-  | 'unknown-proposal' | 'cannot-accept';
+  | 'unknown-proposal' | 'cannot-accept'
+  /** GDD section 03: the town hall cannot be demolished. */
+  | 'protected';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

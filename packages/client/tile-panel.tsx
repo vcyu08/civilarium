@@ -3,6 +3,7 @@ import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { peopleAt } from './citizen.ts';
 import { describeTile, plannedAt } from './describe.ts';
+import { DemolishControl } from './demolish.tsx';
 import { PlacesControl } from './job-board.tsx';
 import { reasonText, vacancyAt } from './jobs.ts';
 
@@ -31,6 +32,7 @@ export function TilePanel({ world, tile, onCommand, onCitizen, onBoard }: Props)
         </div>
       )}
       {building && <PlacesControl world={world} building={building} onCommand={onCommand} />}
+      {building && <DemolishControl key={building.id} world={world} building={building} onCommand={onCommand} />}
       {people.length > 0 && (
         <ul className="people" aria-label="People here">
           {people.map((c) => <li key={c.id}><Button onClick={() => { onCitizen(c.id); }}>{c.name}</Button></li>)}

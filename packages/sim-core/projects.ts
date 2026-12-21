@@ -178,6 +178,8 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     case 'SellGoods': return planSale(world, command);
     // The village harness has no island events (Phase 4 decision 7).
     case 'AnswerEvent': return { ok: false, reason: 'unknown-proposal' };
+    // Nor demolition, which moves households (Phase 4 decision 9).
+    case 'Demolish': return { ok: false, reason: 'unknown-building' };
   }
 }
 

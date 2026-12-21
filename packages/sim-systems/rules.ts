@@ -13,6 +13,7 @@ import { rampUp } from './ramp.ts';
 import { updateTrust } from './trust.ts';
 import { islandEvents, planAnswer } from './island-events.ts';
 import { updateVictories } from './victories.ts';
+import { planDemolish } from './demolition.ts';
 
 /**
  * The game's rules: the village's, with the people models of Phase 2 around them (decision 11). The frozen fixtures
@@ -20,8 +21,12 @@ import { updateVictories } from './victories.ts';
  */
 export const citizenRules: Rules<Command, CommandRefusal> = {
   ...villageRules,
-  // Phase 4 decision 7: answers to island events belong to the game; the village harness has none.
-  plan: (world, command) => (command.type === 'AnswerEvent' ? planAnswer(world, command) : villageRules.plan(world, command)),
+  // Phase 4 decisions 7 and 9: answers to island events and demolition belong to the game; the harness has neither.
+  plan: (world, command) => {
+    if (command.type === 'AnswerEvent') return planAnswer(world, command);
+    if (command.type === 'Demolish') return planDemolish(world, command);
+    return villageRules.plan(world, command);
+  },
   dawn: (world: World) => {
     // Illness ends and ramps rise before idle adults choose, so a death's place is open the same day. M09 choice
     // replaces the village's fixed hiring.

@@ -22,6 +22,7 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   SetPolicy: { policy: (value) => typeof value === 'string' && ['foodReserve', 'ration', 'forestFloor', 'immigration', 'tuitionGrant', 'marketFee', 'incomeTax', 'extractionPermits'].includes(value), value: count },
   SellGoods: { sellerId: entityId, buyerId: entityId, commodity: (value) => value === 'food' || value === 'water', quantity: count, price: count },
   AnswerEvent: { proposalId: entityId, accept: (value) => typeof value === 'boolean' },
+  Demolish: { buildingId: entityId, tileRevision: count },
 };
 
 function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {

@@ -81,7 +81,7 @@ Decision 7.
 Decision 8.
 **Done when:** a scripted island holds Prosperity for 360 days and wins; another fails one condition on day 359 and resets to 0, naming the condition and the shortfall.
 
-### 9. Demolition
+### 9. Demolition ✅
 Decision 9.
 **Done when:** demolishing a staffed farm returns a quarter of its materials, shows the preview first, and leaves no citizen assigned to a building that no longer exists.
 

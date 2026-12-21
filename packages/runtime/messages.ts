@@ -13,6 +13,7 @@ export {
   knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport,
 } from '@civilarium/sim-core';
 export type { BudgetView, DistributionView, HouseholdBudget, BuildOption, Commute, DryOutlook, Judgement, Outing, ProjectView, StockReport } from '@civilarium/sim-core';
-export { conditionsOf, trustWarning, vacancies } from '@civilarium/sim-systems';
+export { conditionsOf, demolitionPreview, trustWarning, vacancies } from '@civilarium/sim-systems';
+export type { DemolitionPreview } from '@civilarium/sim-systems';
 export type { Condition as VictoryCondition } from '@civilarium/sim-systems';
 export type { Vacancy, VacancyReason } from '@civilarium/sim-systems';
