@@ -35,12 +35,15 @@ export function a06Terrain(): void {
   addEdge(world, tilePair(at(0, -2), landing));
   addEdge(world, tilePair(landing, farmTile));
   addEdge(world, tilePair(landing, houseTile));
-  addBuilding(world, 'house', houseTile);
+  const farHouse = addBuilding(world, 'house', houseTile);
   const farm = addBuilding(world, 'farm', farmTile);
   // One more adult makes 15 adults and 21 residents. With the 3 job seekers they staff the new farm.
   settleHousehold(world, { adults: 1, children: 0 });
   fillJobs(world);
-  same(world.buildings.find((b) => b.id === farm)?.assignedIds.length, 4, 'far farm workers');
+  const farmers = world.buildings.find((b) => b.id === farm)?.assignedIds ?? [];
+  same(farmers.length, 4, 'far farm workers');
+  // They live in the far house, so the closure leaves their walk to work alone (M05: workers walk from home).
+  world.citizens = world.citizens.map((c) => (farmers.includes(c.id) ? { ...c, homeId: farHouse } : c));
   const bridges = world.edges.filter((e) => e.mode === 'bridge');
   const [bridge] = bridges;
   if (!bridge || bridges.length !== 1) throw new Error('needs exactly one bridge');

@@ -54,6 +54,11 @@ test('food that cannot reach the hall is shown as waiting and does not count as 
   if (!farmPath) throw new Error('no paths');
   // With a second route to a house the farm still works, so cut the hall off instead: every path at the hall closes.
   world.edges.push({ ...farmPath, id: id<EdgeId>(9000), endpoints: [at(1, -1), at(1, 0)] });
+  // Workers walk from their own homes (M05), so the farmers live in that house.
+  const house = world.buildings.find((b) => b.type === 'house' && b.tileId === at(1, -1));
+  const farmers = world.buildings.find((b) => b.type === 'farm')?.assignedIds ?? [];
+  if (!house) throw new Error('no house beside the farm');
+  world.citizens = world.citizens.map((c) => (farmers.includes(c.id) ? { ...c, homeId: house.id } : c));
   for (const edge of world.edges.filter((e) => e.endpoints.includes(at(0, 0)))) closeEdge(world, edge.id, firstTickOfDay(gameDay(50)));
   toDay(world, 2);
   const report = stockReport(world, 'food');

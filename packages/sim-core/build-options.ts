@@ -3,7 +3,7 @@ import type { Facility } from '@civilarium/content';
 import { dayOfTick, milliunits } from '@civilarium/contracts';
 import type { BuildableType, Command, CommandOutcome, CommandRefusal, Good, Milliunits, TileId, WorldView } from '@civilarium/contracts';
 import { HALL } from './accounts.ts';
-import { commuteShare, nearestHomes } from './commute.ts';
+import { nearestHomes, workMinutes } from './commute.ts';
 import { balance } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
@@ -66,6 +66,6 @@ export function forecast(world: WorldView, type: BuildableType, tileId: TileId):
   const recipe = recipeOf(type);
   const home = nearestHomes(world, tileId)[0];
   if (!recipe || !home) return null;
-  const { quantity } = dailyOutput(recipe, recipe.jobs, dayOfTick(world.tick), 0, commuteShare(2 * home.minutes));
+  const { quantity } = dailyOutput(recipe, recipe.jobs, dayOfTick(world.tick), 0, recipe.jobs * workMinutes(2 * home.minutes));
   return { commodity: recipe.commodity, quantity, jobs: recipe.jobs, idle: idleAdults(world).length, walkMinutes: home.minutes };
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { FOUNDERS } from '@civilarium/content';
+import { ARRIVAL_NAMES, FOUNDERS } from '@civilarium/content';
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import {
@@ -75,4 +75,13 @@ test('the fixed arrivals of days 30 and 60 move into houses C and D, and the adu
   expect(houses(world).map((h) => livingCitizens(world).filter((c) => c.homeId === h.id).length)).toEqual([6, 6, 6, 6]);
   expect(world.ledger.filter((e) => e.source === 'external:arrivals').map((e) => e.quantity)).toEqual([1000, 1000]);
   expect(peopleProblems(world)).toEqual([]);
+});
+
+test('every citizen has a name: founders their approved one, newcomers the next from the list', () => {
+  const world = createVillage('aurel');
+  expect(world.citizens.map((c) => c.name)).toEqual(FOUNDERS.map((f) => f.name));
+  runUntil(world, [], firstTickOfDay(gameDay(61)), villageRules);
+  expect(world.citizens.slice(20).map((c) => c.name)).toEqual(ARRIVAL_NAMES.slice(0, 4));
+  expect(peopleProblems({ ...world, citizens: world.citizens.map((c, i) => (i === 0 ? { ...c, name: ' ' } : c)) }))
+    .toContain(`citizen ${world.citizens[0]?.id ?? 0} has no name`);
 });

@@ -3,7 +3,7 @@ import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contrac
 import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
-import { commuteShareAt } from './commute.ts';
+import { workMinutesAt } from './commute.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
@@ -73,7 +73,9 @@ function produce(world: World): void {
   world.buildings = world.buildings.map((building) => {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
-    const { quantity, remainder } = dailyOutput(recipe, building.assignedIds.length, day, building.remainder, commuteShareAt(world, building.tileId));
+    const { quantity, remainder } = dailyOutput(
+      recipe, building.assignedIds.length, day, building.remainder, workMinutesAt(world, building),
+    );
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
       post(world, {

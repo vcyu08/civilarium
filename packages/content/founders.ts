@@ -52,6 +52,15 @@ export const FOUNDERS: readonly Founder[] = [
   { name: 'Wren', age: 3, birthday: 310, household: 'Joss', house: 1, job: null, parents: ['Joss', 'Lena'], weights: w(200, 200, 200, 200, 200) },
 ];
 
+/**
+ * Names for everyone who joins after the founders, used in turn. After the last, the list repeats with a number:
+ * the 21st newcomer is "Aster 2".
+ */
+export const ARRIVAL_NAMES: readonly string[] = [
+  'Aster', 'Brin', 'Cael', 'Dara', 'Eamon', 'Fen', 'Greta', 'Hale', 'Iona', 'Jory',
+  'Kesh', 'Liv', 'Moss', 'Nia', 'Orin', 'Perrin', 'Quill', 'Rhea', 'Sol', 'Tove',
+];
+
 /** GDD section 02: each adult founder holds 10 private coins. */
 export const FOUNDER_COINS = 10;
 

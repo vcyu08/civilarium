@@ -12,6 +12,7 @@ test('every worker at the farm has a route of cells from a house to the farm', (
   const farm = world.buildings.find((b) => b.type === 'farm');
   const walks = commutes(world).filter((c) => c.building === farm?.id);
   expect(walks.map((c) => c.worker)).toEqual([0, 1, 2, 3]);
+  expect(walks.map((c) => c.citizen)).toEqual(farm?.assignedIds);
   const houses = world.buildings.filter((b) => b.type === 'house').map((b) => b.tileId);
   for (const { tiles } of walks) {
     expect(houses).toContain(tiles[0]);
@@ -19,11 +20,12 @@ test('every worker at the farm has a route of cells from a house to the farm', (
   }
 });
 
-test('houses that are equally near share the workers between them', () => {
+test('the founding farmers walk from houses A and B, where they live', () => {
   const world = createVillage('aurel');
   const farm = world.buildings.find((b) => b.type === 'farm');
   const starts = commutes(world).filter((c) => c.building === farm?.id).map((c) => c.tiles[0]);
-  expect(new Set(starts).size).toBe(4);
+  const [a, b] = world.buildings.filter((h) => h.type === 'house').map((h) => h.tileId);
+  expect(starts).toEqual([a, a, b, b]);
 });
 
 test('a worker with no route has no commute', () => {

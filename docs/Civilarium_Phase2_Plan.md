@@ -55,7 +55,7 @@ Create `sim-systems`. Add the Citizen and Household records from TDD section 02,
 Add the approved founders to `content` and house them in the four starting houses. Replace the resident count.
 **Done when:** the village opens with 14 adults and 6 children in 24 beds, 11 adults employed and 3 looking for work, and the Phase 1 food numbers are unchanged.
 
-### 3. Homes and commutes
+### 3. Homes and commutes ✅
 Each worker walks from their own home (M05). Replace the nearest-house stand-in.
 **Done when:** a worker moved to a farther house loses the commute share M05 predicts, and A06 still passes.
 

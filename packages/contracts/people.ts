@@ -17,6 +17,8 @@ export type CitizenStatus = 'living' | 'dead' | 'departed';
 /** TDD section 02. */
 export interface Citizen {
   readonly id: CitizenId;
+  /** Shown on the citizen card and in the chronicle. Approved addition to the TDD section 02 record. */
+  readonly name: string;
   /** Calendar day of birth. Founders were born before day 1, so theirs is zero or below. */
   readonly birthDay: number;
   /** The household they belong to, or last belonged to. */

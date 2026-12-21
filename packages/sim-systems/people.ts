@@ -50,6 +50,7 @@ export function peopleProblems(world: WorldView): string[] {
 
   for (const c of world.citizens) {
     const living = c.status === 'living';
+    if (c.name.trim() === '') problems.push(`citizen ${c.id} has no name`);
     if (!households.has(c.householdId)) problems.push(`citizen ${c.id} has no household`);
     if (c.parentIds.some((p) => p === c.id || !citizens.has(p))) problems.push(`citizen ${c.id} has a missing parent`);
     if (!hasAccount(c.walletId)) problems.push(`citizen ${c.id} has no wallet`);

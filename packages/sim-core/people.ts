@@ -1,4 +1,4 @@
-import { ADULT_AGE, ARRIVING_HOUSEHOLD, BEDS_PER_HOUSE, DAYS_PER_YEAR, FOUNDER_COINS, FOUNDERS } from '@civilarium/content';
+import { ADULT_AGE, ARRIVAL_NAMES, ARRIVING_HOUSEHOLD, BEDS_PER_HOUSE, DAYS_PER_YEAR, FOUNDER_COINS, FOUNDERS } from '@civilarium/content';
 import type { Founder } from '@civilarium/content';
 import { allocateId, BENEFITS, coins, dayOfTick, milliunits, permille, TRADES, units } from '@civilarium/contracts';
 import type {
@@ -39,6 +39,7 @@ const sameIn = <K extends string>(keys: readonly K[], value: number): Record<K, 
 const bornOn = (today: number, age: number, daysToBirthday: number): number => today + daysToBirthday - DAYS_PER_YEAR * (age + 1);
 
 interface Newcomer {
+  readonly name: string;
   readonly birthDay: number;
   readonly parentIds: readonly CitizenId[];
   readonly workplaceId: BuildingId | null;
@@ -48,7 +49,7 @@ interface Newcomer {
 
 function newCitizen(id: CitizenId, householdId: HouseholdId, homeId: BuildingId, person: Newcomer): Citizen {
   return {
-    id, birthDay: person.birthDay, householdId, parentIds: person.parentIds, homeId, workplaceId: person.workplaceId,
+    id, name: person.name, birthDay: person.birthDay, householdId, parentIds: person.parentIds, homeId, workplaceId: person.workplaceId,
     skill: person.skill, education: 0, ramp: permille(1000), illnessUntil: null,
     weights: Object.fromEntries(BENEFITS.map((b) => [b, permille(person.weights[b])])) as Record<Benefit, Permille>,
     deficits: { food: milliunits(0), water: milliunits(0) }, walletId: walletOf(id), status: 'living', path: [], lastChoiceTick: null,
@@ -109,6 +110,7 @@ export function settleFounders(world: World): void {
     return house.id;
   };
   const citizens = FOUNDERS.map((f) => newCitizen(idOf(citizenIds, f.name), idOf(householdIds, f.household), homeOf(f), {
+    name: f.name,
     birthDay: bornOn(1, f.age, f.birthday - 1),
     parentIds: f.parents.map((p) => idOf(citizenIds, p)).sort((a, b) => a - b),
     workplaceId: workplace(f.job),
@@ -126,6 +128,13 @@ export function settleFounders(world: World): void {
   openWallets(world, citizens, 'external:founders', FOUNDER_COINS, 'founders-coins');
 }
 
+/** The name of the nth newcomer after the founders, from 0. */
+function newcomerName(n: number): string {
+  const name = ARRIVAL_NAMES[n % ARRIVAL_NAMES.length] ?? 'Newcomer';
+  const round = Math.floor(n / ARRIVAL_NAMES.length);
+  return round === 0 ? name : `${name} ${round + 1}`;
+}
+
 /**
  * PHASE-2: M13 migration (Task 7) replaces the fixed arrivals with its own rules. Settles one household in the
  * first house, in ID order, with a bed for each member. Returns false, changing nothing, when no house has room.
@@ -138,7 +147,9 @@ export function settleHousehold(world: World, size: { readonly adults: number; r
   const householdId = next<HouseholdId>(world);
   const adultIds = Array.from({ length: size.adults }, () => next<CitizenId>(world));
   const childIds = Array.from({ length: size.children }, () => next<CitizenId>(world));
+  let joined = world.citizens.length - FOUNDERS.length;
   const person = (age: number, parentIds: readonly CitizenId[]): Newcomer => ({
+    name: newcomerName(joined++),
     birthDay: bornOn(today, age, DAYS_PER_YEAR), parentIds, workplaceId: null, skill: sameIn(TRADES, 1000), weights: ARRIVING_HOUSEHOLD.weights,
   });
   const citizens = [
