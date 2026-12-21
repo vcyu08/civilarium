@@ -93,7 +93,7 @@ Decisions 10 and 11.
 Run 100 seeds for each of the three openings at tax 0, 10% and 20%. Report wages, Gini on day 450, staple coverage and the days each victory is held.
 **Done when:** the spread is reported, not tuned.
 
-### 12. Phase 4 exit run
+### 12. Phase 4 exit run ✅
 **Done when:** every item in the exit checklist passes.
 
 ---
@@ -106,10 +106,10 @@ M10 and the stocks of fish and forest, renewables, the effects of the forest flo
 
 ## Exit checklist
 
-- [ ] The two Gini examples of TDD M04 pass exactly
-- [ ] Liabilities never exceed uncommitted funds, and an unmeetable commitment is cut and logged, in a fixture
-- [ ] Victory streaks reset exactly on the first failed day and name the failed condition
-- [ ] All eight policies apply at the next dawn and replay identically at 1×, 5× and 20×
-- [ ] A01–A07 and A11 still pass in CI, A11 with tax
-- [ ] Every chronicle entry has a record behind it
-- [ ] Phase 5 plan written
+- [x] The two Gini examples of TDD M04 pass exactly
+- [x] Liabilities never exceed uncommitted funds, and an unmeetable commitment is cut and logged, in a fixture
+- [x] Victory streaks reset exactly on the first failed day and name the failed condition
+- [x] All eight policies apply at the next dawn and replay identically at 1×, 5× and 20×
+- [x] A01–A07 and A11 still pass in CI, A11 with tax
+- [x] Every chronicle entry has a record behind it
+- [x] Phase 5 plan written

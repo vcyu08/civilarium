@@ -54,6 +54,11 @@ export class Session {
   #stored = 0;
   /** Off after a failed write, until a manual checkpoint or another game (TDD section 10). */
   #saving = true;
+  /**
+   * The revision of the state last saved or opened. The UI's copy of the revision can lag this one, so the worker is
+   * what keeps a checkpoint of unchanged state from pushing out an older save. A failed write forgets it.
+   */
+  #savedRevision = -1;
   /** Requests that arrived while a save was loading. */
   #waiting: { readonly request: Request; readonly now: number }[] | null = null;
 
@@ -181,6 +186,7 @@ export class Session {
     this.#future = future;
     this.#replaying = replay;
     this.#savedUpTo = savedUpTo;
+    this.#savedRevision = world.revision;
     this.#failed = false;
     this.#pacer.reset();
   }
@@ -205,6 +211,8 @@ export class Session {
     this.#sendDelta(world, hash);
     // Saving a replay's old ground again would push out the save it started from.
     if (this.#replaying && world.tick <= this.#savedUpTo) return;
+    if (world.revision === this.#savedRevision) return;
+    this.#savedRevision = world.revision;
     this.#save(makeSave(world, this.#log.length, hash));
   }
 
@@ -244,6 +252,7 @@ export class Session {
   #store(work: () => Promise<void> | void): void {
     this.#storage = this.#storage.then(work).catch((error: unknown) => {
       this.#saving = false;
+      this.#savedRevision = -1;
       this.#post({ type: 'Fault', message: `${AUTOSAVE_STOPPED}: ${messageOf(error)}`, fatal: false });
     });
   }

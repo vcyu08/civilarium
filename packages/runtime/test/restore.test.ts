@@ -199,3 +199,29 @@ test('a new command after going back drops the saves of the old future, even whe
   reopened.runToTick(worldOf(link).tick);
   expect(stateHash(worldOf(reopened.link))).toBe(stateHash(worldOf(link)));
 });
+
+// Phase 4 exit run: the UI's copy of the revision can lag the worker's, so the worker itself must not save the
+// same state twice. Two checkpoints with no tick between leave one save; a change between them saves again.
+test('a checkpoint of an unchanged island writes nothing', async () => {
+  const shelf = new MemoryShelf();
+  const { session, link, run } = connect({ shelf });
+  link.setSpeed(20);
+  run(200);
+  link.pause();
+  await session.settled();
+  const count = async () => (await shelf.read()).saves.length;
+  link.checkpoint();
+  await session.settled();
+  const once = await count();
+  link.checkpoint();
+  await session.settled();
+  expect(await count()).toBe(once);
+  const ticks = (await shelf.read()).saves.map(({ save }) => save.tick);
+  expect(new Set(ticks).size).toBe(ticks.length);
+  link.setSpeed(20);
+  run(100);
+  link.pause();
+  link.checkpoint();
+  await session.settled();
+  expect(await count()).toBeGreaterThan(once);
+});
