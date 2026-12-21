@@ -3,6 +3,7 @@ export * from './death.ts';
 export * from './demography.ts';
 export * from './events.ts';
 export * from './illness.ts';
+export * from './island-events.ts';
 export * from './jobs.ts';
 export * from './migration.ts';
 export * from './mobility.ts';

@@ -10,3 +10,4 @@ export * from './research.ts';
 export * from './time.ts';
 export * from './units.ts';
 export * from './world.ts';
+export * from './island-events.ts';

@@ -1,4 +1,4 @@
-import { TRADES } from '@civilarium/contracts';
+import { dayOfTick, TRADES } from '@civilarium/contracts';
 import type { BuildingId, CitizenId, Trade, World } from '@civilarium/contracts';
 import { addKnowledge, isSick, KNOWLEDGE, livingCitizens, SCHOOL, shiftsAt } from '@civilarium/sim-core';
 import { record } from './events.ts';
@@ -43,4 +43,10 @@ export function advanceCourses(world: World): void {
     // M14 and Phase 3 Task 3: each graduation adds 5 knowledge.
     addKnowledge(world, `graduation:${c.id}`, 'external:graduation', KNOWLEDGE.perGraduation);
   }
+}
+
+/** A school's student places: the four of GDD section 03, and one more while a teacher's offer lasts (Phase 4 Task 7). */
+export function studentPlaces(world: { readonly tick: World['tick']; readonly extraPlaces: World['extraPlaces'] }, schoolId: BuildingId): number {
+  const today = dayOfTick(world.tick);
+  return SCHOOL.students + world.extraPlaces.filter((p) => p.schoolId === schoolId && p.untilDay >= today).length;
 }

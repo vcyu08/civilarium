@@ -1,6 +1,7 @@
 import { BENEFITS, TRADES } from '@civilarium/contracts';
 import type { Citizen, WorldView } from '@civilarium/contracts';
-import { SCHOOL } from '@civilarium/sim-core';
+import {  } from '@civilarium/sim-core';
+import { studentPlaces } from './school.ts';
 
 const inRange = (value: number, low: number, high: number): boolean => value >= low && value <= high;
 
@@ -81,7 +82,7 @@ export function peopleProblems(world: WorldView): string[] {
 
   for (const b of world.buildings.filter((x) => x.type === 'school')) {
     const students = world.citizens.filter((c) => c.status === 'living' && c.study?.schoolId === b.id).length;
-    if (students > SCHOOL.students) problems.push(`school ${b.id} has more than ${SCHOOL.students} students`);
+    if (students > studentPlaces(world, b.id)) problems.push(`school ${b.id} has more than ${studentPlaces(world, b.id)} students`);
   }
 
   for (const h of world.households) {

@@ -1,3 +1,4 @@
+import type { EventId } from './events.ts';
 import type { BuildingId, HouseholdId, ProjectId, TileId } from './ids.ts';
 import type { Centicoins, Milliunits } from './units.ts';
 import type { ResearchId } from './research.ts';
@@ -65,8 +66,7 @@ export interface SetResearch extends Targeted {
   readonly project: ResearchId | null;
 }
 
-/** Phase 3 decision 5: the food reserve (0, 15 or 30 days) or the ration (80 or 100%), applied at the next dawn. */
-/** GDD section 04's eight controls. Immigration is 1 open, 0 closed. */
+/** GDD section 04's eight controls, each applied at the next dawn. Immigration is 1 open, 0 closed. */
 export type PolicyName =
   | 'foodReserve' | 'ration' | 'forestFloor' | 'immigration' | 'tuitionGrant' | 'marketFee' | 'incomeTax' | 'extractionPermits';
 
@@ -86,7 +86,15 @@ export interface SellGoods extends Targeted {
   readonly price: Centicoins;
 }
 
-export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods;
+/** Phase 4 decision 7: the player accepts or declines a fired event's proposed effect. */
+export interface AnswerEvent extends Targeted {
+  readonly type: 'AnswerEvent';
+  readonly proposalId: EventId;
+  readonly accept: boolean;
+}
+
+export type Command =
+  | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
@@ -96,7 +104,9 @@ export type CommandRefusal =
   | 'unknown-research' | 'already-discovered' | 'era-locked' | 'needs-prerequisite'
   | 'unknown-policy' | 'bad-policy-value' | 'unknown-household' | 'no-market' | 'bad-order'
   /** Phase 4 decision 1: a grant may not promise more than the treasury holds. */
-  | 'over-commitment';
+  | 'over-commitment'
+  /** Phase 4 decision 7: no such proposal is waiting, or its effect cannot happen now. */
+  | 'unknown-proposal' | 'cannot-accept';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

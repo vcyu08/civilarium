@@ -73,7 +73,7 @@ Decision 6: the controls and their saved state, with no effect yet.
 Decision 5, with migration's trust term.
 **Done when:** trust follows the formula on a scripted month, its reweighting holds before Currency, and three months below 0.35 raise the warning.
 
-### 7. Event eligibility
+### 7. Event eligibility ✅
 Decision 7.
 **Done when:** each of the 15 triggers is tested true and false; no month starts two events; a fired event waits 12 months; nothing fires on days 331–450 on Aurel.
 

@@ -11,6 +11,7 @@ import { yearlyMobility } from './mobility.ts';
 import { advanceCourses } from './school.ts';
 import { rampUp } from './ramp.ts';
 import { updateTrust } from './trust.ts';
+import { islandEvents, planAnswer } from './island-events.ts';
 
 /**
  * The game's rules: the village's, with the people models of Phase 2 around them (decision 11). The frozen fixtures
@@ -18,6 +19,8 @@ import { updateTrust } from './trust.ts';
  */
 export const citizenRules: Rules<Command, CommandRefusal> = {
   ...villageRules,
+  // Phase 4 decision 7: answers to island events belong to the game; the village harness has none.
+  plan: (world, command) => (command.type === 'AnswerEvent' ? planAnswer(world, command) : villageRules.plan(world, command)),
   dawn: (world: World) => {
     // Illness ends and ramps rise before idle adults choose, so a death's place is open the same day. M09 choice
     // replaces the village's fixed hiring.
@@ -45,5 +48,6 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     const cut = payGrants(world);
     if (cut.length > 0) record(world, 'grant-cut', cut, { measurements: { owed: coins(world.policy.tuitionGrant), treasury: balance(world, TREASURY, 'coins') } });
     planBudgets(world);
+    islandEvents(world);
   },
 };

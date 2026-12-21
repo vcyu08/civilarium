@@ -1,11 +1,9 @@
 import { DAYS_PER_MONTH, dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Building, Citizen, World, WorldView } from '@civilarium/contracts';
-import {
-  expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome,
-  SCHOOL, seatsAt, seedKey, streams,
-} from '@civilarium/sim-core';
+import { expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome, seatsAt, seedKey, streams } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { courseTrade, offer } from './jobs.ts';
+import { studentPlaces } from './school.ts';
 
 // M08 Markov mobility (TDD section 04; Phase 3 decision 7). Once a year, at each adult's birth month close, M08 draws
 // one opportunity from their class row; M09 then decides whether they take it. Mobility starts with Currency.
@@ -76,7 +74,7 @@ function opportunities(world: WorldView, citizen: Citizen, from: MobilityClass, 
       found.push({ kind: 'job', building: b, to: classOf(yearly, typical) });
     }
     const students = world.citizens.filter((c) => c.study?.schoolId === b.id).length;
-    if (b.type === 'school' && students < SCHOOL.students && courseTrade(citizen) !== null) {
+    if (b.type === 'school' && students < studentPlaces(world, b.id) && courseTrade(citizen) !== null) {
       found.push({ kind: 'study', building: b, to: Math.min(2, from + 1) as MobilityClass });
     }
     return found;

@@ -36,6 +36,9 @@ export function createWorld(seed: string): World {
     payroll: { receipts: 0, labor: 0, median: 0 },
     trust: TRUST.start,
     lowTrustMonths: 0,
+    proposals: [],
+    lastFired: {},
+    extraPlaces: [],
     households: [],
     shortages: [],
   };

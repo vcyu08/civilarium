@@ -6,7 +6,7 @@ import {
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
-import { enroll } from './school.ts';
+import { enroll, studentPlaces } from './school.ts';
 
 // M09 job choice, with studying as one more option (M14, Phase 2 decision 6). Utility is in whole millionths:
 // weights and benefits are both thousandths, so their products add up exactly, and the keyed noise is a whole number
@@ -175,7 +175,7 @@ function openPlaces(world: WorldView): Map<string, number> {
   const open = new Map<string, number>();
   for (const b of world.buildings) {
     open.set(`job:${b.id}`, seatsAt(b) - b.assignedIds.length);
-    if (b.type === 'school') open.set(`study:${b.id}`, SCHOOL.students - world.citizens.filter((c) => c.study?.schoolId === b.id).length);
+    if (b.type === 'school') open.set(`study:${b.id}`, studentPlaces(world, b.id) - world.citizens.filter((c) => c.study?.schoolId === b.id).length);
   }
   return open;
 }

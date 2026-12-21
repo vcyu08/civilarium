@@ -2,6 +2,7 @@ import type { WorldView } from '@civilarium/contracts';
 import { budgetView, distributionView, householdBudgets, trustWarning } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
+import { proposalText } from './proposals.ts';
 import { householdLines, trustLine, wealthLines } from './wealth.ts';
 import { amount, coinAmount, plural } from './words.ts';
 
@@ -40,9 +41,22 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
   const permits = b.pending.extractionPermits ?? b.policy.extractionPermits;
   const forestry = world.discoveries.some((d) => d.project === 'forestry');
   const later = (now: number, wanted: number) => (now === wanted ? '' : ' (from tomorrow)');
+  const nameOf = (id: number) => world.citizens.find((c) => c.id === id)?.name ?? '';
   return (
     <>
       <h2>Budget</h2>
+      {world.proposals.length > 0 && (
+        <section aria-label="Waiting for your answer">
+          <h3>Waiting for your answer</h3>
+          {world.proposals.map((p) => (
+            <div key={p.id} role="group" aria-label={proposalText(p, nameOf)}>
+              <p>{proposalText(p, nameOf)} It lapses at the month close.</p>
+              <Button onClick={() => { onCommand({ type: 'AnswerEvent', proposalId: p.id, accept: true }); }}>Accept</Button>
+              <Button onClick={() => { onCommand({ type: 'AnswerEvent', proposalId: p.id, accept: false }); }}>Decline</Button>
+            </div>
+          ))}
+        </section>
+      )}
       {b.currency ? (
         <dl>
           <div><dt>Treasury</dt> <dd>{coinAmount(b.treasury)} coins</dd></div>

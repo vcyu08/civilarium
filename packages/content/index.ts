@@ -2,6 +2,7 @@
 export * from './aurel.ts';
 export * from './benefits.ts';
 export * from './demography.ts';
+export * from './events.ts';
 export * from './facilities.ts';
 export * from './founders.ts';
 export * from './illness.ts';

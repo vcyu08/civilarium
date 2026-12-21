@@ -1,3 +1,4 @@
+import type { ExtraPlace, IslandEvent, Proposal } from './island-events.ts';
 import type { LifeEvent } from './events.ts';
 import type { Discovery, ResearchId } from './research.ts';
 import type { BuildingId, CitizenId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
@@ -124,6 +125,10 @@ export interface World {
   /** Phase 4 decision 5: trust in thousandths, and how many month closes in a row have left it below 0.35. */
   trust: number;
   lowTrustMonths: number;
+  /** Phase 4 decision 7: proposals waiting for an answer, when each event last fired, and extra student places. */
+  proposals: Proposal[];
+  lastFired: Partial<Record<IslandEvent, Tick>>;
+  extraPlaces: ExtraPlace[];
 }
 
 export interface Payroll {

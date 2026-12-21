@@ -176,6 +176,8 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     case 'SetResearch': return planResearch(world, command);
     case 'SetPolicy': return planPolicy(world, command);
     case 'SellGoods': return planSale(world, command);
+    // The village harness has no island events (Phase 4 decision 7).
+    case 'AnswerEvent': return { ok: false, reason: 'unknown-proposal' };
   }
 }
 
