@@ -1,6 +1,6 @@
 # Civilarium — Phase 4 Build Plan: Society
 
-**Draft for approval.** Plan for TDD section 12, Phase 4 only. No Phase 4 code is written until you approve it and its decisions. Write the Phase 5 plan when every item in the exit checklist below passes.
+**Approved, with every recommended decision.** Plan for TDD section 12, Phase 4 only. Write the Phase 5 plan when every item in the exit checklist below passes.
 
 **Phase 4 goal:** the island has a society to read and to steer. Wealth spreads unevenly and the Gini panel shows by how much (M04). All eight policies of GDD section 04 work, each applied at the next dawn with its budget effect shown first. Households keep budgets. The chronicle tells the island's story from records. Events become eligible by their triggers, and the three victories of GDD section 05 can be held and lost.
 
