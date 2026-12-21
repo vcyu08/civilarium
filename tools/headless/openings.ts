@@ -81,11 +81,13 @@ class Player {
   #plan: { pending: TilePair[]; readonly all: readonly TilePair[]; readonly tileId: TileId } | null = null;
   #placed = false;
   readonly #opening: Opening;
+  readonly #then: readonly ResearchId[];
 
-  constructor(opening: Opening) { this.#opening = opening; }
+  constructor(opening: Opening, then: readonly ResearchId[] = []) { this.#opening = opening; this.#then = then; }
 
   act(world: World): void {
-    const { research, builds } = OPENINGS[this.#opening];
+    const { builds } = OPENINGS[this.#opening];
+    const research = [...OPENINGS[this.#opening].research, ...this.#then];
     while (this.#research < research.length && isDiscovered(world, research[this.#research] as ResearchId)) this.#research += 1;
     const next = research[this.#research];
     if (next !== undefined && world.research !== next) applyCommand(world, sequenced(world, { type: 'SetResearch', project: next }), citizenRules);
@@ -112,16 +114,23 @@ class Player {
   }
 }
 
+/** Phase 4 Task 11: research to continue with once the opening's own is done, and a step at each dawn after the player's. */
+export interface Extension {
+  readonly then?: readonly ResearchId[];
+  readonly dawn?: (world: World, day: number) => void;
+}
+
 /** Plays an opening to day 450 and returns the world, with the day each building first stood. */
 export function playOpening(
-  seed: string, opening: Opening, known: readonly ResearchId[] = [],
+  seed: string, opening: Opening, known: readonly ResearchId[] = [], extension: Extension = {},
 ): { world: World; stands: Partial<Record<BuildableType, number>> } {
   const world = createVillage(seed);
   knownFromStart(world, known);
-  const player = new Player(opening);
+  const player = new Player(opening, extension.then);
   const stands: Partial<Record<BuildableType, number>> = {};
   for (let day = 1; day <= 450; day += 1) {
     player.act(world);
+    extension.dawn?.(world, day);
     runUntil(world, [], firstTickOfDay(gameDay(day + 1)), citizenRules);
     for (const type of OPENINGS[opening].builds) if (stands[type] === undefined && world.buildings.some((b) => b.type === type)) stands[type] = day;
   }

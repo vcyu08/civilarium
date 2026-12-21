@@ -89,7 +89,7 @@ Decision 9.
 Decisions 10 and 11.
 **Done when:** every entry links to its record; Elara's move to the school reads as a job change with its labor effect; filtering by family or system works with the keyboard alone.
 
-### 11. Balance check
+### 11. Balance check ✅
 Run 100 seeds for each of the three openings at tax 0, 10% and 20%. Report wages, Gini on day 450, staple coverage and the days each victory is held.
 **Done when:** the spread is reported, not tuned.
 
