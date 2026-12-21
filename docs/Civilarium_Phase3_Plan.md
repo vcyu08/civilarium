@@ -57,7 +57,7 @@ Each rock cell holds a finite seam. Quarry output falls with what is left, and a
 The hall makes 0.25 knowledge a day, the school 2, and a graduation 5, all on a knowledge ledger. Add `SetResearch` (decision 11) and the three eras.
 **Done when:** Writing completes on the day the knowledge ledger predicts. Changing projects keeps the points. Settlement opens after three Dawn discoveries.
 
-### 4. The fifteen discoveries
+### 4. The fifteen discoveries ✅
 Each has its effect: Tools, Pottery, Nets, Cisterns, Writing, Roads, Irrigation, Currency, Forestry, Sanitation, Ledgers, Academy, Crop rotation, Guilds and Archives. Three wait for later phases (decision 9).
 **Done when:** each effect has a test that changes one number by the amount the GDD states.
 

@@ -1,7 +1,11 @@
-import { ERA_OPENS_AFTER, ERAS, KNOWLEDGE, RESEARCH } from '@civilarium/content';
+import { EFFECTS, ERA_OPENS_AFTER, ERAS, KNOWLEDGE, RESEARCH } from '@civilarium/content';
 import { milliunits, RESEARCH_IDS } from '@civilarium/contracts';
 import type { CommandRefusal, Era, ResearchId, SetResearch, StoreAccount, World, WorldView } from '@civilarium/contracts';
+
+export { isDiscovered } from './known.ts';
 import type { Plan } from './clock.ts';
+import { paveAll } from './discoveries.ts';
+import { isDiscovered } from './known.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { shiftsAt } from './staffing.ts';
 
@@ -14,7 +18,6 @@ export const projectAccount = (project: ResearchId): StoreAccount => `store:rese
 
 const isProject = (value: unknown): value is ResearchId => RESEARCH_IDS.includes(value as ResearchId);
 
-export const isDiscovered = (world: WorldView, project: ResearchId): boolean => world.discoveries.some((d) => d.project === project);
 
 /** An era is open from the start (Dawn), or after three discoveries in the era before it. */
 export function eraOpen(world: WorldView, era: Era): boolean {
@@ -51,12 +54,13 @@ export function addKnowledge(world: World, causeId: string, source: `external:${
   post(world, { causeId, transfers: [{ source, destination: KNOWLEDGE_POOL, commodity: 'knowledge', quantity: milliunits(quantity) }] });
 }
 
-/** Day close: the hall's 0.25, and each school's 2 at full staffing, shared by its teachers at work today. */
+/** Day close: the hall's 0.25, and each school's 2 at full staffing (3 with Academy), shared by its teachers at work. */
 export function makeKnowledge(world: World): void {
   addKnowledge(world, 'knowledge:hall', 'external:hall-study', KNOWLEDGE.hallPerDay);
+  const academy = isDiscovered(world, 'academy') ? EFFECTS.academySchool : 1000;
   for (const school of world.buildings.filter((b) => b.type === 'school')) {
     const teachers = shiftsAt(world, school).length;
-    addKnowledge(world, `building:${school.id}`, 'external:teaching', Math.floor((KNOWLEDGE.schoolPerDay * teachers) / 2));
+    addKnowledge(world, `building:${school.id}`, 'external:teaching', Math.floor((KNOWLEDGE.schoolPerDay * teachers * academy) / 2000));
   }
 }
 
@@ -74,4 +78,5 @@ export function advanceResearch(world: World): void {
   post(world, { causeId: `discovery:${project}`, transfers: [{ source: projectAccount(project), destination: 'external:research', commodity: 'knowledge', quantity: cost }] });
   world.discoveries.push({ project, tick: world.tick });
   world.research = null;
+  if (project === 'roads') paveAll(world);
 }

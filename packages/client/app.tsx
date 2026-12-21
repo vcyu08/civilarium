@@ -49,7 +49,7 @@ const selectedIn = (world: World, mode: Mode, cursor: TileId | null): TileId[] =
 const byKeyboard = (event: { readonly detail: number }): boolean => event.detail === 0;
 
 /** `database` names where saves are kept, so a test can bring its own. */
-export function App({ database }: { readonly database?: string }) {
+export function App({ database, opening }: { readonly database?: string; readonly opening?: 'greybox' }) {
   const link = useRef<SimLink | null>(null);
   const [world, setWorld] = useState<World | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -79,7 +79,7 @@ export function App({ database }: { readonly database?: string }) {
         case 'Fault':
           if (packet.message.startsWith(AUTOSAVE_STOPPED)) setUnsaved(true);
           // A first visit has nothing to restore.
-          else if (!sim.world && packet.message === NO_SAVED_GAME) sim.init(SEED);
+          else if (!sim.world && packet.message === NO_SAVED_GAME) sim.init(SEED, opening);
           else if (goingBack.current && !packet.fatal) {
             goingBack.current = false;
             setRefusal(`That save could not be opened: ${packet.message}.`);
@@ -115,7 +115,7 @@ export function App({ database }: { readonly database?: string }) {
     link.current = sim;
     sim.restore({ replay: true });
     return () => { sim.close(); };
-  }, [database]);
+  }, [database, opening]);
 
   const pauseAndSave = useCallback(() => {
     const sim = link.current;
@@ -315,7 +315,7 @@ export function App({ database }: { readonly database?: string }) {
             <Button onClick={() => { link.current?.restore(); }}>Load the last save</Button>
           )}
           {problem.remedy === 'start' && <>
-            <Button onClick={() => { link.current?.init(SEED); }}>Start a new island</Button>
+            <Button onClick={() => { link.current?.init(SEED, opening); }}>Start a new island</Button>
             <p>This replaces the saved one.</p>
           </>}
         </section>

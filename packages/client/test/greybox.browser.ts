@@ -17,7 +17,7 @@ test('a passive greybox player sees Elara leave the farm for the school', { time
   const page = document.createElement('div');
   document.body.append(page);
   root = createRoot(page);
-  root.render(createElement(App, { database: `greybox-${crypto.randomUUID()}` }));
+  root.render(createElement(App, { database: `greybox-${crypto.randomUUID()}`, opening: 'greybox' }));
   await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
   const button = (name: RegExp): HTMLElement => {
     const found = [...page.querySelectorAll<HTMLElement>('button')].find((b) => name.test(b.getAttribute('aria-label') ?? b.textContent));

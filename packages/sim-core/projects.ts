@@ -12,6 +12,7 @@ import { pairKey, tilePair } from './hex.ts';
 import { post } from './ledger.ts';
 import { routeBetween } from './routes.ts';
 import { placementRules } from './sites.ts';
+import { isDiscovered } from './known.ts';
 import { planResearch } from './research.ts';
 import { allSeatsAt } from './staffing.ts';
 
@@ -61,8 +62,8 @@ function hasPathAccess(world: WorldView, tileId: TileId): boolean {
 function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevision }: PlaceBuilding): Plan<CommandRefusal> {
   // The type rules these out, but a command can arrive from a message or a save.
   if (!Object.hasOwn(facilities, recipe)) return refuse('unknown-recipe');
-  // PHASE-3: research unlocks these.
-  if (facilities[recipe].technology !== undefined) return refuse('needs-technology');
+  const { technology } = facilities[recipe];
+  if (technology !== undefined && !isDiscovered(world, technology)) return refuse('needs-technology');
   const tile = world.map.tiles[tileId - 1];
   if (!tile) return refuse('unknown-tile');
   if (world.tileRevisions[tileId - 1] !== tileRevision) return refuse('stale-tile');

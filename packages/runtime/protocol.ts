@@ -8,7 +8,8 @@ interface Packet {
 }
 
 type RequestBody =
-  | { readonly type: 'Init'; readonly seed: string }
+  /** `opening: 'greybox'` starts with the greybox's discoveries (GDD section 08). */
+  | { readonly type: 'Init'; readonly seed: string; readonly opening?: 'greybox' }
   | { readonly type: 'Queue'; readonly command: Command }
   /** Also starts the clock when it is paused. */
   | { readonly type: 'SetSpeed'; readonly speed: Speed }

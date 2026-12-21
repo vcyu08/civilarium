@@ -1,4 +1,8 @@
-import { dailyNeed, drySeason, hallCapacity, recipeOf } from '@civilarium/content';
+import { dailyNeed, drySeason, recipeOf } from '@civilarium/content';
+import { capacityOf, recipeIn } from './discoveries.ts';
+
+/** The farm's dry-season share, as research has left it. */
+const dryYieldOf = (world: WorldView): number | undefined => { const farm = recipeOf('farm'); return farm ? recipeIn(world, farm).dryYield : undefined; };
 import { dayOfTick, milliunits, multiply, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, GameDay, LedgerEntry, Milliunits, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
@@ -68,7 +72,7 @@ export function stockReport(world: WorldView, commodity: Staple): StockReport {
     .reduce((total, [account, balances]) => (account === HALL || account === RESERVED ? total : total + balances[commodity]), 0));
 
   const base = {
-    stored, waiting, capacity: hallCapacity[commodity], dailyNeed: need,
+    stored, waiting, capacity: milliunits(capacityOf(world, commodity)), dailyNeed: need,
     daysStored: need > 0 ? Math.floor(stored / need) : 0, totalUnmet: sum(shortages),
   };
   if (world.tick < TICKS_PER_DAY) return { ...base, lastDay: null, outlook: { kind: 'unknown' } };
@@ -108,7 +112,7 @@ export function dryOutlook(world: WorldView): DryOutlook | null {
   if (day < drySeason.warningDay || day >= drySeason.firstDay) return null;
   const report = stockReport(world, 'food');
   const made = report.lastDay?.made ?? [];
-  const daily = made.reduce((total, m) => total + (m.type === 'farm' ? Math.floor((m.quantity * (recipeOf('farm')?.dryYield ?? 1000)) / 1000) : m.quantity), 0);
+  const daily = made.reduce((total, m) => total + (m.type === 'farm' ? Math.floor((m.quantity * (dryYieldOf(world) ?? 1000)) / 1000) : m.quantity), 0);
   const days = drySeason.lastDay - drySeason.firstDay + 1;
   return {
     daysUntil: drySeason.firstDay - day, stored: report.stored,

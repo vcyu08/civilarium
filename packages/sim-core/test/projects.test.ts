@@ -49,9 +49,11 @@ test('an unknown tile is refused', () => {
   expectRefused(world, place(world, 'farm', id<TileId>(92)), 'unknown-tile');
 });
 
-test('Phase 2 decision 1: the school can be built from day 1, before Writing (PHASE-3)', () => {
+test('Phase 3 decision 10: the school needs Writing again', () => {
   const world = village();
-  expect(send(world, place(world, 'school', inland)).ok).toBe(true);
+  expectRefused(world, place(world, 'school', inland), 'needs-technology');
+  world.discoveries.push({ project: 'tools', tick: world.tick }, { project: 'writing', tick: world.tick });
+  expect(send(world, place(world, 'school', inland, { seq: 2 })).ok).toBe(true);
 });
 
 test('buildings that need research are refused until it exists', () => {

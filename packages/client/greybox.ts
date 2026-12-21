@@ -3,7 +3,8 @@ import { judge } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { pairKey } from './layout.ts';
 
-// PHASE-2 greybox build only (GDD section 08): opened with ?greybox, the island queues one path and a school, as a
+// PHASE-2 greybox build only (GDD section 08): opened with ?greybox, the island starts with Tools and Writing known
+// (Phase 3 decision 10 put the school behind Writing again), and queues one path and a school, as a
 // player might, so a newcomer who builds nothing still sees Elara leave the farm. It then leaves the player alone.
 
 export const isGreybox = (search: string): boolean => new URLSearchParams(search).has('greybox');

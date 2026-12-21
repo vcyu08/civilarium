@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { advance, applyCommand, canonicalText, createVillage, stateHash } from '@civilarium/sim-core';
+import { advance, applyCommand, canonicalText, createVillage, GREYBOX_KNOWN, knownFromStart, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
@@ -113,6 +113,7 @@ export class Session {
   #handle(request: Request, now: number): void {
     if (request.type === 'Init') {
       const world = createVillage(request.seed);
+      if (request.opening === 'greybox') knownFromStart(world, GREYBOX_KNOWN);
       this.#open(world, [], []);
       this.#store(async () => {
         this.#saving = true;

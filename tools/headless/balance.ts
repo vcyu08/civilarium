@@ -1,6 +1,6 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { PlaceBuilding, PlacePath, TileId, World } from '@civilarium/contracts';
-import { addEdge, applyCommand, createVillage, idleAdults, judge, population, runUntil, tilePair } from '@civilarium/sim-core';
+import { addEdge, applyCommand, createVillage, GREYBOX_KNOWN, idleAdults, judge, knownFromStart, population, runUntil, tilePair } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 
 // Phase 2 Task 14: the passive village over many seeds. Reported, not tuned: only Aurel has targets.
@@ -71,9 +71,13 @@ function runTill(world: World, done: () => boolean): number | null {
   return done() ? 451 : null;
 }
 
-/** The same village, but the player builds one path and a school on day 1 and then does nothing else. */
+/**
+ * The same village, but the player builds one path and a school on day 1 and then does nothing else. The island
+ * starts with Writing known, the greybox opening, as Phase 2 measured it; Phase 3 Task 11 measures real openings.
+ */
 export function schoolRun(seed: string): SchoolReport {
   const world = createVillage(seed);
+  knownFromStart(world, GREYBOX_KNOWN);
   const none = { seed, schoolDay: null, elaraMoves: 0, firstMoveAfter: null };
   const steps = plan(world);
   if (!steps || !applyCommand(world, steps.path, citizenRules).ok) return none;

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { Command, World } from '@civilarium/contracts';
-import { applyCommand, createVillage, runUntil } from '@civilarium/sim-core';
+import { applyCommand, createVillage, GREYBOX_KNOWN, knownFromStart, runUntil } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { greyboxStep } from '../greybox.ts';
 
@@ -14,6 +14,7 @@ const send = (world: World, step: ReturnType<typeof greyboxStep>): void => {
 
 test('a path first, nothing while it is built, then the school; Elara moves at the first month close', () => {
   const world = createVillage('aurel');
+  knownFromStart(world, GREYBOX_KNOWN);
   const path = greyboxStep(world);
   expect(path?.type).toBe('PlacePath');
   send(world, path);

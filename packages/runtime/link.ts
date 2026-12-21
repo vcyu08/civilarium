@@ -31,7 +31,7 @@ export class SimLink {
   /** Why the simulation stopped, if it did. */
   get fault(): string | null { return this.#fault; }
 
-  init(seed: string): void { this.#post({ type: 'Init', seed }); }
+  init(seed: string, opening?: 'greybox'): void { this.#post(opening ? { type: 'Init', seed, opening } : { type: 'Init', seed }); }
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
   pause(): void { this.#post({ type: 'Pause' }); }
   checkpoint(): void { this.#post({ type: 'Checkpoint' }); }

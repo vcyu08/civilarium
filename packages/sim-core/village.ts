@@ -1,4 +1,4 @@
-import { BEDS_PER_HOUSE, dailyNeed, driftwood, hallCapacity, recipeOf, startingStock } from '@civilarium/content';
+import { BEDS_PER_HOUSE, dailyNeed, driftwood, EFFECTS, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
 import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
@@ -6,7 +6,8 @@ import type { Rules } from './clock.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
-import { dailyOutput, terrainBonus } from './production.ts';
+import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
+import { dailyOutput } from './production.ts';
 import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
 import { planCommand } from './projects.ts';
@@ -72,15 +73,19 @@ function deliverWaiting(world: World): void {
 
 function produce(world: World): void {
   const day = dayOfTick(world.tick);
+  const worked = world.buildings.filter((b) => b.type === 'farm' && laborAt(world, b) > 0).map((b) => b.id);
+  const watered = irrigate(world, worked, multiply(dailyNeed.water, population(world)));
   world.buildings = world.buildings.map((building) => {
-    const recipe = recipeOf(building.type);
-    if (!recipe) return building;
+    const base = recipeOf(building.type);
+    if (!base) return building;
+    const recipe = recipeIn(world, base);
     const labor = laborAt(world, building);
+    const bonus = bonusAt(world, building.type, recipe, building.tileId) + (watered.has(building.id) ? EFFECTS.irrigationBonus : 0);
     if (recipe.seam && labor > 0) openSeams(world, building);
     const seam = recipe.seam ? seamLeft(world, building.id) : null;
     const made = dailyOutput(
       recipe, shiftsAt(world, building).length, day, building.remainder, labor,
-      terrainBonus(recipe, world.map.river, building.tileId), seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1,
+      bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1,
     );
     // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
     const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 } : made;
@@ -121,7 +126,7 @@ function consume(world: World): void {
 /** TDD section 03 puts waste after consumption, so a full store still keeps what is left once everyone has eaten. */
 function discardOverflow(world: World): void {
   const transfers = GOODS.flatMap((commodity): Transfer[] => {
-    const over = balance(world, HALL, commodity) - hallCapacity[commodity];
+    const over = balance(world, HALL, commodity) - capacityOf(world, commodity);
     return over > 0 ? [{ source: HALL, destination: 'external:waste', commodity, quantity: milliunits(over) }] : [];
   });
   if (transfers.length > 0) post(world, { causeId: 'storage-full', transfers });

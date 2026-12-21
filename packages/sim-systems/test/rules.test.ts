@@ -24,7 +24,7 @@ test('the same commands still give the same island under the game rules of this 
   const coast = at(0, 5);
   runUntil(world, [{ tick: tick(6), command: place(world, 'dock', coast) }], firstTickOfDay(gameDay(451)), citizenRules);
   expect([rulesHash, stateHash(world)]).toEqual([
-    'c97da2a0175ff6398f1023da8b045537c618e51fa4935f0481fdb9dd6f66d7a5',
-    'fc97b7670e2501a7a402988a014903c2f25c3b4ddd57683f0d6b5193398fd3d5',
+    'ec0773f2fab361db9e48cef78298c446d760854d5cce952a63f7e836f1d5bf1f',
+    '8674df7ac6e46070ebd0e0521f1e7a0f0c17e3829eeb91877012da9d1ce916a0',
   ]);
 });
