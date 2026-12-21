@@ -24,8 +24,17 @@ test('changing any balance number changes the hash, fractions included', () => {
 test('the same commands still give the same island under this rules version', () => {
   const world = village();
   runUntil(world, [{ tick: tick(6), command: place(world, 'dock', coast) }], firstTickOfDay(gameDay(451)), villageRules);
-  expect([rulesHash, stateHash(world)]).toEqual([
+  // Schema version 2 only added stores that stay empty here, so without them the state is the Phase 1 one, byte for byte.
+  const { citizens, households, ...rest } = world;
+  const phase1 = { ...rest, schemaVersion: '1', buildings: world.buildings.map((b) => {
+    const copy: Partial<typeof b> = { ...b };
+    delete copy.assignedIds;
+    return copy;
+  }) };
+  expect([citizens, households, world.buildings.flatMap((b) => b.assignedIds)]).toEqual([[], [], []]);
+  expect([rulesHash, stateHash(phase1)]).toEqual([
     '562cb207e4a1fd989f1c59dc78f3027f9f2da64bc78877f4e312789498b0ef96',
     'e1c36ea0e87037c2b827dc4752195caf5be0026144eafc81a24224f7ce746ff4',
   ]);
+  expect(stateHash(world)).toBe('c79690a3d5bd54a07cef853c749964a02792ca2c7bbf106a1e49d30073d37610');
 });

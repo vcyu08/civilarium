@@ -15,7 +15,7 @@ function at(q: number, r: number): TileId {
 function addBuilding(world: World, type: BuildingType, tileId: TileId, workers: number): BuildingId {
   const { id, cursor } = allocateId<BuildingId>(world.nextId);
   world.nextId = cursor;
-  world.buildings.push({ id, type, tileId, workers, remainder: 0 });
+  world.buildings.push({ id, type, tileId, workers, assignedIds: [], remainder: 0 });
   return id;
 }
 

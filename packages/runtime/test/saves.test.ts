@@ -4,6 +4,7 @@ import type { Command, LoggedCommand } from '@civilarium/contracts';
 import { createVillage, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
 import { makeSave, SaveFile } from '../saves.ts';
 import { MemoryShelf } from '../shelf.ts';
+import { family } from '../../sim-systems/test/family.ts';
 
 const entry = (seq: number, at: number): LoggedCommand<Command> =>
   ({ tick: tick(at), command: { type: 'CancelProject', seq, tick: tick(at), queueId: 5 as never, targetRevision: 0 } });
@@ -54,7 +55,7 @@ test('a damaged save is passed over for the one before it', async () => {
 });
 
 test('a save from other rules or a newer format is refused with a reason and left alone', async () => {
-  for (const [change, reason] of [[{ rulesHash: 'other' }, 'different rules'], [{ schemaVersion: '2' }, 'newer version']] as const) {
+  for (const [change, reason] of [[{ rulesHash: 'other' }, 'different rules'], [{ schemaVersion: '3' }, 'newer version'], [{ schemaVersion: '1' }, 'earlier version']] as const) {
     const shelf = new MemoryShelf();
     const world = { ...createVillage('aurel'), ...change };
     const save = makeSave(world, 0);
@@ -95,4 +96,24 @@ test('truncating drops later commands and only the saves that depend on them', a
   expect(after.commands).toHaveLength(1);
   expect(after.saves.map((s) => s.save.tick).sort((a, b) => a - b)).toEqual([4, 8]);
   expect((await file.load()).save.tick).toBe(8);
+});
+
+test('a save with citizens and households reloads to the same hash', async () => {
+  const world = family();
+  runUntil(world, [], tick(8), villageRules);
+  const file = new SaveFile(new MemoryShelf());
+  await file.write(0, [], makeSave(world, 0));
+  const { save } = await file.load();
+  expect(save.snapshot.citizens).toHaveLength(2);
+  expect(stateHash(save.snapshot)).toBe(stateHash(world));
+});
+
+test('a save whose references are broken is refused with the reason and left alone', async () => {
+  const world = family();
+  world.citizens = world.citizens.map((c) => ({ ...c, homeId: null }));
+  const save = makeSave(world, 0);
+  const shelf = new MemoryShelf();
+  await shelf.apply({ save: { slot: 0, save }, active: 0 });
+  await expect(new SaveFile(shelf).load()).rejects.toThrow(/damaged.*has no home/);
+  expect((await shelf.read()).saves).toEqual([{ slot: 0, save }]);
 });

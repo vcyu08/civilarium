@@ -47,7 +47,7 @@ Task 14 therefore measures this over 100 seeds. If the Aurel seed itself misses 
 
 Do them in order. Each one ends with a passing test or a visible result, never a judgement call.
 
-### 1. Citizen and household records
+### 1. Citizen and household records ✅
 Create `sim-systems`. Add the Citizen and Household records from TDD section 02, with references checked on load. Raise the save format to version 2. Phase 1 saves are refused with a reason and left untouched, because save migration belongs to Phase 6.
 **Done when:** tests reject a duplicate ID, a missing home and a worker listed in two buildings, and a save with citizens reloads to the same hash.
 

@@ -7,9 +7,15 @@ export type Centicoins = number & { readonly [unit]: 'centicoins' };
 /** Goods, in thousandths of a unit (TDD section 02). */
 export type Milliunits = number & { readonly [unit]: 'milliunits' };
 export type Amount = Centicoins | Milliunits;
+/**
+ * A fraction in thousandths, so 1.3 is 1300. Skill, ramp and weights change in fixed steps (M14), and a float would
+ * drift as the steps add up (TDD section 02).
+ */
+export type Permille = number & { readonly [unit]: 'permille' };
 
 export const centicoins = (value: number): Centicoins => safeInteger(value, 'centicoins') as Centicoins;
 export const milliunits = (value: number): Milliunits => safeInteger(value, 'milliunits') as Milliunits;
+export const permille = (value: number): Permille => safeInteger(value, 'permille') as Permille;
 
 /**
  * Scales a decimal to its stored integer. 1.15 * 100 is not exactly 115 in floating point, so round first,

@@ -38,7 +38,7 @@ export function dockedStart(): World {
   if (!tile || !beside) throw new Error('no free tile for the dock');
   // Next to the village, so no work is lost to the commute. Placement rules have their own tests.
   addEdge(world, tilePair(tile.id, beside));
-  world.buildings.push({ id: id<BuildingId>(world.nextId), type: 'dock', tileId: tile.id, workers: 3, remainder: 0 });
+  world.buildings.push({ id: id<BuildingId>(world.nextId), type: 'dock', tileId: tile.id, workers: 3, assignedIds: [], remainder: 0 });
   world.nextId = id(world.nextId + 1);
   return world;
 }

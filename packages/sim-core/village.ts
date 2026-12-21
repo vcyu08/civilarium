@@ -27,7 +27,7 @@ export function createVillage(seed: string): World {
     const { id, cursor } = allocateId<BuildingId>(world.nextId);
     world.nextId = cursor;
     world.buildings.push({
-      id, type: site.facility, tileId: site.tileId, workers: recipeOf(site.facility)?.jobs ?? 0, remainder: 0,
+      id, type: site.facility, tileId: site.tileId, workers: recipeOf(site.facility)?.jobs ?? 0, assignedIds: [], remainder: 0,
     });
   }
   for (const pair of world.map.paths) addEdge(world, pair);

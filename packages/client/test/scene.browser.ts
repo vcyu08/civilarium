@@ -25,7 +25,7 @@ function crowded(): World {
   const free = world.map.tiles.filter((t) => !taken.has(t.id) && t.terrain !== 'forest');
   free.forEach((tile, i) => {
     const type = types[i % types.length] ?? 'house';
-    if (i % 2 === 0) world.buildings.push({ id: id<BuildingId>(1000 + i), type, tileId: tile.id, workers: 2, remainder: 0 });
+    if (i % 2 === 0) world.buildings.push({ id: id<BuildingId>(1000 + i), type, tileId: tile.id, workers: 2, assignedIds: [], remainder: 0 });
     else {
       world.queue.push({ id: id<ProjectId>(1000 + i), state: i % 4 === 1 ? 'active' : 'queued', crewDays: 4, type: types[(i >> 1) % types.length] ?? 'house', tileId: tile.id });
     }

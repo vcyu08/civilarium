@@ -1,7 +1,7 @@
 // @ts-check
 import tseslint from 'typescript-eslint';
 
-const packages = ['contracts', 'content', 'sim-core', 'runtime', 'client'];
+const packages = ['contracts', 'content', 'sim-core', 'sim-systems', 'runtime', 'client'];
 
 /**
  * Allow-list of imports for a folder, so a new dependency is illegal until someone permits it.
@@ -41,15 +41,15 @@ export default tseslint.config(
   boundary(['packages/contracts/**'], []),
   boundary(['packages/content/**'], ['@civilarium/contracts']),
   boundary(['packages/sim-core/**'], ['@civilarium/contracts', '@civilarium/content']),
-  // runtime gains sim-systems when that package arrives in a later phase.
-  boundary(['packages/runtime/**'], ['@civilarium/contracts', '@civilarium/sim-core']),
+  boundary(['packages/sim-systems/**'], ['@civilarium/contracts', '@civilarium/sim-core']),
+  boundary(['packages/runtime/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
   boundary(
     ['packages/client/**'],
     ['@civilarium/contracts', '@civilarium/runtime/messages', 'react', 'react-dom/client', 'three'],
   ),
   boundary(
     ['tools/headless/**'],
-    ['@civilarium/contracts', '@civilarium/content', '@civilarium/sim-core', '@civilarium/runtime', 'node:.*'],
+    ['@civilarium/contracts', '@civilarium/content', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/runtime', 'node:.*'],
     ['client'],
   ),
   // Tests may reach for the test runner and any package they exercise.
@@ -61,8 +61,8 @@ export default tseslint.config(
   },
   {
     // TDD section 03: the same seed and log must give bit-identical state on every engine.
-    // Contracts and content are included because sim-core runs their code.
-    files: ['packages/{contracts,content,sim-core}/**'],
+    // Contracts and content are included because the simulation runs their code.
+    files: ['packages/{contracts,content,sim-core,sim-systems}/**'],
     ignores: ['packages/*/test/**'],
     rules: {
       'no-restricted-syntax': ['error',

@@ -15,6 +15,7 @@ const CHECKPOINT_TICKS = DAYS_PER_MONTH * TICKS_PER_DAY;
 const deltaParts = Object.keys({
   tick: true, nextId: true, revision: true, lastSequence: true, accounts: true, buildings: true, queue: true,
   tileRevisions: true, edgeRevisions: true, edges: true, topologyVersion: true, residents: true, crew: true,
+  citizens: true, households: true,
 } satisfies Record<keyof Changes, true>) as (keyof Changes)[];
 
 interface Sent {

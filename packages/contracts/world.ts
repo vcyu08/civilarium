@@ -1,6 +1,7 @@
-import type { BuildingId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
+import type { BuildingId, CitizenId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
 import type { Good, LedgerEntry, StoreAccount } from './ledger.ts';
 import type { IslandMap, StartFacility, TilePair } from './map.ts';
+import type { Citizen, Household } from './people.ts';
 import type { Tick } from './time.ts';
 import type { Centicoins, Milliunits } from './units.ts';
 
@@ -47,8 +48,10 @@ export interface Building {
   readonly id: BuildingId;
   readonly type: BuildingType;
   readonly tileId: TileId;
-  /** PHASE-2: a count until citizens hold jobs. */
+  /** PHASE-2: a count until citizens hold jobs. Phase 2 Task 2 replaces it with assignedIds. */
   readonly workers: number;
+  /** The citizens who work here, sorted. */
+  readonly assignedIds: readonly CitizenId[];
   /** The accumulator of TDD section 03: output too small to post yet, in billionths of a milliunit. */
   readonly remainder: number;
 }
@@ -101,13 +104,17 @@ export interface World {
   /** Rises whenever an edge is added, closed or reopened (TDD section 02). */
   topologyVersion: number;
   residents: Residents;
+  /** Sorted by ID, the dead and departed included. */
+  citizens: Citizen[];
+  /** Sorted by ID. */
+  households: Household[];
   /** PHASE-2: how many adults work on construction, as a count until citizens hold jobs. */
   crew: number;
   shortages: Shortage[];
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
@@ -116,4 +123,6 @@ export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings'
   readonly edgeRevisions: Readonly<Record<string, number>>;
   readonly edges: readonly Edge[];
   readonly shortages: readonly Shortage[];
+  readonly citizens: readonly Citizen[];
+  readonly households: readonly Household[];
 };

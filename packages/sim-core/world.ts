@@ -7,7 +7,8 @@ import { rulesHash } from './rules.ts';
 export function createWorld(seed: string): World {
   const map = createIsland(seed);
   return {
-    schemaVersion: '1',
+    // Version 2 added citizens and households (Phase 2).
+    schemaVersion: '2',
     rulesHash,
     seed,
     map,
@@ -25,6 +26,8 @@ export function createWorld(seed: string): World {
     edges: [],
     topologyVersion: 0,
     residents: { adults: 0, children: 0 },
+    citizens: [],
+    households: [],
     crew: 0,
     shortages: [],
   };

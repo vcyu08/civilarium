@@ -1,12 +1,14 @@
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 import { rulesHash, stateHash } from '@civilarium/sim-core';
+import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
 const SLOTS = [0, 1, 2] as const;
-const SCHEMA_VERSION = '1';
+/** Version 2 added citizens and households. PHASE-6: migrating older saves; until then they are refused, untouched. */
+const SCHEMA_VERSION = 2;
 
 /** Copies the world, so play can go on while the save is written. */
 export function makeSave(world: World, logCursor: number, checksum = stateHash(world)): Save {
@@ -15,10 +17,16 @@ export function makeSave(world: World, logCursor: number, checksum = stateHash(w
 
 /** Why a save cannot be used, or null. */
 function problemWith(save: Save): string | null {
-  if (save.snapshot.schemaVersion !== SCHEMA_VERSION) return 'this save was made by a newer version of the game';
+  const version = Number(save.snapshot.schemaVersion);
+  if (Number.isSafeInteger(version) && version < SCHEMA_VERSION) {
+    return 'this save was made by an earlier version of the game, which this one cannot open yet';
+  }
+  if (version !== SCHEMA_VERSION) return 'this save was made by a newer version of the game';
   if (save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash) return 'this save was made with different rules';
   if (save.snapshot.tick !== save.tick || stateHash(save.snapshot) !== save.checksum) return 'this save is damaged';
-  return null;
+  // TDD section 02: broken references are refused at load. The hash is checked first, so this reads only trusted bytes.
+  const [problem] = peopleProblems(save.snapshot);
+  return problem === undefined ? null : `this save is damaged: ${problem}`;
 }
 
 type Summary = Pick<Save, 'tick' | 'logCursor'>;

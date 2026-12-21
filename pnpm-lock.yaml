@@ -257,6 +257,9 @@ importers:
       '@civilarium/sim-core':
         specifier: workspace:*
         version: link:../sim-core
+      '@civilarium/sim-systems':
+        specifier: workspace:*
+        version: link:../sim-systems
 
   packages/sim-core:
     dependencies:
@@ -266,6 +269,15 @@ importers:
       '@civilarium/contracts':
         specifier: workspace:*
         version: link:../contracts
+
+  packages/sim-systems:
+    dependencies:
+      '@civilarium/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civilarium/sim-core':
+        specifier: workspace:*
+        version: link:../sim-core
 
   tools/headless:
     dependencies:

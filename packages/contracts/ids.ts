@@ -9,6 +9,8 @@ export type BuildingId = Id<'building'>;
 export type ProjectId = Id<'project'>;
 export type EdgeId = Id<'edge'>;
 export type TransactionId = Id<'transaction'>;
+export type CitizenId = Id<'citizen'>;
+export type HouseholdId = Id<'household'>;
 
 /** The World record's `nextId` (TDD section 02). It only moves forward, so no ID recycles within a branch. */
 export type IdCursor = Id<'cursor'>;

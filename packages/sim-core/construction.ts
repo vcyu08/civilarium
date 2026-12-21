@@ -11,7 +11,7 @@ export function updateConstruction(world: World): void {
     else {
       const { id, cursor } = allocateId<BuildingId>(world.nextId);
       world.nextId = cursor;
-      world.buildings.push({ id, type: done.type, tileId: done.tileId, workers: 0, remainder: 0 });
+      world.buildings.push({ id, type: done.type, tileId: done.tileId, workers: 0, assignedIds: [], remainder: 0 });
     }
     world.queue = world.queue.slice(1);
     touchTarget(world, done);
