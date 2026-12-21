@@ -112,3 +112,33 @@ export function planSale(world: WorldView, { seq, sellerId, buyerId, commodity, 
     ],
   };
 }
+
+export interface BudgetView {
+  readonly currency: boolean;
+  readonly treasury: number;
+  /** Ten-thousandths of a coin a unit. */
+  readonly foodPrice: number;
+  readonly payroll: World['payroll'];
+  readonly workersPaid: number;
+  readonly policy: World['policy'];
+  readonly pending: World['pendingPolicy'];
+  readonly reserve: number;
+  /** Households whose wallets cannot pay for a day's food at today's price (GDD section 02). */
+  readonly shortOfMoney: number;
+}
+
+/** The budget panel (Phase 3 Task 10): wages, treasury, prices and the reserve controls. */
+export function budgetView(world: WorldView): BudgetView {
+  const lastPay = [...world.ledger].reverse().find((e) => e.causeId === 'wages');
+  const paidAt = lastPay?.tick;
+  const short = world.households.filter((h) => {
+    const wallets = walletsOf(world, h.memberIds);
+    return wallets.length > 0 && wallets.reduce((s, w) => s + balance(world, w, 'coins'), 0) < costOf(rationed(world, wallets.length), world.foodPrice);
+  }).length;
+  return {
+    currency: hasCurrency(world), treasury: world.accounts[TREASURY] ? balance(world, TREASURY, 'coins') : balance(world, HALL, 'coins'),
+    foodPrice: world.foodPrice, payroll: world.payroll,
+    workersPaid: paidAt === undefined ? 0 : world.ledger.filter((e) => e.causeId === 'wages' && e.tick === paidAt).length,
+    policy: world.policy, pending: world.pendingPolicy, reserve: reserveOf(world), shortOfMoney: hasCurrency(world) ? short : 0,
+  };
+}

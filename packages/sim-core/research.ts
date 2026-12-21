@@ -54,14 +54,68 @@ export function addKnowledge(world: World, causeId: string, source: `external:${
   post(world, { causeId, transfers: [{ source, destination: KNOWLEDGE_POOL, commodity: 'knowledge', quantity: milliunits(quantity) }] });
 }
 
-/** Day close: the hall's 0.25, and each school's 2 at full staffing (3 with Academy), shared by its teachers at work. */
-export function makeKnowledge(world: World): void {
-  addKnowledge(world, 'knowledge:hall', 'external:hall-study', KNOWLEDGE.hallPerDay);
+interface Source {
+  readonly causeId: string;
+  readonly source: `external:${string}`;
+  readonly quantity: number;
+}
+
+/** Where today's knowledge comes from: the hall's 0.25, and each school's 2 at full staffing (3 with Academy). */
+function sources(world: WorldView): Source[] {
   const academy = isDiscovered(world, 'academy') ? EFFECTS.academySchool : 1000;
-  for (const school of world.buildings.filter((b) => b.type === 'school')) {
-    const teachers = shiftsAt(world, school).length;
-    addKnowledge(world, `building:${school.id}`, 'external:teaching', Math.floor((KNOWLEDGE.schoolPerDay * teachers * academy) / 2000));
-  }
+  return [
+    { causeId: 'knowledge:hall', source: 'external:hall-study', quantity: KNOWLEDGE.hallPerDay },
+    ...world.buildings.filter((b) => b.type === 'school').map((school): Source => ({
+      causeId: `building:${school.id}`, source: 'external:teaching',
+      quantity: Math.floor((KNOWLEDGE.schoolPerDay * shiftsAt(world, school).length * academy) / 2000),
+    })),
+  ];
+}
+
+/** Day close: each source adds its knowledge to the pool. */
+export function makeKnowledge(world: World): void {
+  for (const { causeId, source, quantity } of sources(world)) addKnowledge(world, causeId, source, quantity);
+}
+
+/** Knowledge a day at today's staffing, in thousandths. */
+export const knowledgePerDay = (world: WorldView): number => sources(world).reduce((sum, s) => sum + s.quantity, 0);
+
+/** Knowledge waiting in the pool for a project. */
+export const poolOf = (world: WorldView): number => (world.accounts[KNOWLEDGE_POOL] ? balance(world, KNOWLEDGE_POOL, 'knowledge') : 0);
+
+export interface ProjectView {
+  readonly project: ResearchId;
+  readonly era: Era;
+  readonly cost: number;
+  readonly points: number;
+  readonly chosen: boolean;
+  readonly status: 'discovered' | 'open' | 'era-locked' | 'needs-prerequisite';
+  /** Projects still to discover first, prerequisites of prerequisites included, in the table's order. */
+  readonly first: readonly ResearchId[];
+  /** Knowledge still needed for those and this one, less what waits in the pool. */
+  readonly remaining: number;
+  /** Days at today's rate, or null with no knowledge coming in. */
+  readonly days: number | null;
+}
+
+/** The research panel (Phase 3 Task 10): every project, in the GDD's order, and what reaching it would take. */
+export function researchView(world: WorldView): ProjectView[] {
+  const rate = knowledgePerDay(world);
+  const pool = poolOf(world);
+  const before = (project: ResearchId): ResearchId[] => RESEARCH[project].requires
+    .flatMap((r) => (isDiscovered(world, r) ? [] : [...before(r), r]));
+  return RESEARCH_IDS.map((project): ProjectView => {
+    const first = RESEARCH_IDS.filter((p) => before(project).includes(p));
+    const done = isDiscovered(world, project);
+    const owed = done ? 0 : [...first, project].reduce((sum, p) => sum + RESEARCH[p].cost - pointsOf(world, p), 0);
+    const remaining = Math.max(0, owed - pool);
+    const refusal = researchRefusal(world, project);
+    return {
+      project, era: RESEARCH[project].era, cost: RESEARCH[project].cost, points: pointsOf(world, project), chosen: world.research === project,
+      status: done ? 'discovered' : refusal === 'era-locked' ? 'era-locked' : refusal === 'needs-prerequisite' ? 'needs-prerequisite' : 'open',
+      first, remaining, days: done ? 0 : rate > 0 ? Math.ceil(remaining / rate) : null,
+    };
+  });
 }
 
 /** Day close, after knowledge is made: the chosen project draws what it still needs, and completes when it has it all. */

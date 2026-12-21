@@ -1,5 +1,6 @@
 import type { World } from '@civilarium/contracts';
-import { stockReport } from '@civilarium/runtime/messages';
+import { budgetView, stockReport } from '@civilarium/runtime/messages';
+import { priceText } from './budget-panel.tsx';
 import type { StockReport } from '@civilarium/runtime/messages';
 import { amount, buildingNames, plural } from './words.ts';
 
@@ -15,6 +16,7 @@ function outlookText({ outlook, daysStored }: StockReport): string {
 /** Where food came from and went on the last full day. Every number is a sum of ledger entries. */
 export function FoodPanel({ world }: { readonly world: World }) {
   const report = stockReport(world, 'food');
+  const budget = budgetView(world);
   const { lastDay, stored, capacity, waiting, totalUnmet } = report;
   return (
     <>
@@ -22,6 +24,9 @@ export function FoodPanel({ world }: { readonly world: World }) {
       <p>{outlookText(report)}</p>
       <dl>
         <div><dt>In store</dt> <dd>{amount(stored)} of {amount(capacity)}</dd></div>
+        {budget.currency && <div><dt>Price</dt> <dd>{priceText(budget.foodPrice)}</dd></div>}
+        {budget.currency && <div><dt>Held in reserve</dt> <dd>{amount(Math.min(stored, budget.reserve))}</dd></div>}
+        {budget.shortOfMoney > 0 && <div><dt>Households that cannot afford a day's food</dt> <dd>{budget.shortOfMoney}</dd></div>}
         {waiting > 0 && <div><dt>Waiting for a path to the hall</dt> <dd>{amount(waiting)}</dd></div>}
       </dl>
       {lastDay ? (

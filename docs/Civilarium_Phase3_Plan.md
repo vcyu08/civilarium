@@ -81,7 +81,7 @@ The income term uses the expected wage (decision 6), and the job board shows it.
 Yearly opportunity draws by class, from trailing income, with acceptance by M09 (decision 7).
 **Done when:** A05 passes, and observed transitions are reported next to proposed ones.
 
-### 10. Research, budget and market in the interface
+### 10. Research, budget and market in the interface ✅
 Add a research panel, a budget panel with wages, treasury and prices, the price in the food panel, and the reserve controls. Overlays follow panels (GDD section 06).
 **Done when:** the opening decision of GDD section 01 can be made, and its cost read, from the keyboard alone.
 

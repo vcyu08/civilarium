@@ -1,10 +1,11 @@
 import { dayOfTick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
-import { dryOutlook, population, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
+import { budgetView, dryOutlook, population, researchView, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
 import type { Speed } from '@civilarium/runtime/messages';
 import type { MouseEvent } from 'react';
 import { Button } from './button.tsx';
-import { amount, plural } from './words.ts';
+import { projectNames } from './research-panel.tsx';
+import { amount, coinAmount, plural } from './words.ts';
 
 interface Props {
   readonly world: World;
@@ -22,6 +23,10 @@ interface Props {
   readonly onFind: (event: MouseEvent<HTMLElement>) => void;
   readonly jobsOpen: boolean;
   readonly onJobs: (event: MouseEvent<HTMLElement>) => void;
+  readonly researchOpen: boolean;
+  readonly onResearch: (event: MouseEvent<HTMLElement>) => void;
+  readonly budgetOpen: boolean;
+  readonly onBudget: (event: MouseEvent<HTMLElement>) => void;
 }
 
 /** GDD section 05: on Aurel the dry season is announced 30 days ahead, with the gap it would leave. */
@@ -37,7 +42,11 @@ const VISIBLE_LAG = 8;
 /** Fewer days than this in store is worth the player's attention. */
 const LOW_DAYS = 5;
 
-export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs }: Props) {
+export function TopStrip({
+  world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
+}: Props) {
+  const studying = researchView(world).find((v) => v.chosen);
+  const purse = budgetView(world).treasury;
   const open = vacancies(world).reduce((total, v) => total + v.open, 0);
   const dry = dryWarning(world);
   const food = stockReport(world, 'food').daysStored;
@@ -51,6 +60,10 @@ export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodO
         <Button className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></Button>
         <p className={low(water)}><span>Water</span> <b>{plural(water, 'day')}</b></p>
         <Button className="reading" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
+        <Button className="reading" aria-expanded={researchOpen} onClick={onResearch}>
+          <span>Research</span> <b>{studying ? `${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%` : 'none'}</b>
+        </Button>
+        <Button className="reading" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}</b></Button>
       </div>
       <div className="speeds" role="group" aria-label="Speed">
         <Button aria-pressed={speed === null} aria-label="Pause" onClick={() => { onSpeed(null); }}>

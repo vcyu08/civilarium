@@ -10,11 +10,13 @@ import { whereIs } from './citizen.ts';
 import { announce } from './announce.ts';
 import { FoodPanel } from './food-panel.tsx';
 import { greyboxStep, isGreybox } from './greybox.ts';
+import { BudgetPanel } from './budget-panel.tsx';
 import { JobBoard } from './job-board.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
 import type { Mode } from './mode.ts';
 import { PlacePanel } from './place-panel.tsx';
+import { ResearchPanel } from './research-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
@@ -29,6 +31,9 @@ interface Problem {
   /** Starting over replaces the saves, so it is offered only when nothing else is left. */
   readonly remedy: 'none' | 'load' | 'start';
 }
+
+/** Panels that are not about a place on the map. */
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -156,7 +161,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
   /** Opening anything by keyboard also opens the list of cells, because the map itself needs a pointer. */
   const begin = (next: Mode, event: { readonly detail: number; readonly currentTarget: HTMLElement }): void => {
     opener.current = event.currentTarget;
-    const onMap = next.kind !== 'food' && next.kind !== 'saves' && next.kind !== 'jobs';
+    const onMap = !OFF_MAP.has(next.kind);
     if (byKeyboard(event) && onMap) setListOpen(true);
     if (!onMap) setListOpen(false);
     go(next);
@@ -254,6 +259,10 @@ export function App({ database, opening }: { readonly database?: string; readonl
             pinned={pinnedName}
             jobsOpen={mode.kind === 'jobs'}
             onJobs={(event) => { if (mode.kind === 'jobs') close(); else begin({ kind: 'jobs' }, event); }}
+            researchOpen={mode.kind === 'research'}
+            onResearch={(event) => { if (mode.kind === 'research') close(); else begin({ kind: 'research' }, event); }}
+            budgetOpen={mode.kind === 'budget'}
+            onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
             onFind={(event) => {
               if (pinned === null) return;
               opener.current = event.currentTarget;
@@ -267,7 +276,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
             onList={(event) => {
               if (listOpen) { close(); return; }
               opener.current = event.currentTarget;
-              if (mode.kind === 'food' || mode.kind === 'saves' || mode.kind === 'jobs') go(LOOKING);
+              if (OFF_MAP.has(mode.kind)) go(LOOKING);
               setListOpen(true);
             }}
             onSelect={(tile) => { go(tapTile(world, mode, tile)); }}
@@ -282,6 +291,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'saves' && <SavesPanel ticks={saves} onOpen={goBack} />}
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
+              {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}
+              {mode.kind === 'budget' && <BudgetPanel world={world} onCommand={send} />}
               {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} onCitizen={showCitizen} onBoard={() => { go({ kind: 'jobs' }); }} />}
               {mode.kind === 'citizen' && (
                 <CitizenCard
@@ -295,7 +306,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
                 />
               )}
               {refusal !== null && <p className="refusal">{refusal}</p>}
-              {listOpen && mode.kind !== 'food' && mode.kind !== 'saves' && mode.kind !== 'jobs' && (
+              {listOpen && !OFF_MAP.has(mode.kind) && (
                 <CellList
                   world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}
                   onChoose={(tile) => { go(tapTile(world, mode, tile)); }}

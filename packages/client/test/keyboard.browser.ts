@@ -173,3 +173,25 @@ test('all text reaches 7:1 and every control is at least 44 pixels, in every pan
     await press('{Escape}');
   }
 });
+
+test('the opening decision\'s research and its cost, and the reserve, with the keyboard alone (GDD section 01)', { timeout: 60_000 }, async () => {
+  await tabTo(/^\s*Research/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('The village makes 0.25 knowledge a day');
+  // Writing waits for Tools: 12 + 25 = 37 knowledge, 148 days at the hall's 0.25. Pottery and its granary: 60 days.
+  const item = (name: string): string =>
+    [...page.querySelectorAll('.projects li')].find((li) => li.querySelector('b')?.textContent === name)?.textContent ?? '';
+  expect(item('Writing')).toBe('Writing, 25 knowledge. The school.Needs Tools first. 37 knowledge in all, about 148 days at 0.25 a day.');
+  expect(item('Pottery')).toBe('Pottery, 15 knowledge. The granary.15 knowledge in all, about 60 days at 0.25 a day. Study');
+  await tabTo(/^Study Tools$/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('Studying Tools: 0 of 12.');
+  await expect.poll(() => page.querySelector('.strip')?.textContent ?? '').toContain('Tools 0%');
+
+  await tabTo(/^\s*Treasury/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('Prices, wages and the treasury arrive with Currency.');
+  await tabTo(/^30 days$/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('Food reserve (from tomorrow)');
+});

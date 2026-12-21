@@ -31,6 +31,15 @@ const refusals: Readonly<Partial<Record<string, string>>> = {
   'already-started': 'The crew has already started this.',
   'unknown-building': 'That building is no longer there.',
   'too-many-places': 'A building cannot offer more places than it has.',
+  'unknown-research': 'There is no such project.',
+  'already-discovered': 'This is already known.',
+  'era-locked': 'This era opens after three discoveries in the one before it.',
+  'needs-prerequisite': 'Study what this builds on first.',
+  'unknown-policy': 'There is no such policy.',
+  'bad-policy-value': 'Choose one of the settings shown.',
+  'unknown-household': 'That household is no longer here.',
+  'no-market': 'Private sales need a market.',
+  'bad-order': 'That sale does not add up.',
 };
 /** GDD section 03. */
 const terrain: Readonly<Partial<Record<BuildingType, string>>> = {

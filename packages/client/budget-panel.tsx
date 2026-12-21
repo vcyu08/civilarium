@@ -1,0 +1,52 @@
+import type { WorldView } from '@civilarium/contracts';
+import { budgetView } from '@civilarium/runtime/messages';
+import type { CommandContent } from '@civilarium/runtime/messages';
+import { Button } from './button.tsx';
+import { amount, coinAmount, plural } from './words.ts';
+
+// Phase 3 Task 10: the budget panel (GDD sections 05 and 06): wages, treasury and prices, and the reserve and ration
+// controls, which take effect at the next dawn.
+
+/** A price kept in ten-thousandths of a coin a unit. */
+export const priceText = (price: number): string => `${coinAmount(Math.round(price / 100))} a unit`;
+
+export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; readonly onCommand: (command: CommandContent) => void }) {
+  const b = budgetView(world);
+  const reserve = b.pending.foodReserveDays ?? b.policy.foodReserveDays;
+  const ration = b.pending.rationPercent ?? b.policy.rationPercent;
+  const later = (now: number, wanted: number) => (now === wanted ? '' : ' (from tomorrow)');
+  return (
+    <>
+      <h2>Budget</h2>
+      {b.currency ? (
+        <dl>
+          <div><dt>Treasury</dt> <dd>{coinAmount(b.treasury)} coins</dd></div>
+          <div><dt>Food price</dt> <dd>{priceText(b.foodPrice)}</dd></div>
+          <div><dt>Wages yesterday</dt> <dd>{coinAmount(b.payroll.receipts)} coins to {plural(b.workersPaid, 'worker')}, all of the day's food sales</dd></div>
+          <div><dt>Middle wage</dt> <dd>{coinAmount(b.payroll.median)} coins a day</dd></div>
+          <div><dt>Households that cannot afford a day's food</dt> <dd>{b.shortOfMoney}</dd></div>
+        </dl>
+      ) : (
+        <p>Food is shared out from the hall for free. Prices, wages and the treasury arrive with Currency. The public purse holds {coinAmount(b.treasury)} coins.</p>
+      )}
+      <section aria-label="Food reserve">
+        <h3>Food reserve{later(b.policy.foodReserveDays, reserve)}</h3>
+        <p>Food held back from sale: {amount(b.reserve)} now. Emergency meals still come from it.</p>
+        <div role="group" aria-label="Days of food in reserve">
+          {[0, 15, 30].map((days) => (
+            <Button key={days} aria-pressed={reserve === days} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'foodReserve', value: days }); }}>{days} days</Button>
+          ))}
+        </div>
+      </section>
+      <section aria-label="Ration">
+        <h3>Ration{later(b.policy.rationPercent, ration)}</h3>
+        <p>A smaller ration stretches the stores but leaves need unmet.</p>
+        <div role="group" aria-label="Share of need eaten">
+          {[80, 100].map((percent) => (
+            <Button key={percent} aria-pressed={ration === percent} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'ration', value: percent }); }}>{percent}%</Button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
