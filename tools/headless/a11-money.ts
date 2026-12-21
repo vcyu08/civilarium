@@ -1,0 +1,43 @@
+import { firstTickOfDay, gameDay } from '@civilarium/contracts';
+import type { World } from '@civilarium/contracts';
+import { auditLedger, balance, createVillage, knownFromStart, runUntil, TREASURY, WAGE_POOL } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
+
+function check(ok: boolean, what: string): void {
+  if (!ok) throw new Error(what);
+}
+
+const islandCoins = (world: World): number =>
+  Object.keys(world.accounts).reduce((sum, account) => sum + balance(world, account as `store:${string}`, 'coins'), 0);
+
+/**
+ * A11: run 360 days after Currency at default policies (TDD section 11). Aurel starts with Currency known and plays
+ * passively under the game's rules. Each day: the island's coins change only by the day's logged outside sources and
+ * sinks (arrivals bring coins and departures take theirs; TDD section 06, "the total changes only through logged
+ * sources and sinks"), the day's wages equal its food receipts, the wage pool ends empty, and no account is negative.
+ * PHASE-3 Task 7 adds the price clause: food stays at 0.6 while every household can afford its need.
+ */
+export function a11Money(): void {
+  const world = createVillage('aurel');
+  knownFromStart(world, ['tools', 'writing', 'currency']);
+  let coins = islandCoins(world);
+  let receiptsTotal = 0;
+  for (let day = 1; day <= 360; day += 1) {
+    const from = world.ledger.length;
+    runUntil(world, [], firstTickOfDay(gameDay(day + 1)), citizenRules);
+    const today = world.ledger.slice(from).filter((e) => e.commodity === 'coins');
+    const outside = today.reduce((sum, e) => sum + (e.source.startsWith('external:') ? e.quantity : 0) - (e.destination.startsWith('external:') ? e.quantity : 0), 0);
+    const now = islandCoins(world);
+    check(now === coins + outside, `day ${day}: coins ${now / 100}, expected ${(coins + outside) / 100}`);
+    coins = now;
+    const receipts = today.filter((e) => e.destination === WAGE_POOL).reduce((sum, e) => sum + e.quantity, 0);
+    const wages = today.filter((e) => e.source === WAGE_POOL).reduce((sum, e) => sum + e.quantity, 0);
+    check(wages === receipts, `day ${day}: wages ${wages / 100} but receipts ${receipts / 100}`);
+    check(balance(world, WAGE_POOL, 'coins') === 0, `day ${day}: the wage pool kept a balance`);
+    receiptsTotal += receipts;
+    for (const [account, held] of Object.entries(world.accounts)) check(held.coins >= 0, `day ${day}: ${account} is negative`);
+  }
+  check(receiptsTotal > 0, 'no food was ever sold');
+  check(balance(world, TREASURY, 'coins') >= 0, 'the treasury is negative');
+  check(auditLedger(world).length === 0, 'ledger problems');
+}

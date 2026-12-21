@@ -8,6 +8,7 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
+import { payWages, sellFood } from './money.ts';
 import { dailyOutput } from './production.ts';
 import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
@@ -161,7 +162,9 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     makeKnowledge(world);
     advanceResearch(world);
     deliverWaiting(world);
+    sellFood(world);
     consume(world);
+    payWages(world);
     discardOverflow(world);
   },
   monthClose: arrive,

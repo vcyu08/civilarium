@@ -49,3 +49,10 @@ export const EFFECTS = {
   /** Crop rotation: the dry-season penalty falls from 40% to 20%, so farms keep 0.8. */
   cropRotationDryYield: 800,
 } as const;
+
+/**
+ * Currency (GDD section 05; TDD M03 and the island budget): households buy food from the hall at the market price,
+ * starting at 0.6 coin a unit, in hundredths of a coin per unit. Water stays free (Phase 3 decision 4: staples are
+ * food here).
+ */
+export const MONEY = { foodPrice: 60 } as const;

@@ -3,6 +3,7 @@ import { a02Drought } from './a02-drought.ts';
 import { a03Labor } from './a03-labor.ts';
 import { a06Terrain } from './a06-terrain.ts';
 import { a07Replay } from './a07-replay.ts';
+import { a11Money } from './a11-money.ts';
 
 /** A release fixture from TDD section 11. `run` throws or rejects when its required result is not met. */
 export interface Fixture {
@@ -17,4 +18,5 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A03', run: a03Labor },
   { id: 'A06', run: a06Terrain },
   { id: 'A07', run: a07Replay },
+  { id: 'A11', run: a11Money },
 ];

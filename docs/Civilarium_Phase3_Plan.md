@@ -65,7 +65,7 @@ Each has its effect: Tools, Pottery, Nets, Cisterns, Writing, Roads, Irrigation,
 Build the granary, market, workshop and clinic, which makes twelve buildings in all. The workshop uses 1 wood and 1 stone a day for up to three adjacent farms. The clinic halves excess illness for 24 residents.
 **Done when:** every building can be placed only after its discovery, and its inputs and outputs balance in the ledger.
 
-### 6. Currency, wages and the treasury
+### 6. Currency, wages and the treasury ✅
 Wallets, the wage pool and the treasury follow TDD section 06. Households pool their wallets.
 **Done when:** A11 passes. Total coins stay constant to the hundredth for 360 days, each day's wages equal that day's staple receipts, and no balance goes negative.
 
