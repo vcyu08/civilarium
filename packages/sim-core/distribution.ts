@@ -1,6 +1,7 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { WorldView } from '@civilarium/contracts';
 import { balance } from './ledger.ts';
+import { WAGE_POOL } from './money.ts';
 import { livingCitizens } from './people.ts';
 
 // Phase 4 Task 1: M04 distribution and solvency (TDD section 06). Liquid wealth is the citizens' wallets, the treasury
@@ -91,7 +92,7 @@ export function distributionView(world: WorldView): DistributionView {
     wallets: balances.length,
     gini: typeof measure === 'string' ? measure : thousandths(measure),
     lorenz: lorenz(balances),
-    grossIncome: recent.filter((e) => e.causeId === 'wages').reduce((s, e) => s + e.quantity, 0),
+    grossIncome: recent.filter((e) => e.causeId === 'wages' && e.source === WAGE_POOL).reduce((s, e) => s + e.quantity, 0),
     foodCoverage: eaten + missed === 0 ? 1000 : Math.floor((eaten * 1000) / (eaten + missed)),
     mobility: { up: moved(true), down: moved(false), stayed: draws.length - moved(true) - moved(false) },
   };

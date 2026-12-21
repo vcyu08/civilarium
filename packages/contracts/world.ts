@@ -137,6 +137,8 @@ export interface Policy {
   /** Whole coins per student a month, paid from the treasury at month close. */
   readonly tuitionGrant: number;
   readonly marketFeePercent: number;
+  /** Taken from each wage at payment; 20 needs Ledgers (GDD section 04). */
+  readonly incomeTaxPercent: number;
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */

@@ -61,7 +61,7 @@ Decisions 3 and 4.
 Open and closed immigration; grants of 0 or 5 coins per student a month from uncommitted funds; the market fee as a 0 or 5% policy in place of the constant. Each applies at next dawn and shows its budget effect before confirmation.
 **Done when:** closed immigration stops arrivals from the next month close; four grants of 5 move 20 coins; a fee of 0 lets a 20-coin sale pay the seller 20.
 
-### 4. Income tax and liabilities
+### 4. Income tax and liabilities ✅
 Decisions 1 and 2. A11 gains a tax case and A04 a no-fee case.
 **Done when:** a 10-coin payroll at 20% gives the worker 8 and the treasury 2; commitments never exceed uncommitted funds; a commitment that cannot be met is cut and logged, and no account goes negative.
 

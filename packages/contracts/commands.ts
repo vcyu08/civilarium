@@ -67,7 +67,7 @@ export interface SetResearch extends Targeted {
 
 /** Phase 3 decision 5: the food reserve (0, 15 or 30 days) or the ration (80 or 100%), applied at the next dawn. */
 /** GDD section 04's controls that Phase 4 builds so far. Immigration is 1 open, 0 closed. */
-export type PolicyName = 'foodReserve' | 'ration' | 'immigration' | 'tuitionGrant' | 'marketFee';
+export type PolicyName = 'foodReserve' | 'ration' | 'immigration' | 'tuitionGrant' | 'marketFee' | 'incomeTax';
 
 export interface SetPolicy extends Targeted {
   readonly type: 'SetPolicy';
@@ -93,7 +93,9 @@ export type CommandRefusal =
   | 'unknown-project' | 'already-started'
   | 'unknown-building' | 'too-many-places'
   | 'unknown-research' | 'already-discovered' | 'era-locked' | 'needs-prerequisite'
-  | 'unknown-policy' | 'bad-policy-value' | 'unknown-household' | 'no-market' | 'bad-order';
+  | 'unknown-policy' | 'bad-policy-value' | 'unknown-household' | 'no-market' | 'bad-order'
+  /** Phase 4 decision 1: a grant may not promise more than the treasury holds. */
+  | 'over-commitment';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

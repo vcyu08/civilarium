@@ -1,7 +1,9 @@
+import { coins } from '@civilarium/contracts';
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
-import { dawnWorks, villageRules, payGrants, planBudgets } from '@civilarium/sim-core';
+import { balance, dawnWorks, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
 import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
+import { record } from './events.ts';
 import { endIllness, fallIll } from './illness.ts';
 import { reconsiderJobs, seekJobs } from './jobs.ts';
 import { resolveArrival, resolveDepartures } from './migration.ts';
@@ -38,7 +40,8 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     reconsiderJobs(world);
     yearlyMobility(world);
     fallIll(world);
-    payGrants(world);
+    const cut = payGrants(world);
+    if (cut.length > 0) record(world, 'grant-cut', cut, { measurements: { owed: coins(world.policy.tuitionGrant), treasury: balance(world, TREASURY, 'coins') } });
     planBudgets(world);
   },
 };

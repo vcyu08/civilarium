@@ -60,10 +60,10 @@ export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 60
 
 /** GDD section 05: the policies' choices and where they start. */
 export const POLICY_CHOICES = {
-  foodReserve: [0, 15, 30], ration: [80, 100], immigration: [0, 1], tuitionGrant: [0, 5], marketFee: [0, 5],
+  foodReserve: [0, 15, 30], ration: [80, 100], immigration: [0, 1], tuitionGrant: [0, 5], marketFee: [0, 5], incomeTax: [0, 10, 20],
 } as const;
 /** The fee starts at 5%, as Phase 3's constant did; grants start at 0, and immigration open (GDD section 04). */
-export const POLICY_DEFAULTS = { foodReserveDays: 15, rationPercent: 100, immigration: 1, tuitionGrant: 0, marketFeePercent: 5 } as const;
+export const POLICY_DEFAULTS = { foodReserveDays: 15, rationPercent: 100, immigration: 1, tuitionGrant: 0, marketFeePercent: 5, incomeTaxPercent: 0 } as const;
 /** Which field of the world's policy each control sets, and whether it waits for Currency. */
 export const POLICY_FIELDS = {
   foodReserve: { field: 'foodReserveDays', currency: false },
@@ -71,4 +71,7 @@ export const POLICY_FIELDS = {
   immigration: { field: 'immigration', currency: false },
   tuitionGrant: { field: 'tuitionGrant', currency: true },
   marketFee: { field: 'marketFeePercent', currency: true },
+  incomeTax: { field: 'incomeTaxPercent', currency: true },
 } as const;
+/** The income tax band Ledgers opens (GDD section 03). */
+export const LEDGERS_TAX_BAND = 20;

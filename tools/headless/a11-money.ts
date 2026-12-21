@@ -18,9 +18,11 @@ const islandCoins = (world: World): number =>
  * sources and sinks"), the day's wages equal its food receipts, the wage pool ends empty, and no account is negative.
  * And food stays at 0.6 while every household can afford its need.
  */
-export function a11Money(): void {
+export function a11Money(taxPercent = 0): void {
   const world = createVillage('aurel');
-  knownFromStart(world, ['tools', 'writing', 'currency']);
+  knownFromStart(world, ['tools', 'writing', 'currency', ...(taxPercent === 20 ? ['ledgers' as const] : [])]);
+  world.policy = { ...world.policy, incomeTaxPercent: taxPercent };
+  let taxTotal = 0;
   let coins = islandCoins(world);
   let receiptsTotal = 0;
   let allAfford = true;
@@ -41,11 +43,19 @@ export function a11Money(): void {
     const receipts = today.filter((e) => e.destination === WAGE_POOL).reduce((sum, e) => sum + e.quantity, 0);
     const wages = today.filter((e) => e.source === WAGE_POOL).reduce((sum, e) => sum + e.quantity, 0);
     check(wages === receipts, `day ${day}: wages ${wages / 100} but receipts ${receipts / 100}`);
+    // Phase 4 Task 4: each worker's tax is the rounded-down share of their gross wage, taken in the same transaction.
+    for (const paid of today.filter((e) => e.source === WAGE_POOL)) {
+      const taken = today.filter((e) => e.causeId === 'wages' && e.source === paid.destination && e.destination === TREASURY && e.transactionId === paid.transactionId)
+        .reduce((sum, e) => sum + e.quantity, 0);
+      check(taken === Math.floor((paid.quantity * taxPercent) / 100), `day ${day}: ${paid.destination} paid ${taken / 100} tax on ${paid.quantity / 100}`);
+      taxTotal += taken;
+    }
     check(balance(world, WAGE_POOL, 'coins') === 0, `day ${day}: the wage pool kept a balance`);
     receiptsTotal += receipts;
     for (const [account, held] of Object.entries(world.accounts)) check(held.coins >= 0, `day ${day}: ${account} is negative`);
   }
   check(receiptsTotal > 0, 'no food was ever sold');
+  check((taxTotal > 0) === (taxPercent > 0), `tax at ${taxPercent}% collected ${taxTotal / 100}`);
   check(balance(world, TREASURY, 'coins') >= 0, 'the treasury is negative');
   check(auditLedger(world).length === 0, 'ledger problems');
 }

@@ -19,7 +19,7 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   MoveProject: { queueId: entityId, targetRevision: count, before: (value) => value === null || entityId(value) },
   SetPlaces: { buildingId: entityId, tileRevision: count, places: count },
   SetResearch: { project: (value) => value === null || typeof value === 'string' },
-  SetPolicy: { policy: (value) => typeof value === 'string' && ['foodReserve', 'ration', 'immigration', 'tuitionGrant', 'marketFee'].includes(value), value: count },
+  SetPolicy: { policy: (value) => typeof value === 'string' && ['foodReserve', 'ration', 'immigration', 'tuitionGrant', 'marketFee', 'incomeTax'].includes(value), value: count },
   SellGoods: { sellerId: entityId, buyerId: entityId, commodity: (value) => value === 'food' || value === 'water', quantity: count, price: count },
 };
 

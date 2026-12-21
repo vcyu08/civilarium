@@ -88,11 +88,19 @@ export function payWages(world: World): void {
   // The lower middle wage of an even count, so the median is a wage someone was paid.
   world.payroll = { receipts: pool, labor: total, median: sorted[Math.floor((sorted.length - 1) / 2)] ?? 0 };
   const wallet = new Map(world.citizens.map((c) => [c.id, c.walletId]));
+  // Phase 4 decision 2: income tax comes off each wage in the same transaction, rounded down for the treasury, so the
+  // ledger shows the gross wage paid and the tax taken from it.
+  const rate = world.policy.incomeTaxPercent;
   post(world, {
     causeId: 'wages',
-    transfers: shares.filter((s) => s.pay > 0).map((s): Transfer => ({
-      source: WAGE_POOL, destination: wallet.get(s.citizenId) ?? WAGE_POOL, commodity: 'coins', quantity: centicoins(s.pay),
-    })),
+    transfers: shares.filter((s) => s.pay > 0).flatMap((s): Transfer[] => {
+      const to = wallet.get(s.citizenId) ?? WAGE_POOL;
+      const tax = Math.floor((s.pay * rate) / 100);
+      return [
+        { source: WAGE_POOL, destination: to, commodity: 'coins', quantity: centicoins(s.pay) },
+        ...(tax > 0 ? [{ source: to, destination: TREASURY, commodity: 'coins' as const, quantity: centicoins(tax) }] : []),
+      ];
+    }),
   });
 }
 
@@ -141,7 +149,7 @@ export interface HouseholdBudget {
 /** The households with anyone in them, by ID, each with its budget, funds and income (GDD section 04). */
 export function householdBudgets(world: WorldView): HouseholdBudget[] {
   const from = firstTickOfDay(gameDay(Math.max(1, dayOfTick(world.tick) - DAYS_PER_MONTH)));
-  const wages = world.ledger.filter((e) => e.causeId === 'wages' && e.tick >= from && e.tick < world.tick);
+  const wages = world.ledger.filter((e) => e.causeId === 'wages' && e.source === WAGE_POOL && e.tick >= from && e.tick < world.tick);
   return world.households.filter((h) => h.memberIds.length > 0).sort((a, b) => a.id - b.id).map((h) => {
     const wallets = new Set(walletsOf(world, h.memberIds));
     return {
@@ -155,14 +163,24 @@ export function householdBudgets(world: WorldView): HouseholdBudget[] {
 export const students = (world: WorldView) => livingCitizens(world).filter((c) => c.study !== null).sort((a, b) => a.id - b.id);
 
 /**
- * Month close (Phase 4 Task 3): the treasury pays each student the tuition grant, in ID order, one transfer each,
- * cause `tuition-grant`. A grant the treasury cannot pay in full is not paid; Task 4 adds commitments.
+ * The treasury's liabilities (Phase 4 decision 1): the grants due at the next month close, at the grant in force or
+ * the one asked for. Construction materials are reserved in the hall's goods when a project is approved, not in coins.
  */
-export function payGrants(world: World): void {
+export const committedCoins = (world: WorldView, grant = world.pendingPolicy.tuitionGrant ?? world.policy.tuitionGrant): number =>
+  hasCurrency(world) ? students(world).length * coins(grant) : 0;
+
+/**
+ * Month close: the treasury pays each student the tuition grant, in ID order, one transfer each, cause `tuition-grant`.
+ * A grant it can no longer meet is cut, never paid into a negative balance; the students cut are returned, for the
+ * game's rules to record.
+ */
+export function payGrants(world: World): CitizenId[] {
   const grant = coins(world.policy.tuitionGrant);
-  if (grant === 0 || !hasCurrency(world) || !world.accounts[TREASURY]) return;
+  if (grant === 0 || !hasCurrency(world) || !world.accounts[TREASURY]) return [];
+  const cut: CitizenId[] = [];
   for (const student of students(world)) {
-    if (balance(world, TREASURY, 'coins') < grant) return;
+    if (balance(world, TREASURY, 'coins') < grant) { cut.push(student.id); continue; }
     post(world, { causeId: 'tuition-grant', transfers: [{ source: TREASURY, destination: student.walletId, commodity: 'coins', quantity: grant }] });
   }
+  return cut;
 }

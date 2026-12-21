@@ -19,6 +19,12 @@ export function grantEffect(students: number, grant: number, treasury: number): 
   return `${grant} coins to each of ${plural(students, 'student')}: ${coinAmount(cost)} a month from the treasury${months === null ? '' : `, enough for ${plural(months, 'month')} at today's balance`}.`;
 }
 
+/** What a tax would have taken from yesterday's wages, shown before it is chosen. The 20% band needs Ledgers. */
+export function taxEffect(wages: number, percent: number): string {
+  if (percent === 0) return `No tax. At 10%, yesterday's ${coinAmount(wages)} coins of wages would have given the treasury about ${coinAmount(Math.floor(wages / 10))}.`;
+  return `${percent}% of each wage goes to the treasury: about ${coinAmount(Math.floor((wages * percent) / 100))} of yesterday's ${coinAmount(wages)} coins. The 20% band needs Ledgers.`;
+}
+
 export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; readonly onCommand: (command: CommandContent) => void }) {
   const b = budgetView(world);
   const reserve = b.pending.foodReserveDays ?? b.policy.foodReserveDays;
@@ -26,6 +32,7 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
   const immigration = b.pending.immigration ?? b.policy.immigration;
   const grant = b.pending.tuitionGrant ?? b.policy.tuitionGrant;
   const fee = b.pending.marketFeePercent ?? b.policy.marketFeePercent;
+  const tax = b.pending.incomeTaxPercent ?? b.policy.incomeTaxPercent;
   const later = (now: number, wanted: number) => (now === wanted ? '' : ' (from tomorrow)');
   return (
     <>
@@ -33,6 +40,7 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
       {b.currency ? (
         <dl>
           <div><dt>Treasury</dt> <dd>{coinAmount(b.treasury)} coins</dd></div>
+          <div><dt>Uncommitted</dt> <dd>{coinAmount(b.uncommitted)} coins, after {coinAmount(b.committed)} promised to grants</dd></div>
           <div><dt>Food price</dt> <dd>{priceText(b.foodPrice)}</dd></div>
           <div><dt>Wages yesterday</dt> <dd>{coinAmount(b.payroll.receipts)} coins to {plural(b.workersPaid, 'worker')}, all of the day's food sales</dd></div>
           <div><dt>Middle wage</dt> <dd>{coinAmount(b.payroll.median)} coins a day</dd></div>
@@ -91,6 +99,17 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
           <div role="group" aria-label="Coins per student a month">
             {[0, 5].map((value) => (
               <Button key={value} aria-pressed={grant === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'tuitionGrant', value }); }}>{value} coins</Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {b.currency && (
+        <section aria-label="Income tax">
+          <h3>Income tax{later(b.policy.incomeTaxPercent, tax)}</h3>
+          <p>{taxEffect(b.payroll.receipts, tax)}</p>
+          <div role="group" aria-label="Tax on wages">
+            {[0, 10, 20].map((value) => (
+              <Button key={value} aria-pressed={tax === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'incomeTax', value }); }}>{value}%</Button>
             ))}
           </div>
         </section>

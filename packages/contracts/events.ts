@@ -5,7 +5,7 @@ import type { Tick } from './time.ts';
 export type EventId = Id<'event'>;
 
 /** The life events recorded (TDD section 02 Event); `mobility` is a yearly M08 proposal and its answer. */
-export const LIFE_EVENTS = ['job-change', 'graduation', 'birth', 'death', 'arrival', 'departure', 'mobility'] as const;
+export const LIFE_EVENTS = ['job-change', 'graduation', 'birth', 'death', 'arrival', 'departure', 'mobility', 'grant-cut'] as const;
 export type LifeEventKind = (typeof LIFE_EVENTS)[number];
 
 /** One part of an M09 utility: a weighted benefit, the walk, the switching cost or the noise. */

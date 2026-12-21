@@ -15,10 +15,12 @@ const funds = (world: World, memberIds: readonly number[]): number =>
  * two households through the market's matching and fee code. The seller's household store is given 10 food from a
  * named outside source first, and the buyer's wallets 20 coins, so the sale is the only thing that moves.
  */
-export function a04Trade(): void {
+export function a04Trade(feePercent = 5): void {
   const world = createVillage('aurel');
   knownFromStart(world, ['tools', 'writing', 'currency']);
   openTreasury(world);
+  world.policy = { ...world.policy, marketFeePercent: feePercent };
+  const fee = coins((20 * feePercent) / 100);
   const { id, cursor } = allocateId<BuildingId>(world.nextId);
   world.nextId = cursor;
   world.buildings.push({ id, type: 'market', tileId: 37 as never, assignedIds: [], remainder: 0 });
@@ -44,9 +46,9 @@ export function a04Trade(): void {
   check(!again.ok && again.reason === 'stale-sequence', 'the resent command was not refused as stale');
   const exchanges = world.ledger.filter((e) => e.causeId === `command:${sale.seq}` && e.commodity === 'food');
   check(exchanges.length === 1, `expected one exchange, got ${exchanges.length}`);
-  check(funds(world, seller.memberIds) - before.seller === coins(19), 'the seller did not gain 19');
+  check(funds(world, seller.memberIds) - before.seller === coins(20) - fee, `the seller did not gain ${20 - fee / 100}`);
   check(before.buyer - funds(world, buyer.memberIds) === coins(20), 'the buyer did not lose 20');
-  check(balance(world, TREASURY, 'coins') - before.treasury === coins(1), 'the treasury did not gain 1');
+  check(balance(world, TREASURY, 'coins') - before.treasury === fee, `the treasury did not gain ${fee / 100}`);
   check(balance(world, buyer.inventoryId, 'food') === units(10) && balance(world, seller.inventoryId, 'food') === 0, 'the food did not move');
   check(auditLedger(world).length === 0, 'ledger problems');
 }

@@ -6,8 +6,12 @@ import { a05Mobility } from './a05-mobility.ts';
 import { a06Terrain } from './a06-terrain.ts';
 import { a07Replay } from './a07-replay.ts';
 import { a11Money } from './a11-money.ts';
+import { liabilities } from './liabilities.ts';
 
-/** A release fixture from TDD section 11. `run` throws or rejects when its required result is not met. */
+/**
+ * A release fixture from TDD section 11, or a phase's exit audit. `run` throws or rejects when its required result is
+ * not met.
+ */
 export interface Fixture {
   readonly id: string;
   readonly run: () => void | Promise<void>;
@@ -18,9 +22,12 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A01', run: a01Island },
   { id: 'A02', run: a02Drought },
   { id: 'A03', run: a03Labor },
-  { id: 'A04', run: a04Trade },
+  { id: 'A04', run: () => { a04Trade(); } },
+  { id: 'A04 no fee', run: () => { a04Trade(0); } },
   { id: 'A05', run: a05Mobility },
   { id: 'A06', run: a06Terrain },
   { id: 'A07', run: a07Replay },
-  { id: 'A11', run: a11Money },
+  { id: 'A11', run: () => { a11Money(); } },
+  { id: 'A11 20% tax', run: () => { a11Money(20); } },
+  { id: 'Liabilities', run: liabilities },
 ];

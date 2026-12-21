@@ -37,6 +37,7 @@ const refusals: Readonly<Partial<Record<string, string>>> = {
   'needs-prerequisite': 'Study what this builds on first.',
   'unknown-policy': 'There is no such policy.',
   'bad-policy-value': 'Choose one of the settings shown.',
+  'over-commitment': 'The treasury cannot cover that many grants. Raise funds or wait for the month to close.',
   'unknown-household': 'That household is no longer here.',
   'no-market': 'Private sales need a market.',
   'bad-order': 'That sale does not add up.',
