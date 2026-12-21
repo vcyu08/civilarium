@@ -192,6 +192,10 @@ test('the opening decision\'s research and its cost, and the reserve, with the k
   await tabTo(/^\s*Treasury/);
   await press('{Enter}');
   await expect.poll(panel).toContain('Prices, wages and the treasury arrive with Currency.');
+  // Phase 4 Task 1: G with food coverage and mobility beside it.
+  expect(panel()).toContain('Wealth held unevenly (Gini)');
+  expect(panel()).toContain('Food coverage, last 30 days');
+  expect(panel()).toContain('Class moves this year');
   await tabTo(/^30 days$/);
   await press('{Enter}');
   await expect.poll(panel).toContain('Food reserve (from tomorrow)');

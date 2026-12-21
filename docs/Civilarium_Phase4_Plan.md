@@ -49,7 +49,7 @@ Income tax lowers take-home pay, and M09 scores income from expected wages. Wage
 
 ## Tasks
 
-### 1. M04 distribution
+### 1. M04 distribution ✅
 Gini over nonnegative citizen wallets, excluding the treasury, with wide integer sums and an O(n log n) sort. The Lorenz curve and gross monthly income are tracked apart. With n = 0 or a zero total, show no data and the reason.
 **Done when:** [0, 0, 0, 100] gives 0.75 and [10, 10, 10, 10] gives 0, and the panel shows food coverage and mobility beside G.
 

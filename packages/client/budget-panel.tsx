@@ -1,7 +1,8 @@
 import type { WorldView } from '@civilarium/contracts';
-import { budgetView } from '@civilarium/runtime/messages';
+import { budgetView, distributionView } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
+import { wealthLines } from './wealth.ts';
 import { amount, coinAmount, plural } from './words.ts';
 
 // Phase 3 Task 10: the budget panel (GDD sections 05 and 06): wages, treasury and prices, and the reserve and ration
@@ -37,6 +38,12 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
             <Button key={days} aria-pressed={reserve === days} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'foodReserve', value: days }); }}>{days} days</Button>
           ))}
         </div>
+      </section>
+      <section aria-label="Wealth">
+        <h3>Wealth</h3>
+        <dl>
+          {wealthLines(distributionView(world)).map(([term, value]) => <div key={term}><dt>{term}</dt> <dd>{value}</dd></div>)}
+        </dl>
       </section>
       <section aria-label="Ration">
         <h3>Ration{later(b.policy.rationPercent, ration)}</h3>
