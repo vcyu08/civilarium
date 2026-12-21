@@ -1,5 +1,5 @@
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
-import { dawnWorks, villageRules } from '@civilarium/sim-core';
+import { dawnWorks, villageRules, planBudgets } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
 import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
 import { endIllness, fallIll } from './illness.ts';
@@ -38,5 +38,6 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     reconsiderJobs(world);
     yearlyMobility(world);
     fallIll(world);
+    planBudgets(world);
   },
 };

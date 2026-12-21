@@ -1,5 +1,6 @@
-import { centicoins } from '@civilarium/contracts';
-import type { CitizenId, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
+import { centicoins, DAYS_PER_MONTH, dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
+import type { CitizenId, HouseholdId, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
+import { dailyNeed } from './rulebook.ts';
 import { HALL } from './accounts.ts';
 import { isDiscovered } from './known.ts';
 import { balance, openStore, post } from './ledger.ts';
@@ -111,4 +112,41 @@ export function expectedWage(world: WorldView, labor: number, counted = 0): numb
 export function incomeBenefit(world: WorldView, wage: number, table: number): number {
   if (!hasCurrency(world) || world.payroll.median <= 0) return table;
   return Math.min(1000, Math.floor((1000 * wage) / (2 * world.payroll.median)));
+}
+
+/**
+ * Month close (Phase 4 decision 3): each household's budget is its plan for the coming month, the food its members need
+ * for 30 days at the ration and today's price. Food is free before Currency, so it is 0, and water is free throughout.
+ * The budget is a view and a target, not an account, so no coin is counted twice.
+ */
+export function planBudgets(world: World): void {
+  const priced = hasCurrency(world);
+  world.households = world.households.map((h) => {
+    const need = Math.floor((h.memberIds.length * DAYS_PER_MONTH * dailyNeed.food * world.policy.rationPercent) / 100);
+    return { ...h, budget: centicoins(priced ? costOf(need, world.foodPrice) : 0) };
+  });
+}
+
+export interface HouseholdBudget {
+  readonly id: HouseholdId;
+  readonly memberIds: readonly CitizenId[];
+  /** The month plan set at the last month close, in hundredths. */
+  readonly budget: number;
+  /** The members' wallets pooled. */
+  readonly funds: number;
+  /** Wages paid to the members over the last 30 days, before any tax. */
+  readonly income: number;
+}
+
+/** The households with anyone in them, by ID, each with its budget, funds and income (GDD section 04). */
+export function householdBudgets(world: WorldView): HouseholdBudget[] {
+  const from = firstTickOfDay(gameDay(Math.max(1, dayOfTick(world.tick) - DAYS_PER_MONTH)));
+  const wages = world.ledger.filter((e) => e.causeId === 'wages' && e.tick >= from && e.tick < world.tick);
+  return world.households.filter((h) => h.memberIds.length > 0).sort((a, b) => a.id - b.id).map((h) => {
+    const wallets = new Set(walletsOf(world, h.memberIds));
+    return {
+      id: h.id, memberIds: h.memberIds, budget: h.budget, funds: householdFunds(world, h.memberIds),
+      income: wages.filter((e) => wallets.has(e.destination as StoreAccount)).reduce((s, e) => s + e.quantity, 0),
+    };
+  });
 }

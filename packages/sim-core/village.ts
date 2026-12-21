@@ -9,7 +9,7 @@ import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
 import { applyPolicies, marketDay } from './market.ts';
-import { hasCurrency, payWages } from './money.ts';
+import { hasCurrency, payWages, planBudgets } from './money.ts';
 import { dailyOutput } from './production.ts';
 import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
@@ -174,5 +174,8 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     payWages(world);
     discardOverflow(world);
   },
-  monthClose: arrive,
+  monthClose: (world) => {
+    arrive(world);
+    planBudgets(world);
+  },
 };

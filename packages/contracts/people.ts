@@ -70,7 +70,7 @@ export interface Household {
   readonly memberIds: readonly CitizenId[];
   /** A house. Null once no member lives on the island. */
   readonly dwellingId: BuildingId | null;
-  /** PHASE-4: household budgets arrive with the Society phase; until then this is 0. */
+  /** The month plan set at each month close (Phase 4 decision 3): 30 days of food at the ration and price. */
   readonly budget: Centicoins;
   readonly inventoryId: StoreAccount;
   /** What the household used this month, by good. */

@@ -1,8 +1,8 @@
 import type { WorldView } from '@civilarium/contracts';
-import { budgetView, distributionView } from '@civilarium/runtime/messages';
+import { budgetView, distributionView, householdBudgets } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
-import { wealthLines } from './wealth.ts';
+import { householdLines, wealthLines } from './wealth.ts';
 import { amount, coinAmount, plural } from './words.ts';
 
 // Phase 3 Task 10: the budget panel (GDD sections 05 and 06): wages, treasury and prices, and the reserve and ration
@@ -45,6 +45,16 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
           {wealthLines(distributionView(world)).map(([term, value]) => <div key={term}><dt>{term}</dt> <dd>{value}</dd></div>)}
         </dl>
       </section>
+      {b.currency && (
+        <section aria-label="Household budgets">
+          <h3>Household budgets</h3>
+          <dl>
+            {householdLines(householdBudgets(world), (id) => world.citizens.find((c) => c.id === id)?.name ?? '').map(([term, value]) => (
+              <div key={term}><dt>{term}</dt> <dd>{value}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
       <section aria-label="Ration">
         <h3>Ration{later(b.policy.rationPercent, ration)}</h3>
         <p>A smaller ration stretches the stores but leaves need unmet.</p>

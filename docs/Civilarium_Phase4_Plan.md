@@ -53,7 +53,7 @@ Income tax lowers take-home pay, and M09 scores income from expected wages. Wage
 Gini over nonnegative citizen wallets, excluding the treasury, with wide integer sums and an O(n log n) sort. The Lorenz curve and gross monthly income are tracked apart. With n = 0 or a zero total, show no data and the reason.
 **Done when:** [0, 0, 0, 100] gives 0.75 and [10, 10, 10, 10] gives 0, and the panel shows food coverage and mobility beside G.
 
-### 2. Inheritance and household budgets
+### 2. Inheritance and household budgets ✅
 Decisions 3 and 4.
 **Done when:** a death moves the wallet by the rule, with a logged cause, and coins stay constant across it; each household shows its month budget against its funds and income.
 
