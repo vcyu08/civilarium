@@ -2,7 +2,8 @@ import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { TileId, World } from '@civilarium/contracts';
 import { MemoryShelf, Session, SimLink } from '@civilarium/runtime';
 import type { Shelf, Speed } from '@civilarium/runtime';
-import { createVillage, runUntil, stateHash, tileIdAt, villageRules } from '@civilarium/sim-core';
+import { createVillage, runUntil, stateHash, tileIdAt } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 
 function at(q: number, r: number): TileId {
   const tile = tileIdAt(q, r);
@@ -47,7 +48,7 @@ export async function a07Replay(): Promise<void> {
   if (game.world().queue.length !== 1) throw new Error('the dock was refused');
 
   const headless = createVillage('aurel');
-  runUntil(headless, game.session.log, END, villageRules);
+  runUntil(headless, game.session.log, END, citizenRules);
   if (!headless.buildings.some((b) => b.type === 'dock')) throw new Error('the dock was never built');
   const expected = stateHash(headless);
 

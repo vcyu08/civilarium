@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'vitest';
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { balance, createVillage, HALL, runUntil, villageRules } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import { dockedStart } from '../../../tools/headless/a02-drought.ts';
 import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
 import { makeSave } from '../../runtime/saves.ts';
@@ -43,13 +44,14 @@ test('the A02 run with a dock, played in the browser, shows the food the headles
   await expect.poll(() => day(page), { timeout: 20_000, interval: 20 }).toBeGreaterThanOrEqual(451);
   press(page, /Pause/);
   // The worker may run on for a moment, and a slow machine can miss day 451, so compare on whatever day it stopped.
-  // Node tests hold the 1,166 of day 451 itself.
-  const foodOn = (shown: number): string => {
+  // Node tests hold the 1,166 of day 451 itself. The game draws illness and the frozen A02 does not, so the game's
+  // own rules with illness left out must give A02's 1,166.
+  const foodOn = (shown: number, rules: typeof citizenRules = citizenRules): string => {
     const headless = dockedStart();
-    runUntil(headless, [], firstTickOfDay(gameDay(shown)), villageRules);
+    runUntil(headless, [], firstTickOfDay(gameDay(shown)), rules);
     return amount(balance(headless, HALL, 'food'));
   };
-  expect(foodOn(451)).toBe('1,166');
+  expect(foodOn(451, { ...citizenRules, monthClose: (world) => villageRules.monthClose?.(world) })).toBe('1,166');
   await expect.poll(() => page.querySelector('.panel')?.textContent.includes(`In store ${foodOn(day(page))} of 1,200`), { timeout: 5_000 }).toBe(true);
   // Pausing saved the island where it stopped.
   await expect.poll(async () => Math.max(...(await shelf.read()).saves.map(({ save }) => save.tick)), { timeout: 5_000 }).toBeGreaterThanOrEqual(1800);
@@ -124,7 +126,7 @@ test('going back opens an earlier save, and playing on from it gives the same fo
   const saved = await ticks();
   const end = saved[1] ?? 0;
   const world = dockedStart();
-  runUntil(world, [], end as World['tick'], villageRules);
+  runUntil(world, [], end as World['tick'], citizenRules);
   const stored = `In store ${amount(balance(world, HALL, 'food'))} of`;
   await expect.poll(() => page.querySelector('.panel')?.textContent).toContain(stored);
 

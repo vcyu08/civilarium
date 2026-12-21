@@ -1,12 +1,11 @@
 import { recipes } from '@civilarium/content';
-import { dayOfTick, firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
+import { dayOfTick, gameDay, permille } from '@civilarium/contracts';
 import type { Building, Citizen, World } from '@civilarium/contracts';
 import { expect, test } from 'vitest';
-import { runUntil } from '../clock.ts';
 import { dailyOutput, LABOR_PER_MINUTE } from '../production.ts';
-import { laborAt, rampUp } from '../skill.ts';
+import { laborAt } from '../skill.ts';
 import { fillJobs } from '../staffing.ts';
-import { createVillage, villageRules } from '../village.ts';
+import { createVillage } from '../village.ts';
 import { depart, workersAt } from './building.ts';
 
 const farmOf = (world: World): Building => {
@@ -23,8 +22,6 @@ const farmYield = (world: World, carried = 0) => {
   const farm = farmOf(world);
   return dailyOutput(recipes.farm, farm.assignedIds.length, dayOfTick(world.tick), carried, laborAt(world, farm));
 };
-/** Runs through the dawn of `day`, when ramps rise and places fill. */
-const throughDawnOf = (world: World, day: number) => runUntil(world, [], tick(firstTickOfDay(gameDay(day)) + 1), villageRules);
 
 /** Elara leaves the farm and the lowest-numbered idle adult, Bram, of average skill, takes her place on day 1. */
 function newcomerInElarasPlace(): { world: World; bram: Citizen } {
@@ -57,26 +54,9 @@ test('a newcomer of average skill in her place starts at ramp 0.6, hired today, 
   expect(farmYield(world).quantity).toBe(21_590);
 });
 
-test('ramp rises 0.1 every 30 days after the hire, to 1.0', () => {
-  const { world, bram } = newcomerInElarasPlace();
-  const rampOn = (day: number) => {
-    throughDawnOf(world, day);
-    return named(world, 'Bram').ramp;
-  };
-  expect(rampOn(30)).toBe(600);
-  expect(rampOn(31)).toBe(700);
-  expect(rampOn(60)).toBe(700);
-  expect(rampOn(61)).toBe(800);
-  expect(rampOn(91)).toBe(900);
-  expect(rampOn(121)).toBe(1000);
-  expect(rampOn(151)).toBe(1000);
-  expect(named(world, 'Bram').hiredDay).toBe(bram.hiredDay);
-});
-
 test('at full ramp the farm yields 22.993 a day: 22.992 on the first day, the rest carried', () => {
-  const { world } = newcomerInElarasPlace();
-  throughDawnOf(world, 121);
-  expect(named(world, 'Bram').ramp).toBe(1000);
+  const { world, bram } = newcomerInElarasPlace();
+  world.citizens = world.citizens.map((c) => (c.id === bram.id ? { ...c, ramp: permille(1000) } : c));
   expect(laborAt(world, farmOf(world))).toBe((3 * 900 + 1000) * 1000 * 480);
   expect(farmYield(world).quantity).toBe(22_992);
   // 24 × 0.925^0.55 = 22.99266 a day, so a thousand days give 22,992.658.
@@ -88,17 +68,6 @@ test('at full ramp the farm yields 22.993 a day: 22.992 on the first day, the re
     carried = made.remainder;
   }
   expect(total).toBe(22_992_658);
-});
-
-test('a ramp rises only on whole 30-day steps from its own hire day', () => {
-  const world = createVillage('aurel');
-  world.tick = firstTickOfDay(gameDay(45));
-  world.citizens = world.citizens.map((c) => (c.name === 'Joss' ? { ...c, ramp: 600 as Citizen['ramp'], hiredDay: gameDay(15) } : c));
-  rampUp(world);
-  expect(named(world, 'Joss').ramp).toBe(700);
-  world.tick = firstTickOfDay(gameDay(46));
-  rampUp(world);
-  expect(named(world, 'Joss').ramp).toBe(700);
 });
 
 test('founders start at full ramp, hired on day 1; job seekers have no hire day', () => {

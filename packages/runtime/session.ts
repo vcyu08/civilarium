@@ -1,6 +1,7 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { advance, applyCommand, canonicalText, createVillage, stateHash, villageRules } from '@civilarium/sim-core';
+import { advance, applyCommand, canonicalText, createVillage, stateHash } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
 import { AUTOSAVE_STOPPED } from './protocol.ts';
@@ -101,7 +102,7 @@ export class Session {
       // Commands recorded at the restored tick wait for the clock, so the restored state can be seen as it was saved.
       if (due > 0) this.#replayDue(world);
       for (let ticks = due; ticks > 0; ticks -= 1) {
-        advance(world, villageRules);
+        advance(world, citizenRules);
         if (world.tick % CHECKPOINT_TICKS === 0) this.#checkpoint(world);
         this.#replayDue(world);
       }
@@ -186,7 +187,7 @@ export class Session {
   #apply(world: World, command: Command): void {
     const { tick } = world;
     if (this.#future.length > 0 || this.#savedUpTo > tick) this.#diverge(tick);
-    const outcome = applyCommand(world, command, villageRules);
+    const outcome = applyCommand(world, command, citizenRules);
     this.#log.push({ tick, command });
     this.#save();
     // The change goes first, so the UI already holds it when the answer arrives.
@@ -209,7 +210,7 @@ export class Session {
   #replayDue(world: World): void {
     if (!this.#replaying) return;
     for (let [next] = this.#future; next && next.tick <= world.tick; [next] = this.#future) {
-      applyCommand(world, next.command, villageRules);
+      applyCommand(world, next.command, citizenRules);
       this.#log.push(next);
       this.#future = this.#future.slice(1);
     }

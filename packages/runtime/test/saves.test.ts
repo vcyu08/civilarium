@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { tick } from '@civilarium/contracts';
 import type { Command, LoggedCommand } from '@civilarium/contracts';
-import { createVillage, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
+import { createVillage, runUntil, stateHash } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import { makeSave, SaveFile } from '../saves.ts';
 import { MemoryShelf } from '../shelf.ts';
 import { family } from '../../sim-systems/test/family.ts';
@@ -11,7 +12,7 @@ const entry = (seq: number, at: number): LoggedCommand<Command> =>
 /** A save at a tick, with `cursor` commands said to be behind it. */
 function saveAt(at: number, cursor = 0) {
   const world = createVillage('aurel');
-  runUntil(world, [], tick(at), villageRules);
+  runUntil(world, [], tick(at), citizenRules);
   return makeSave(world, cursor);
 }
 
@@ -100,7 +101,7 @@ test('truncating drops later commands and only the saves that depend on them', a
 
 test('a save with citizens and households reloads to the same hash', async () => {
   const world = family();
-  runUntil(world, [], tick(8), villageRules);
+  runUntil(world, [], tick(8), citizenRules);
   const file = new SaveFile(new MemoryShelf());
   await file.write(0, [], makeSave(world, 0));
   const { save } = await file.load();

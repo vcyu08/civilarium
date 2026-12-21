@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@civilarium/contracts": "workspace:*",
     "@civilarium/content": "workspace:*",
+    "@civilarium/contracts": "workspace:*",
     "@civilarium/runtime": "workspace:*",
-    "@civilarium/sim-core": "workspace:*"
+    "@civilarium/sim-core": "workspace:*",
+    "@civilarium/sim-systems": "workspace:*"
   }
 }

@@ -231,6 +231,9 @@ importers:
       '@civilarium/sim-core':
         specifier: workspace:*
         version: link:../sim-core
+      '@civilarium/sim-systems':
+        specifier: workspace:*
+        version: link:../sim-systems
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -297,6 +300,9 @@ importers:
       '@civilarium/sim-core':
         specifier: workspace:*
         version: link:../../packages/sim-core
+      '@civilarium/sim-systems':
+        specifier: workspace:*
+        version: link:../../packages/sim-systems
 
 packages:
 

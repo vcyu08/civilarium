@@ -63,7 +63,7 @@ Each worker walks from their own home (M05). Replace the nearest-house stand-in.
 L becomes the sum of skill × ramp × commute share. Newcomers start at 0.6, or 0.8 for graduates, and gain 0.1 every 30 days.
 **Done when:** the founding farm yields exactly 24, and 19.334 without Elara. An average newcomer in her place gives 21.590 at first and 22.993 a day at full ramp (22.992 on the first day). A02 passes unchanged.
 
-### 5. Illness (M15)
+### 5. Illness (M15) ✅
 Monthly risk, 10 days without work or study, and a small chance of death. Sick residents stay home. Cover follows decision 7.
 **Done when:** risk matches a hand calculation in all four cases of good or short water and met or unmet food, and 10,000 keyed draws land within a stated tolerance.
 

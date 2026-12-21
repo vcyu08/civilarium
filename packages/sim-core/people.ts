@@ -2,7 +2,7 @@ import { ADULT_AGE, ARRIVAL_NAMES, ARRIVING_HOUSEHOLD, BEDS_PER_HOUSE, DAYS_PER_
 import type { Founder } from '@civilarium/content';
 import { allocateId, BENEFITS, coins, dayOfTick, gameDay, milliunits, permille, TRADES, units } from '@civilarium/contracts';
 import type {
-  Benefit, Building, BuildingId, Citizen, CitizenId, GameDay, Household, HouseholdId, Id, Permille, StoreAccount, Trade, Transfer,
+  Benefit, Building, BuildingId, Citizen, CitizenId, GameDay, Household, HouseholdId, Id, Permille, StoreAccount, Tick, Trade, Transfer,
   World, WorldView,
 } from '@civilarium/contracts';
 import { openStore, post } from './ledger.ts';
@@ -23,8 +23,10 @@ export const adults = (world: WorldView): readonly Citizen[] =>
 /** Adults with no job. The crew works at the hall, so it counts as employed even with nothing to build. */
 export const idleAdults = (world: WorldView): readonly Citizen[] => adults(world).filter((c) => c.workplaceId === null);
 
-/** The construction crew: whoever works at the hall. */
-export const crewSize = (world: WorldView): number => world.buildings.find((b) => b.type === 'hall')?.assignedIds.length ?? 0;
+/** M15: ill until the tick their illness ends, and home until then. */
+export const isSick = (citizen: Citizen, at: Tick): boolean => citizen.illnessUntil !== null && at < citizen.illnessUntil;
+/** Idle adults well enough to take a job or cover one, in ID order. */
+export const healthyIdleAdults = (world: WorldView): readonly Citizen[] => idleAdults(world).filter((c) => !isSick(c, world.tick));
 
 const freeBeds = (world: WorldView, house: Building): number =>
   BEDS_PER_HOUSE - livingCitizens(world).filter((c) => c.homeId === house.id).length;

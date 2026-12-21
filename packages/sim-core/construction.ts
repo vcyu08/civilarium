@@ -1,7 +1,7 @@
 import { allocateId } from '@civilarium/contracts';
 import type { BuildingId, Project, World } from '@civilarium/contracts';
 import { addEdge } from './edges.ts';
-import { crewSize } from './people.ts';
+import { crewSize } from './staffing.ts';
 import { beginWork, touchTarget } from './projects.ts';
 
 /** Dawn: opens a finished building, path or bridge, then starts the next project. Only the first project is ever active. */

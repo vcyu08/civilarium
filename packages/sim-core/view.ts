@@ -1,8 +1,9 @@
 import { recipeOf } from '@civilarium/content';
 import { dayOfTick } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, CitizenId, TileId, WorldView } from '@civilarium/contracts';
-import { routeToWork } from './commute.ts';
+import { routeFromHome } from './commute.ts';
 import { isDry } from './production.ts';
+import { shiftsAt } from './staffing.ts';
 
 // Reads for display, using the same rules the engine runs on. Nothing here feeds back into the world.
 export { isCoastal, isFertile } from './sites.ts';
@@ -18,15 +19,16 @@ export interface Commute {
 }
 
 /**
- * Each worker walks from their own home (M05). Workers without a route stay at home. PHASE-2: the crew walks to its
+ * Each worker walks from their own home (M05); the sick stay home and whoever covers walks in their place, from their
+ * own home. Workers without a route stay at home. PHASE-2: the crew walks to its
  * sites and is drawn with Task 12, so the hall has no commute here.
  */
 export function commutes(world: WorldView): Commute[] {
   return world.buildings.filter((b) => b.type !== 'hall').flatMap((building) =>
-    building.assignedIds.flatMap((citizenId, worker) => {
+    shiftsAt(world, building).flatMap(({ citizenId, slot }) => {
       const citizen = world.citizens.find((c) => c.id === citizenId);
-      const route = citizen ? routeToWork(world, citizen) : null;
-      return route ? [{ building: building.id, citizen: citizenId, worker, tiles: route.tiles }] : [];
+      const route = citizen ? routeFromHome(world, citizen, building) : null;
+      return route ? [{ building: building.id, citizen: citizenId, worker: slot, tiles: route.tiles }] : [];
     }));
 }
 

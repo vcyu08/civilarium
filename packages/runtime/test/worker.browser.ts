@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
-import { createVillage, runUntil, stateHash, tileIdAt, villageRules } from '@civilarium/sim-core';
+import { createVillage, runUntil, stateHash, tileIdAt } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import { openSimulation } from '../messages.ts';
 import type { Response } from '../messages.ts';
 
@@ -56,7 +57,7 @@ test('a worker runs the island at 20x for 360 days, matching the UI hash at ever
   runUntil(headless, [...log, {
     tick: dockTick as typeof headless.tick,
     command: { type: 'PlaceBuilding', seq: 5, tick: headless.tick, recipe: 'dock', tileId: at(0, 5), tileRevision: 0 },
-  }], year, villageRules);
+  }], year, citizenRules);
   expect(headless.buildings.some((b) => b.type === 'dock')).toBe(true);
   expect(stateHash(headless)).toBe(hash);
 });

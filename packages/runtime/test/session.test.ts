@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
 import type { Command, Sequenced } from '@civilarium/contracts';
-import { createVillage, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
+import { createVillage, runUntil, stateHash } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import type { Request, Response } from '../messages.ts';
 import { at, connect, worldOf } from './connect.ts';
 
@@ -88,7 +89,7 @@ test('the log records the tick each command was really applied at, and replaying
   expect(session.log).toHaveLength(6);
   expect(session.log.map((e) => e.tick > 0)).toEqual(Array(6).fill(true));
   const replayed = createVillage('aurel');
-  runUntil(replayed, session.log, worldOf(link).tick, villageRules);
+  runUntil(replayed, session.log, worldOf(link).tick, citizenRules);
   expect(replayed.buildings.some((b) => b.type === 'dock')).toBe(true);
   expect(stateHash(replayed)).toBe(stateHash(worldOf(link)));
 });
@@ -102,9 +103,9 @@ test('speed does not change the result', () => {
     run(20_000 / speed - 1_000 / speed);
     link.pause();
     const replayed = createVillage('aurel');
-    runUntil(replayed, session.log, tick(Math.max(end, worldOf(link).tick)), villageRules);
+    runUntil(replayed, session.log, tick(Math.max(end, worldOf(link).tick)), citizenRules);
     const live = structuredClone(worldOf(link));
-    runUntil(live, [], replayed.tick, villageRules);
+    runUntil(live, [], replayed.tick, citizenRules);
     expect(stateHash(live)).toBe(stateHash(replayed));
     return session.world && session.world.tick <= end ? stateHash(live) : 'ran past the end';
   });

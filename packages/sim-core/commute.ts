@@ -1,5 +1,5 @@
 import { workday } from '@civilarium/content';
-import type { Citizen, TileId, WorldView } from '@civilarium/contracts';
+import type { Building, Citizen, TileId, WorldView } from '@civilarium/contracts';
 import { routeBetween } from './routes.ts';
 import type { Route } from './routes.ts';
 
@@ -22,9 +22,14 @@ export function nearestHomes(world: WorldView, workplace: TileId): readonly Rout
   return routes.filter((route) => route.minutes === least);
 }
 
+/** M05: a citizen's way from their own home to a building, or null without a home or a route. */
+export function routeFromHome(world: WorldView, citizen: Citizen, building: Building): Route | null {
+  const home = world.buildings.find((b) => b.id === citizen.homeId);
+  return home ? routeBetween(world, home.tileId, building.tileId) : null;
+}
+
 /** M05: a worker's way from their own home to their workplace, or null without a home, a job or a route. */
 export function routeToWork(world: WorldView, citizen: Citizen): Route | null {
-  const home = world.buildings.find((b) => b.id === citizen.homeId);
   const work = world.buildings.find((b) => b.id === citizen.workplaceId);
-  return home && work ? routeBetween(world, home.tileId, work.tileId) : null;
+  return work ? routeFromHome(world, citizen, work) : null;
 }

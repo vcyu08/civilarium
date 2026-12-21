@@ -16,6 +16,7 @@ export * from './projects.ts';
 export * from './random.ts';
 export * from './routes.ts';
 export * from './skill.ts';
+export * from './rulebook.ts';
 export * from './rules.ts';
 export * from './staffing.ts';
 export * from './stock-report.ts';

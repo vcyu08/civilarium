@@ -9,9 +9,9 @@ import { balance, openStore, post } from './ledger.ts';
 import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
-import { idleAdults, population, settleFounders, settleHousehold } from './people.ts';
-import { laborAt, rampUp } from './skill.ts';
-import { fillJobs } from './staffing.ts';
+import { population, settleFounders, settleHousehold } from './people.ts';
+import { laborAt } from './skill.ts';
+import { fillJobs, freeHands, shiftsAt } from './staffing.ts';
 import { createWorld } from './world.ts';
 
 const GOODS: readonly Good[] = ['food', 'water', 'wood', 'stone'];
@@ -74,7 +74,7 @@ function produce(world: World): void {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
     const { quantity, remainder } = dailyOutput(
-      recipe, building.assignedIds.length, day, building.remainder, laborAt(world, building),
+      recipe, shiftsAt(world, building).length, day, building.remainder, laborAt(world, building),
     );
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
@@ -90,7 +90,7 @@ function produce(world: World): void {
 
 /** Fallen branches and driftwood, so construction can always restart (TDD section 05). Judged before the day's output arrives. */
 function gatherDriftwood(world: World): void {
-  const quantity = multiply(driftwood.perAdult, idleAdults(world).length);
+  const quantity = multiply(driftwood.perAdult, freeHands(world));
   if (balance(world, HALL, 'wood') >= driftwood.below || quantity === 0) return;
   post(world, { causeId: 'driftwood', transfers: [{ source: 'external:driftwood', destination: HALL, commodity: 'wood', quantity }] });
 }
@@ -128,8 +128,6 @@ export const villageRules: Rules<Command, CommandRefusal> = {
   dawn: (world) => {
     reopenEdges(world);
     updateConstruction(world);
-    // Ramps rise before today's hires, so a new worker starts the day at the newcomer ramp.
-    rampUp(world);
     fillJobs(world);
   },
   dayClose: (world) => {
