@@ -99,7 +99,7 @@ Show every resident who is out: children, students, idle adults and the crew as 
 List open jobs with what each one needs, and why nobody has taken it. Add the approved jobs command, the day 331 warning and the pause on a first crisis. Each event is announced once.
 **Done when:** an unstaffed dock explains itself in the board and on the map, and a passive village is warned on day 331.
 
-### 14. Balance check
+### 14. Balance check ✅
 Run 100 seeds of the passive village. Report residents and job seekers on day 60, missed meals in the dry season and how often Elara moves once a school stands.
 **Done when:** on the Aurel seed the passive village holds 24 residents and five job seekers on day 60 and misses meals in the dry season. The spread over the other seeds is reported, not tuned.
 
