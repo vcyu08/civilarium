@@ -140,8 +140,9 @@ test('idle adults fill a finished building, oldest first, and a staffed dock fee
   toDay(world, 8);
   expect(workersAt(world, 'dock')).toHaveLength(3);
   expect(idleAdults(world)).toHaveLength(0);
-  // Seven days of 24 - 20, and the dock's first day on day 7, cut by a 120-minute commute.
-  expect(balance(world, HALL, 'food')).toBe(500_000 + 7 * 4_000 + 13_125);
+  // Seven days of 24 - 20, and the dock's first day on day 7: a new crew at ramp 0.6, cut by a 120-minute commute.
+  // Under M02 (Phase 3 decision 1) that is 15 × 0.6 × 0.875.
+  expect(balance(world, HALL, 'food')).toBe(500_000 + 7 * 4_000 + 7_875);
   // The farm finds nobody until one adult arrives at the end of day 30.
   toDay(world, 31);
   expect(world.buildings.filter((b) => b.type === 'farm').map((b) => b.assignedIds.length)).toEqual([4, 0]);

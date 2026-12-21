@@ -1,4 +1,4 @@
-import { firstTickOfDay, dayOfTick, gameDay, id, units } from '@civilarium/contracts';
+import { firstTickOfDay, dayOfTick, gameDay, id, permille, units } from '@civilarium/contracts';
 import type { BuildingId, World } from '@civilarium/contracts';
 import {
   addEdge, auditLedger, balance, createVillage, fillJobs, HALL, population, post, runUntil, settleHousehold, tilePair, villageRules,
@@ -47,7 +47,11 @@ export function dockedStart(): World {
   world.nextId = id(world.nextId + 1);
   // Every other place is filled, so three idle adults take the dock.
   fillJobs(world);
-  same(world.buildings.at(-1)?.assignedIds.length ?? 0, 3, 'dock workers');
+  const crew = world.buildings.at(-1)?.assignedIds ?? [];
+  same(crew.length, 3, 'dock workers');
+  // The frozen fixture's dock is fully staffed: its crew knows the work, at full M14 ramp, so under M02 it lands its
+  // full 15 a day (Phase 3 Task 1, the designer's choice). A06's far farmers are set the same way.
+  world.citizens = world.citizens.map((c) => (crew.includes(c.id) ? { ...c, ramp: permille(1000) } : c));
   return world;
 }
 

@@ -6,7 +6,7 @@ import type { Rules } from './clock.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
-import { dailyOutput } from './production.ts';
+import { dailyOutput, terrainBonus } from './production.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
 import { population, settleFounders, settleHousehold } from './people.ts';
@@ -75,6 +75,7 @@ function produce(world: World): void {
     if (!recipe) return building;
     const { quantity, remainder } = dailyOutput(
       recipe, shiftsAt(world, building).length, day, building.remainder, laborAt(world, building),
+      terrainBonus(recipe, world.map.river, building.tileId),
     );
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {

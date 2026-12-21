@@ -45,7 +45,7 @@ A02 must still pass when M02 replaces the fixed farm. Aurel's founding farm has 
 
 ## Tasks
 
-### 1. M02 replaces the fixed recipes
+### 1. M02 replaces the fixed recipes ✅
 The Cobb–Douglas form with hard limits: Y = min(Y*, free storage, available inputs). The exponent table is approved under decision 1. Terrain, weather and discoveries enter through A.
 **Done when:** A02 and A03 pass, a farm with river frontage makes 30, and the founding farm with three average workers makes about 20.49 before modifiers.
 

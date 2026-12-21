@@ -2,7 +2,7 @@ import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@
 import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
 import {
   ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
-  routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams,
+  routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams, terrainBonus,
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
@@ -97,7 +97,7 @@ function leavingCost(world: WorldView, citizen: Citizen): number {
   const day = gameDay(dayOfTick(world.tick) + (world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 ? 1 : 0));
   const output = (view: WorldView): number => {
     const b = view.buildings.find((x) => x.id === building.id) ?? building;
-    return dailyOutput(recipe, shiftsAt(view, b).length, day, b.remainder, laborAt(view, b)).quantity;
+    return dailyOutput(recipe, shiftsAt(view, b).length, day, b.remainder, laborAt(view, b), terrainBonus(recipe, view.map.river, b.tileId)).quantity;
   };
   const without: WorldView = {
     ...world,

@@ -59,11 +59,12 @@ test('with nobody idle a sick worker leaves the place empty: the farm yields 19.
   expect(output(world, 'well')).toBe(0);
 });
 
-test('a covered well keeper meets the job requirement, so the well draws its full 32', () => {
+test('a covered well keeper meets the job requirement; under M02 the cover at ramp 0.6 draws 19.2', () => {
   const world = createVillage('aurel');
   fallIll(world, 'Hedda');
   expect(shiftNames(world, 'well')).toEqual([['Bram', 600]]);
-  expect(output(world, 'well')).toBe(32_000);
+  // Phase 3 decision 1: the well's β is 1, so 32 × 0.6.
+  expect(output(world, 'well')).toBe(19_200);
 });
 
 test('covers go to the oldest building first, one place each', () => {

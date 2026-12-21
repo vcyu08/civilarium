@@ -43,7 +43,8 @@ export function a06Terrain(): void {
   const farmers = world.buildings.find((b) => b.id === farm)?.assignedIds ?? [];
   same(farmers.length, 4, 'far farm workers');
   // They live in the far house, so the closure leaves their walk to work alone (M05: workers walk from home), and
-  // they know the work already, at full M14 ramp, so the far farm makes its full 24 a day.
+  // they know the work already, at full M14 ramp. The farm cell has river frontage, so under M02 it makes
+  // 24 × 1.25 = 30 a day (GDD section 03; Phase 3 Task 1 recomputes these totals, by the designer's choice).
   world.citizens = world.citizens.map((c) => (farmers.includes(c.id) ? { ...c, homeId: farHouse, ramp: permille(1000) } : c));
   const bridges = world.edges.filter((e) => e.mode === 'bridge');
   const [bridge] = bridges;
@@ -55,17 +56,17 @@ export function a06Terrain(): void {
     .reduce((sum, e) => sum + e.quantity, 0);
   const linked = () => routeBetween(world, farmTile, at(0, 0)) !== null;
 
-  // 21 residents. Both farms feed the hall for ten days: 500 + 10 * (48 - 21).
+  // 21 residents. Both farms feed the hall for ten days: 500 + 10 * (24 + 30 - 21).
   toDay(world, 11);
-  same(food(), units(770), 'food before the bridge closes');
-  same(fromFarm(), units(240), 'far farm deliveries before the bridge closes');
+  same(food(), units(830), 'food before the bridge closes');
+  same(fromFarm(), units(300), 'far farm deliveries before the bridge closes');
 
   closeEdge(world, bridge.id, firstTickOfDay(gameDay(21)));
   same(linked(), false, 'route while closed');
   toDay(world, 21);
-  same(fromFarm(), units(240), 'far farm deliveries while closed');
-  same(food(), units(800), 'food while closed');
-  same(balance(world, `store:building:${farm}`, 'food'), units(240), 'food waiting at the far farm');
+  same(fromFarm(), units(300), 'far farm deliveries while closed');
+  same(food(), units(860), 'food while closed');
+  same(balance(world, `store:building:${farm}`, 'food'), units(300), 'food waiting at the far farm');
 
   // The closure has run out, but routes come back only with the next graph revision, at dawn.
   same(linked(), false, 'route before dawn');
@@ -73,8 +74,8 @@ export function a06Terrain(): void {
   toDay(world, 22);
   same(world.topologyVersion, version + 1, 'graph revision');
   same(linked(), true, 'route after reopening');
-  same(fromFarm(), units(504), 'far farm deliveries after reopening');
-  same(food(), units(1067), 'food after reopening');
+  same(fromFarm(), units(630), 'far farm deliveries after reopening');
+  same(food(), units(1193), 'food after reopening');
   same(balance(world, `store:building:${farm}`, 'food'), 0, 'food left at the far farm');
   same(auditLedger(world).length, 0, 'ledger problems');
 }

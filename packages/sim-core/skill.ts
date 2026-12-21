@@ -9,8 +9,8 @@ import { shiftsAt } from './staffing.ts';
 
 /**
  * Effective labor at a building: skill × ramp × work-minutes summed over today's shifts, each worker walking from
- * their own home, a cover at the newcomer ramp. PHASE-3: only the farm follows M02 in Phase 2, so a flat recipe
- * counts work-minutes alone, and a new dock crew at ramp 0.6 still makes its full catch.
+ * their own home, a cover at the newcomer ramp. Every recipe follows M02, so a new dock crew at ramp 0.6 makes
+ * 0.6 of its catch.
  */
 export function laborAt(world: WorldView, building: Building): number {
   const recipe = recipeOf(building.type);
@@ -18,7 +18,7 @@ export function laborAt(world: WorldView, building: Building): number {
     const citizen = world.citizens.find((c) => c.id === shift.citizenId);
     const route = citizen ? routeFromHome(world, citizen, building) : null;
     if (!citizen || !route) return sum;
-    const weight = recipe?.laborExponent === undefined ? LABOR_PER_MINUTE : citizen.skill[recipe.trade] * shift.ramp;
-    return sum + weight * workMinutes(2 * route.minutes);
+    if (!recipe) return sum + LABOR_PER_MINUTE * workMinutes(2 * route.minutes);
+    return sum + citizen.skill[recipe.trade] * shift.ramp * workMinutes(2 * route.minutes);
   }, 0);
 }

@@ -2,7 +2,7 @@ import { recipes } from '@civilarium/content';
 import { dayOfTick, gameDay, permille } from '@civilarium/contracts';
 import type { Building, Citizen, World } from '@civilarium/contracts';
 import { expect, test } from 'vitest';
-import { dailyOutput, LABOR_PER_MINUTE } from '../production.ts';
+import { dailyOutput } from '../production.ts';
 import { laborAt } from '../skill.ts';
 import { fillJobs } from '../staffing.ts';
 import { createVillage } from '../village.ts';
@@ -75,11 +75,11 @@ test('founders start at full ramp, hired on day 1; job seekers have no hire day'
   for (const c of world.citizens) expect(c.hiredDay).toBe(c.workplaceId === null ? null : 1);
 });
 
-test('flat recipes count work-minutes only: a well keeper at ramp 0.6 still draws 32 (PHASE-3)', () => {
+test('M02 for every recipe: a well keeper at ramp 0.6 draws 0.6 of the water (Phase 3 decision 1)', () => {
   const world = createVillage('aurel');
   const well = world.buildings.find((b) => b.type === 'well');
   if (!well) throw new Error('no well');
   world.citizens = world.citizens.map((c) => (well.assignedIds.includes(c.id) ? { ...c, ramp: 600 as Citizen['ramp'] } : c));
-  expect(laborAt(world, well)).toBe(480 * LABOR_PER_MINUTE);
-  expect(dailyOutput(recipes.well, 1, gameDay(1), 0, laborAt(world, well)).quantity).toBe(32_000);
+  expect(laborAt(world, well)).toBe(1000 * 600 * 480);
+  expect(dailyOutput(recipes.well, 1, gameDay(1), 0, laborAt(world, well)).quantity).toBe(19_200);
 });

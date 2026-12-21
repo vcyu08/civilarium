@@ -102,7 +102,7 @@ test('commute share follows M05 for round trips of 60, 120 and 200 minutes', () 
   expect(commuteShare(900)).toBe(0);
 });
 
-test('a 120-minute commute cuts a dock to 13.125 food and bends a farm along its labor curve', () => {
+test('a 120-minute commute cuts a new dock crew to 7.875 food and bends a farm along its labor curve', () => {
   const made = (type: 'dock' | 'farm', tileId: TileId) => {
     const world = village();
     settleHousehold(world, { adults: 1, children: 0 });
@@ -112,8 +112,9 @@ test('a 120-minute commute cuts a dock to 13.125 food and bends a farm along its
     return world.ledger.find((e) => e.causeId === `building:${building?.id ?? 0}`)?.quantity;
   };
   // The nearest house is 10 minutes from the hall and the coast 50 more, so the round trip is 120. The farm's four
-  // workers are new to it, at the M14 ramp of 0.6; the flat dock counts work-minutes alone.
-  expect(made('dock', coast)).toBe(13_125);
+  // workers are new to it, at the M14 ramp of 0.6, and so are the dock's. Under M02 the dock's β is 1 (Phase 3
+  // decision 1): 15 × 0.6 × 0.875.
+  expect(made('dock', coast)).toBe(7_875);
   expect(made('farm', at(0, 5))).toBe(Math.floor(24_000 * (0.6 * 0.875) ** 0.55));
 });
 

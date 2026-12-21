@@ -17,19 +17,25 @@ export const LABOR_PER_MINUTE = 1_000_000;
 const FULL_DAY = workday.workMinutes * LABOR_PER_MINUTE;
 
 /**
- * M02's (L/L0)^b, where L is effective worker-days (M14). A flat recipe has no curve, so it loses output in step
- * with its workers' average share.
+ * M02's (L/L₀)^β, where L is effective worker-days (M14) and L₀ the recipe's jobs. An exponent of 1 is applied as a
+ * plain ratio, so a labor-only recipe stays exact. Capital, resource and energy sit at their reference values in
+ * Phase 3 (decisions 2 and 3), so their factors are 1 and are skipped, as the TDD skips zero exponents.
  */
-function laborFactor(recipe: Recipe, workers: number, labor: number): number {
-  if (recipe.laborExponent === undefined) return workers >= recipe.jobs ? labor / (recipe.jobs * FULL_DAY) : 0;
-  const workerDays = labor / FULL_DAY;
-  return workerDays === 0 ? 0 : pow(workerDays / recipe.jobs, recipe.laborExponent);
+function laborFactor(recipe: Recipe, labor: number): number {
+  const ratio = labor / (recipe.jobs * FULL_DAY);
+  if (ratio === 0) return 0;
+  return recipe.exponents.labor === 1 ? ratio : pow(ratio, recipe.exponents.labor);
 }
 
 export const isDry = (day: GameDay): boolean => day >= drySeason.firstDay && day <= drySeason.lastDay;
 
-function weather(recipe: Recipe, day: GameDay): number {
-  return isDry(day) ? recipe.dryYield ?? WEATHER_SCALE : WEATHER_SCALE;
+/**
+ * M02's A in thousandths: (1 + terrain bonuses) × weather, rounded down once. A river-front farm in the dry season
+ * is 1.25 × 0.6 = 0.75 exactly.
+ */
+function modifier(recipe: Recipe, day: GameDay, bonus: number): number {
+  const weather = isDry(day) ? recipe.dryYield ?? WEATHER_SCALE : WEATHER_SCALE;
+  return Math.floor(((WEATHER_SCALE + bonus) * weather) / WEATHER_SCALE);
 }
 
 export interface Output {
@@ -37,15 +43,20 @@ export interface Output {
   readonly remainder: number;
 }
 
+/** M02's terrain bonus for a building, in thousandths: a farm on a river cell earns its recipe's river bonus. */
+export function terrainBonus(recipe: Recipe, river: readonly (readonly [number, number])[], tileId: number): number {
+  return recipe.riverBonus !== undefined && river.some(([a, b]) => a === tileId || b === tileId) ? recipe.riverBonus : 0;
+}
+
 /**
- * One day's output, floored to milliunits with the rest carried forward (TDD section 03). The labor factor
+ * M02: Y = Y₀ · A · (L/L₀)^β, one day's output, floored to milliunits with the rest carried forward (TDD section 03). The labor factor
  * becomes an integer before weather applies, because 24 * 0.6 in floating point falls just short of 14.4.
  */
 export function dailyOutput(
-  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY,
+  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY, bonus = 0,
 ): Output {
-  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, workers, labor));
-  const total = safeInteger(labored * weather(recipe, day) + carried, 'daily output', 0);
+  const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, labor));
+  const total = safeInteger(labored * modifier(recipe, day, bonus) + carried, 'daily output', 0);
   const remainder = total % REMAINDER_SCALE;
   return { quantity: milliunits((total - remainder) / REMAINDER_SCALE), remainder };
 }
