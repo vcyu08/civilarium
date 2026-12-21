@@ -85,7 +85,7 @@ Decision 8.
 Decision 9.
 **Done when:** demolishing a staffed farm returns a quarter of its materials, shows the preview first, and leaves no citizen assigned to a building that no longer exists.
 
-### 10. The chronicle
+### 10. The chronicle ✅
 Decisions 10 and 11.
 **Done when:** every entry links to its record; Elara's move to the school reads as a job change with its labor effect; filtering by family or system works with the keyboard alone.
 

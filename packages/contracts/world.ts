@@ -140,6 +140,12 @@ export interface Payroll {
   readonly median: number;
 }
 
+/** The policy fields in a fixed order, so a policy fact can name one by number (Phase 4 decision 10). */
+export const POLICY_KEYS = [
+  'foodReserveDays', 'rationPercent', 'immigration', 'tuitionGrant', 'marketFeePercent', 'incomeTaxPercent', 'forestFloorPercent',
+  'extractionPermits',
+] as const satisfies readonly (keyof Policy)[];
+
 export interface Policy {
   readonly foodReserveDays: number;
   readonly rationPercent: number;

@@ -9,7 +9,9 @@ export const LIFE_EVENTS = ['job-change', 'graduation', 'birth', 'death', 'arriv
   // Phase 4 decision 7: an island event fired as a proposal, and the player's answer to it.
   'island-event', 'event-answer',
   // Phase 4 decision 8: a victory held for 360 days.
-  'victory'] as const;
+  'victory',
+  // Phase 4 decision 10: a policy that took effect at dawn, so the chronicle has a record behind it.
+  'policy'] as const;
 export type LifeEventKind = (typeof LIFE_EVENTS)[number];
 
 /** One part of an M09 utility: a weighted benefit, the walk, the switching cost or the noise. */

@@ -16,7 +16,7 @@ import { fromSeams, openSeams, seamLeft } from './seams.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
 import { population, settleFounders, settleHousehold } from './people.ts';
-import { laborAt } from './skill.ts';
+import { laborAt, shiftLabor } from './skill.ts';
 import { fillJobs, freeHands, shiftsAt } from './staffing.ts';
 import { createWorld } from './world.ts';
 
@@ -106,6 +106,29 @@ function produce(world: World): void {
     }
     return { ...building, remainder };
   });
+}
+
+/**
+ * Phase 4 decision 11: the output one worker's labor makes at a building, from M02's labor term alone. The building's
+ * day is worked out with and without that worker's shifts, everything else held fixed: terrain, research and the
+ * seam as they stand, and the day's irrigation and workshop boost, which are settled only as the day runs, held at
+ * none in both. In thousandths of a unit a day; 0 where the building makes nothing or the worker has no shift.
+ */
+export function laborEffect(world: WorldView, building: Building, citizenId: number): number {
+  const base = recipeOf(building.type);
+  if (!base) return 0;
+  const recipe = recipeIn(world, base);
+  const day = dayOfTick(world.tick);
+  const shifts = shiftsAt(world, building);
+  const theirs = shifts.filter((s) => s.citizenId === citizenId);
+  if (theirs.length === 0) return 0;
+  const labor = laborAt(world, building);
+  const without = labor - theirs.reduce((sum, s) => sum + shiftLabor(world, building, s), 0);
+  const seam = recipe.seam ? seamLeft(world, building.id) : null;
+  const resource = seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1;
+  const bonus = bonusAt(world, building.type, recipe, building.tileId);
+  const made = (workers: number, worked: number) => dailyOutput(recipe, workers, day, 0, worked, bonus, resource).quantity;
+  return made(shifts.length, labor) - made(shifts.length - theirs.length, without);
 }
 
 /** Fallen branches and driftwood, so construction can always restart (TDD section 05). Judged before the day's output arrives. */

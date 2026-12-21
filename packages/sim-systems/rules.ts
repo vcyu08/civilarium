@@ -13,6 +13,7 @@ import { rampUp } from './ramp.ts';
 import { updateTrust } from './trust.ts';
 import { islandEvents, planAnswer } from './island-events.ts';
 import { updateVictories } from './victories.ts';
+import { recordPolicies } from './chronicle.ts';
 import { planDemolish } from './demolition.ts';
 
 /**
@@ -32,6 +33,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     // replaces the village's fixed hiring.
     endIllness(world);
     rampUp(world);
+    recordPolicies(world);
     dawnWorks(world);
     seekJobs(world);
   },

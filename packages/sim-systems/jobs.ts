@@ -2,11 +2,14 @@ import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@
 import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
 import {
   ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
-  bonusAt, expectedWage, incomeBenefit, laborOf, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams,
+  bonusAt, expectedWage, incomeBenefit, laborOf, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams, laborEffect,
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { enroll, studentPlaces } from './school.ts';
+
+/** The workplaces whose output M02 can tie to one worker's labor (Phase 4 decision 11). */
+const LABOR_EFFECT_TYPES = new Set(['farm', 'dock', 'well']);
 
 // M09 job choice, with studying as one more option (M14, Phase 2 decision 6). Utility is in whole millionths:
 // weights and benefits are both thousandths, so their products add up exactly, and the keyed noise is a whole number
@@ -225,11 +228,14 @@ function apply(world: World, final: ReadonlyMap<CitizenId, string>): void {
     const buildingId = Number(raw) as BuildingId;
     const building = world.buildings.find((b) => b.id === buildingId);
     const choice: Choice = kind === 'none' || !building ? { kind: 'none' } : { kind: kind === 'study' ? 'study' : 'job', building };
+    const left = world.buildings.find((b) => b.id === citizen.workplaceId);
     record(world, 'job-change', [id], {
       location: choice.kind === 'none' ? null : buildingId,
       measurements: {
         from: citizen.workplaceId ?? 0, to: choice.kind === 'none' ? 0 : buildingId, study: kind === 'study' ? 1 : 0,
         cost: leavingCost(world, citizen),
+        // Phase 4 decision 11: the output the old workplace loses with this worker's labor, where M02 can isolate it.
+        ...(left && LABOR_EFFECT_TYPES.has(left.type) ? { outputLost: laborEffect(world, left, id) } : {}),
       },
       terms: reasons(world, citizen, choice),
     });

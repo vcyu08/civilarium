@@ -11,6 +11,7 @@ import { announce } from './announce.ts';
 import { FoodPanel } from './food-panel.tsx';
 import { greyboxStep, isGreybox } from './greybox.ts';
 import { BudgetPanel } from './budget-panel.tsx';
+import { ChroniclePanel } from './chronicle-panel.tsx';
 import { JobBoard } from './job-board.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
@@ -33,7 +34,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget', 'chronicle']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -263,6 +264,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
             onResearch={(event) => { if (mode.kind === 'research') close(); else begin({ kind: 'research' }, event); }}
             budgetOpen={mode.kind === 'budget'}
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
+            chronicleOpen={mode.kind === 'chronicle'}
+            onChronicle={(event) => { if (mode.kind === 'chronicle') close(); else begin({ kind: 'chronicle' }, event); }}
             onFind={(event) => {
               if (pinned === null) return;
               opener.current = event.currentTarget;
@@ -293,6 +296,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
               {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}
               {mode.kind === 'budget' && <BudgetPanel world={world} onCommand={send} />}
+              {mode.kind === 'chronicle' && <ChroniclePanel world={world} onCitizen={showCitizen} />}
               {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} onCitizen={showCitizen} onBoard={() => { go({ kind: 'jobs' }); }} />}
               {mode.kind === 'citizen' && (
                 <CitizenCard
