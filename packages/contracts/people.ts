@@ -15,6 +15,13 @@ export type Benefit = (typeof BENEFITS)[number];
 export type CitizenStatus = 'living' | 'dead' | 'departed';
 
 /** TDD section 02. */
+/** A course at a school: its trade and the student-days done, from 0 to 179. */
+export interface Study {
+  readonly schoolId: BuildingId;
+  readonly trade: Trade;
+  readonly days: number;
+}
+
 export interface Citizen {
   readonly id: CitizenId;
   /** Shown on the citizen card and in the chronicle. Approved addition to the TDD section 02 record. */
@@ -33,6 +40,10 @@ export interface Citizen {
   readonly skill: Readonly<Record<Trade, Permille>>;
   /** M14: courses completed, from 0 to 3. */
   readonly education: number;
+  /** M14: the trades of every course completed, in order. A graduate starts at ramp 0.8 in these. */
+  readonly graduated: readonly Trade[];
+  /** M14: the course under way, or null. A student has no job. */
+  readonly study: Study | null;
   /** M14: from 600 to 1000 at the current workplace. */
   readonly ramp: Permille;
   /** M14: the day they started at their current workplace, which sets when their ramp rises. Null without a job. */

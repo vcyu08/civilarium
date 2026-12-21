@@ -1,4 +1,4 @@
-import type { Benefit, BuildingType } from '@civilarium/contracts';
+import type { Benefit, BuildingType, Trade } from '@civilarium/contracts';
 
 /** The jobs Phase 2 offers: the producing buildings, the hall's construction crew and the school's teachers. */
 export type JobType = Extract<BuildingType, 'farm' | 'dock' | 'well' | 'lumberCamp' | 'quarry' | 'hall' | 'school'>;
@@ -24,3 +24,8 @@ export const JOB_BENEFITS: Readonly<Record<JobType | 'study' | 'none', Record<Be
 
 /** M09 in millionths of utility: 0.02 per edge walked to work, 0.08 for leaving a job, and noise within ±0.01. */
 export const CHOICE = { travelPerEdge: 20_000, switchingCost: 80_000, noise: 10_000 } as const;
+
+/** M14: the trade each job uses. */
+export const JOB_TRADE: Readonly<Record<JobType, Trade>> = {
+  farm: 'farming', dock: 'fishing', well: 'water', lumberCamp: 'forestry', quarry: 'quarrying', hall: 'building', school: 'teaching',
+};

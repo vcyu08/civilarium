@@ -5,6 +5,7 @@ import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } f
 import { endIllness, fallIll } from './illness.ts';
 import { reconsiderJobs, seekJobs } from './jobs.ts';
 import { resolveArrival, resolveDepartures } from './migration.ts';
+import { advanceCourses } from './school.ts';
 import { rampUp } from './ramp.ts';
 
 /**
@@ -23,6 +24,10 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
   },
   // M13 migration replaces the village's fixed arrivals. Deaths, departures, births and arrivals resolve in that
   // order (TDD section 03), from rates read first; then this month's illnesses.
+  dayClose: (world: World) => {
+    villageRules.dayClose?.(world);
+    advanceCourses(world);
+  },
   monthClose: (world: World) => {
     const rates = ratesNow(world);
     resolveDeaths(world, monthlyChance(rates.deathHazard));

@@ -20,8 +20,8 @@ export const isAdult = (citizen: Citizen, day: GameDay): boolean => ageInYears(c
 /** Living adults today, in ID order. */
 export const adults = (world: WorldView): readonly Citizen[] =>
   livingCitizens(world).filter((c) => isAdult(c, dayOfTick(world.tick)));
-/** Adults with no job. The crew works at the hall, so it counts as employed even with nothing to build. */
-export const idleAdults = (world: WorldView): readonly Citizen[] => adults(world).filter((c) => c.workplaceId === null);
+/** Adults with no job and no course. The crew works at the hall, so it counts as employed even with nothing to build. */
+export const idleAdults = (world: WorldView): readonly Citizen[] => adults(world).filter((c) => c.workplaceId === null && c.study === null);
 
 /** M15: ill until the tick their illness ends, and home until then. */
 export const isSick = (citizen: Citizen, at: Tick): boolean => citizen.illnessUntil !== null && at < citizen.illnessUntil;
@@ -54,7 +54,7 @@ function newCitizen(id: CitizenId, householdId: HouseholdId, homeId: BuildingId,
   return {
     id, name: person.name, birthDay: person.birthDay, householdId, parentIds: person.parentIds, homeId, workplaceId: person.workplaceId,
     // Phase 2 decision 4: founders start at full ramp, at work since day 1.
-    skill: person.skill, education: 0, ramp: permille(1000), hiredDay: person.workplaceId === null ? null : gameDay(1), illnessUntil: null,
+    skill: person.skill, education: 0, graduated: [], study: null, ramp: permille(1000), hiredDay: person.workplaceId === null ? null : gameDay(1), illnessUntil: null,
     weights: Object.fromEntries(BENEFITS.map((b) => [b, permille(person.weights[b])])) as Record<Benefit, Permille>,
     deficits: { food: milliunits(0), water: milliunits(0) }, walletId: walletOf(id), status: 'living', path: [], lastChoiceTick: null,
   };

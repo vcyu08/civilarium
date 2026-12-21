@@ -79,7 +79,7 @@ Month-close arrivals and departures replace the fixed arrivals on days 30 and 60
 Score each reachable open job and the current one, with travel, switching cost and keyed noise. Adults reconsider monthly or when a job closes. Conflicts go to the higher score, then the lower ID.
 **Done when:** the same village and openings lead two citizens with different weights to different jobs, and reversing the order they are evaluated in changes nothing.
 
-### 9. School and courses (M14)
+### 9. School and courses (M14) ✅
 Two teaching jobs, four student places and a 180-day course that advances only while a teacher is present.
 **Done when:** a student graduates on the expected day with +0.3 skill, capped at 1.5, and a 10-day gap without teachers delays it by 10 days.
 

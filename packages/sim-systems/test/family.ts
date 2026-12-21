@@ -8,7 +8,7 @@ const fill = <K extends string>(keys: readonly K[], value: number) =>
 export function citizen(citizenId: number, householdId: number, homeId: BuildingId, change: Partial<Citizen> = {}): Citizen {
   return {
     id: id<CitizenId>(citizenId), name: `Citizen ${citizenId}`, birthDay: -30 * 360, householdId: id<HouseholdId>(householdId), parentIds: [],
-    homeId, workplaceId: null, skill: fill(TRADES, 1000), education: 0, ramp: permille(1000), illnessUntil: null,
+    homeId, workplaceId: null, skill: fill(TRADES, 1000), education: 0, graduated: [], study: null, ramp: permille(1000), illnessUntil: null,
     weights: fill(BENEFITS, 200), deficits: { food: milliunits(0), water: milliunits(0) },
     walletId: `store:wallet:${citizenId}`, status: 'living', path: [], lastChoiceTick: null, hiredDay: null, ...change,
   };

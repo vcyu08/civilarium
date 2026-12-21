@@ -1,5 +1,6 @@
 import { BENEFITS, TRADES } from '@civilarium/contracts';
 import type { Citizen, WorldView } from '@civilarium/contracts';
+import { SCHOOL } from '@civilarium/sim-core';
 
 const inRange = (value: number, low: number, high: number): boolean => value >= low && value <= high;
 
@@ -56,6 +57,10 @@ export function peopleProblems(world: WorldView): string[] {
     if (!hasAccount(c.walletId)) problems.push(`citizen ${c.id} has no wallet`);
     if (living && !isHouse(c.homeId)) problems.push(`citizen ${c.id} has no home`);
     if (!living && (c.homeId !== null || c.workplaceId !== null)) problems.push(`citizen ${c.id} is not living but has a home or job`);
+    if (c.study !== null && buildings.get(c.study.schoolId)?.type !== 'school') {
+      problems.push(`citizen ${c.id} studies at building ${c.study.schoolId}, which is not a school`);
+    }
+    if (c.study !== null && c.workplaceId !== null) problems.push(`citizen ${c.id} studies and has a job`);
     if (c.workplaceId !== null && c.hiredDay === null) problems.push(`citizen ${c.id} has a job but no hire day`);
     if (c.workplaceId === null && c.hiredDay !== null) problems.push(`citizen ${c.id} has a hire day but no job`);
     if (c.workplaceId !== null && !buildings.get(c.workplaceId)?.assignedIds.includes(c.id)) {
@@ -71,6 +76,11 @@ export function peopleProblems(world: WorldView): string[] {
       listed.add(worker);
       if (citizens.get(worker)?.workplaceId !== b.id) problems.push(`building ${b.id} lists citizen ${worker}, who does not work there`);
     }
+  }
+
+  for (const b of world.buildings.filter((x) => x.type === 'school')) {
+    const students = world.citizens.filter((c) => c.status === 'living' && c.study?.schoolId === b.id).length;
+    if (students > SCHOOL.students) problems.push(`school ${b.id} has more than ${SCHOOL.students} students`);
   }
 
   for (const h of world.households) {

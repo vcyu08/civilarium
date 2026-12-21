@@ -26,7 +26,8 @@ export const facilities: Readonly<Record<BuildableType, Facility>> = {
   dock: build(16, 4, 6),
   granary: { ...build(18, 6, 6), technology: 'pottery' },
   market: { ...build(20, 8, 7), technology: 'currency' },
-  school: { ...build(20, 10, 8), technology: 'writing' },
+  // PHASE-3: the school needs Writing. Phase 2 decision 1 opens it from day 1 so citizens have somewhere to study.
+  school: build(20, 10, 8),
   workshop: { ...build(24, 12, 8), technology: 'tools' },
   clinic: { ...build(22, 14, 9), technology: 'sanitation' },
 };

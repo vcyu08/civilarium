@@ -1,10 +1,14 @@
-import { CREW_SIZE, RAMP, recipeOf } from '@civilarium/content';
+import { CREW_SIZE, RAMP, recipeOf, SCHOOL } from '@civilarium/content';
 import { dayOfTick, permille } from '@civilarium/contracts';
 import type { Building, BuildingId, Citizen, CitizenId, Permille, World, WorldView } from '@civilarium/contracts';
 import { healthyIdleAdults, isSick } from './people.ts';
 
-/** Places a building offers. The hall's are the construction crew's. */
-export const seatsAt = (building: Building): number => (building.type === 'hall' ? CREW_SIZE : recipeOf(building.type)?.jobs ?? 0);
+/** Places a building offers. The hall's are the construction crew's, and the school's its teachers'. */
+export function seatsAt(building: Building): number {
+  if (building.type === 'hall') return CREW_SIZE;
+  if (building.type === 'school') return SCHOOL.teachers;
+  return recipeOf(building.type)?.jobs ?? 0;
+}
 
 /**
  * PHASE-2: citizens choose jobs (M09, Task 8). Until then idle adults fill open places, oldest building first and
