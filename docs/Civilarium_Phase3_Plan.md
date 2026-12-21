@@ -85,7 +85,7 @@ Yearly opportunity draws by class, from trailing income, with acceptance by M09 
 Add a research panel, a budget panel with wages, treasury and prices, the price in the food panel, and the reserve controls. Overlays follow panels (GDD section 06).
 **Done when:** the opening decision of GDD section 01 can be made, and its cost read, from the keyboard alone.
 
-### 11. Balance check
+### 11. Balance check ✅
 Run 100 seeds for each of the three openings: Writing first, Pottery first and the dock first. Report meals missed in the dry season, residents on day 450 and the day Elara first teaches.
 **Done when:** the spread is reported, not tuned, and the three openings differ in at least one reported number.
 
