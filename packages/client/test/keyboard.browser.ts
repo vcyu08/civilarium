@@ -150,7 +150,8 @@ function contrastOf(element: Element): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-test('all text reaches 7:1 and every control is at least 44 pixels, in every panel', async () => {
+// 60 s: on a slow CI machine 15 s ran out mid-loop, and the loop's leftover key presses then reached the next test.
+test('all text reaches 7:1 and every control is at least 44 pixels, in every panel', { timeout: 60_000 }, async () => {
   const check = (where: string): void => {
     for (const element of page.querySelectorAll('*')) {
       const speaks = [...element.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());

@@ -1,6 +1,6 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { BuildableType, Command, PlaceBuilding, ResearchId, TileId, TilePair, World } from '@civilarium/contracts';
-import { applyCommand, createVillage, edgeModeAt, isDiscovered, judge, population, runUntil, tilePair } from '@civilarium/sim-core';
+import { applyCommand, createVillage, edgeModeAt, isDiscovered, judge, knownFromStart, population, runUntil, tilePair } from '@civilarium/sim-core';
 import { facilities } from '@civilarium/content';
 import { citizenRules } from '@civilarium/sim-systems';
 
@@ -113,8 +113,11 @@ class Player {
 }
 
 /** Plays an opening to day 450 and returns the world, with the day each building first stood. */
-export function playOpening(seed: string, opening: Opening): { world: World; stands: Partial<Record<BuildableType, number>> } {
+export function playOpening(
+  seed: string, opening: Opening, known: readonly ResearchId[] = [],
+): { world: World; stands: Partial<Record<BuildableType, number>> } {
   const world = createVillage(seed);
+  knownFromStart(world, known);
   const player = new Player(opening);
   const stands: Partial<Record<BuildableType, number>> = {};
   for (let day = 1; day <= 450; day += 1) {

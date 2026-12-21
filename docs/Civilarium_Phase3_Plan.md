@@ -102,10 +102,10 @@ Income tax and the other Phase 4 policies, demolition, private production, M04 a
 
 ## Exit checklist
 
-- [ ] A01–A07 and A11 pass in CI (A05 and A11 for the first time)
-- [ ] M02 has replaced every fixed recipe; no `PHASE-3` mark remains
-- [ ] Every stored good, knowledge and coin has a logged source and sink
-- [ ] Replays with money give identical hashes at 1×, 5× and 20×
-- [ ] The three openings of GDD section 01 each reach the dry season with a different result
+- [x] A01–A07 and A11 pass in CI (A05 and A11 for the first time)
+- [x] M02 has replaced every fixed recipe; no `PHASE-3` mark remains
+- [x] Every stored good, knowledge and coin has a logged source and sink
+- [x] Replays with money give identical hashes at 1×, 5× and 20×
+- [x] The three openings of GDD section 01 each reach the dry season with a different result
 - [ ] Under 100 draw calls; 60 fps on the test Mac
 - [ ] Phase 4 plan written

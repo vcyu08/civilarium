@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
 import type { Command, Sequenced } from '@civilarium/contracts';
-import { createVillage, runUntil, stateHash } from '@civilarium/sim-core';
+import { createVillage, knownFromStart, runUntil, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import type { Request, Response } from '../messages.ts';
 import { at, connect, worldOf } from './connect.ts';
@@ -126,6 +126,39 @@ test('with citizens: 1x, 5x and 20x give the same island through two month close
     runUntil(live, [], replayed.tick, citizenRules);
     expect(stateHash(live)).toBe(stateHash(replayed));
     expect(live.events.some((e) => e.kind === 'arrival')).toBe(true);
+    return stateHash(live);
+  });
+  expect(new Set(hashes).size).toBe(1);
+});
+
+// Phase 3 exit checklist: replays with money. The island starts with Currency known in the session and in its replay
+// alike, so wages, food sales and the reserve policy all run; the hash must not depend on the speed.
+const MONEY_KNOWN = ['tools', 'writing', 'currency'] as const;
+
+test('with money: 1x, 5x and 20x give the same island, wages and food sales through two month closes', () => {
+  const end = firstTickOfDay(gameDay(62));
+  const hashes = ([1, 5, 20] as const).map((speed) => {
+    const { session, link, run } = connect();
+    run(16);
+    link.pause();
+    const start = session.world;
+    if (!start || start.tick !== 0) throw new Error('the session should still be at tick 0');
+    knownFromStart(start, MONEY_KNOWN);
+    link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+    link.queue({ type: 'SetPolicy', policy: 'foodReserve', value: 30 });
+    link.setSpeed(speed);
+    run(62_000 / speed - 1_000 / speed);
+    link.pause();
+    const live = structuredClone(session.world);
+    if (!live) throw new Error('no world');
+    const replayed = createVillage('aurel');
+    knownFromStart(replayed, MONEY_KNOWN);
+    runUntil(replayed, session.log, tick(Math.max(end, live.tick)), citizenRules);
+    runUntil(live, [], replayed.tick, citizenRules);
+    expect(stateHash(live)).toBe(stateHash(replayed));
+    expect(live.ledger.some((e) => e.causeId === 'wages')).toBe(true);
+    expect(live.ledger.some((e) => e.causeId.startsWith('food-sale:'))).toBe(true);
+    expect(live.policy.foodReserveDays).toBe(30);
     return stateHash(live);
   });
   expect(new Set(hashes).size).toBe(1);
