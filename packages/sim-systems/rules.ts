@@ -10,6 +10,7 @@ import { resolveArrival, resolveDepartures } from './migration.ts';
 import { yearlyMobility } from './mobility.ts';
 import { advanceCourses } from './school.ts';
 import { rampUp } from './ramp.ts';
+import { updateTrust } from './trust.ts';
 
 /**
  * The game's rules: the village's, with the people models of Phase 2 around them (decision 11). The frozen fixtures
@@ -32,6 +33,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     advanceCourses(world);
   },
   monthClose: (world: World) => {
+    updateTrust(world);
     const rates = ratesNow(world);
     resolveDeaths(world, monthlyChance(rates.deathHazard));
     resolveDepartures(world);

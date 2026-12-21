@@ -50,6 +50,13 @@ export function shortMonths(world: WorldView, lastDay: number): number {
   return months;
 }
 
+/**
+ * The months that count toward leaving: the run of short months, or the run of months with trust below 0.35 if
+ * longer (Phase 4 decision 5). Trust keeps no history, only its current run, so the two runs are not merged.
+ */
+export const departureMonths = (world: WorldView): number =>
+  Math.max(shortMonths(world, dayOfTick(world.tick)), world.lowTrustMonths);
+
 /** A household's monthly chance to leave, in ten-thousandths: 0.05 per short month, capped at 0.30. */
 export const departureChance = (months: number): number => Math.min(MIGRATION.cap, MIGRATION.perShortMonth * months);
 
@@ -79,7 +86,7 @@ function depart(world: World, householdId: number, months: number): void {
 
 /** Month close, after deaths: each household with living members draws once against this month's chance. */
 export function resolveDepartures(world: World): void {
-  const months = shortMonths(world, dayOfTick(world.tick));
+  const months = departureMonths(world);
   const chance = departureChance(months);
   if (chance === 0) return;
   const key = seedKey(world.seed);

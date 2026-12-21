@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { householdLines, wealthLines } from '../wealth.ts';
+import { householdLines, trustLine, wealthLines } from '../wealth.ts';
 
 // Phase 4 Task 1: the wealth section of the treasury panel (TDD M04: show food coverage and mobility next to G).
 
@@ -30,4 +30,9 @@ test('each household shows its month budget against its funds and its wages, nam
     ['Elara\'s household, 2 people', 'Needs 36.00 for the month; holds 50.12; earned 24.10 in 30 days'],
     ['Bram\'s household, 1 person', 'Needs 18.00 for the month; holds 9.00, short by 9.00; earned 0.00 in 30 days'],
   ]);
+});
+
+test('trust shows to the thousandth, with the warning after three months below 0.35', () => {
+  expect(trustLine(550, 0, false)).toEqual(['Trust', '0.550']);
+  expect(trustLine(344, 3, true)).toEqual(['Trust', '0.344. Below 0.35 for 3 months: households may leave']);
 });

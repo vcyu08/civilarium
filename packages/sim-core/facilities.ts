@@ -14,7 +14,7 @@ import { shiftsAt } from './staffing.ts';
 const { workshop } = BUILDING_EFFECTS;
 
 /** A building is at work today when at least one of its people is. DRAFT: no partial effect at partial staffing. */
-const atWork = (world: WorldView, buildingId: BuildingId): boolean => {
+export const atWork = (world: WorldView, buildingId: BuildingId): boolean => {
   const building = world.buildings.find((b) => b.id === buildingId);
   return building !== undefined && shiftsAt(world, building).length > 0;
 };

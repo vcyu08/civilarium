@@ -69,7 +69,7 @@ Decisions 1 and 2. A11 gains a tax case and A04 a no-fee case.
 Decision 6: the controls and their saved state, with no effect yet.
 **Done when:** the eight controls of GDD section 04 can all be set and are all replayed from the log.
 
-### 6. Trust
+### 6. Trust ✅
 Decision 5, with migration's trust term.
 **Done when:** trust follows the formula on a scripted month, its reweighting holds before Currency, and three months below 0.35 raise the warning.
 

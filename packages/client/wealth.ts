@@ -32,3 +32,9 @@ export function householdLines(rows: readonly HouseholdBudget[], nameOf: (citize
     ];
   });
 }
+
+/** Phase 4 Task 6: trust, with the TDD's warning after three months below 0.35. */
+export function trustLine(trust: number, lowMonths: number, warning: boolean): [string, string] {
+  const value = (trust / 1000).toFixed(3);
+  return ['Trust', warning ? `${value}. Below 0.35 for ${lowMonths} months: households may leave` : value];
+}

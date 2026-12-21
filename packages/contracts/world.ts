@@ -121,6 +121,9 @@ export interface World {
   foodPrice: number;
   /** The last day close's payroll: what the wage pool paid, the effective labor it was shared by, and the median wage. */
   payroll: Payroll;
+  /** Phase 4 decision 5: trust in thousandths, and how many month closes in a row have left it below 0.35. */
+  trust: number;
+  lowTrustMonths: number;
 }
 
 export interface Payroll {

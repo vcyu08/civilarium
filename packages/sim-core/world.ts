@@ -1,4 +1,4 @@
-import { MARKET, POLICY_DEFAULTS } from '@civilarium/content';
+import { MARKET, POLICY_DEFAULTS, TRUST } from '@civilarium/content';
 import { id, tick } from '@civilarium/contracts';
 import type { IdCursor, World } from '@civilarium/contracts';
 import { createIsland } from './island.ts';
@@ -34,6 +34,8 @@ export function createWorld(seed: string): World {
     pendingPolicy: {},
     foodPrice: MARKET.startingPrice,
     payroll: { receipts: 0, labor: 0, median: 0 },
+    trust: TRUST.start,
+    lowTrustMonths: 0,
     households: [],
     shortages: [],
   };
