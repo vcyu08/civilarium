@@ -112,6 +112,25 @@ test('speed does not change the result', () => {
   expect(new Set(hashes).size).toBe(1);
 });
 
+test('with citizens: 1x, 5x and 20x give the same island through two month closes and their arrivals', () => {
+  const end = firstTickOfDay(gameDay(62));
+  const hashes = ([1, 5, 20] as const).map((speed) => {
+    const { session, link, run } = connect();
+    link.queue({ type: 'PlacePath', edge: [at(0, 1), at(0, 2)], edgeRevision: 0 });
+    link.setSpeed(speed);
+    run(62_000 / speed - 1_000 / speed);
+    link.pause();
+    const replayed = createVillage('aurel');
+    runUntil(replayed, session.log, tick(Math.max(end, worldOf(link).tick)), citizenRules);
+    const live = structuredClone(worldOf(link));
+    runUntil(live, [], replayed.tick, citizenRules);
+    expect(stateHash(live)).toBe(stateHash(replayed));
+    expect(live.events.some((e) => e.kind === 'arrival')).toBe(true);
+    return stateHash(live);
+  });
+  expect(new Set(hashes).size).toBe(1);
+});
+
 test('Pause stops the clock, and the next speed carries on from there', () => {
   const { link, run } = connect();
   link.setSpeed(20);

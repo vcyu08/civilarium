@@ -120,14 +120,14 @@ Research and eras, money, wages and markets, M02 for anything but the farm, M08 
 
 ## Exit checklist
 
-- [ ] A01, A02, A06 and the Phase 1 slice of A07 still pass in CI
-- [ ] Replays with citizens give identical hashes at 1×, 5× and 20×
-- [ ] New random draws match bit for bit in Chrome, Safari, Firefox and Node
-- [ ] A citizen changes jobs by choice, and the card shows why
-- [ ] The cost of that move matches the food ledger
-- [ ] Births, arrivals, deaths, departures and beds reconcile every month for three years
-- [ ] On Aurel, 24 residents and five job seekers on day 60
-- [ ] A citizen can be found, pinned and followed from the keyboard alone
+- [x] A01, A02, A06 and the Phase 1 slice of A07 still pass in CI
+- [x] Replays with citizens give identical hashes at 1×, 5× and 20×
+- [x] New random draws match bit for bit in Chrome, Safari, Firefox and Node
+- [x] A citizen changes jobs by choice, and the card shows why
+- [x] The cost of that move matches the food ledger
+- [x] Births, arrivals, deaths, departures and beds reconcile every month for three years
+- [x] On Aurel, 24 residents and five job seekers on day 60
+- [x] A citizen can be found, pinned and followed from the keyboard alone
 - [ ] Under 100 draw calls; 60 fps on the test Mac
 - [ ] Greybox test run with four newcomers
 - [ ] Phase 3 plan written
