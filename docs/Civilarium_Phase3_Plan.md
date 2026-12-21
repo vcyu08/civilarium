@@ -73,7 +73,7 @@ Wallets, the wage pool and the treasury follow TDD section 06. Households pool t
 M03 sets the price of food and water. The hall offers the daily need above the reserve, and emergency staples are granted from the reserve at day close. Add the reserve and ration controls (decision 5).
 **Done when:** A04 passes, and the food price stays at 0.6 while every household can afford its need.
 
-### 8. Wages in job choice
+### 8. Wages in job choice ✅
 The income term uses the expected wage (decision 6), and the job board shows it.
 **Done when:** a job that pays more draws a worker who would otherwise stay, and the card names income as the reason.
 

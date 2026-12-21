@@ -3,7 +3,7 @@ import { vacancies } from '@civilarium/runtime/messages';
 import type { CommandContent, Vacancy, VacancyReason } from '@civilarium/runtime/messages';
 import { placeOf } from './cells.ts';
 import { reasonNames, tradeNames } from './citizen.ts';
-import { buildingNames, plural } from './words.ts';
+import { buildingNames, coinAmount, plural } from './words.ts';
 
 // The job board in words (GDD section 02): each open place, what it needs, and why nobody has taken it.
 
@@ -33,6 +33,7 @@ export function boardEntries(world: WorldView): BoardEntry[] {
     lines: [
       `${plural(vacancy.open, 'place')} open`,
       vacancy.trade === null ? 'Anyone may take it.' : `Best done by someone skilled in ${tradeNames[vacancy.trade]}. Anyone may take it.`,
+      ...(vacancy.wage === null ? [] : [`Pays about ${coinAmount(vacancy.wage)} coins a day after the hire`]),
       `Why: ${reasonText(world, vacancy.reason)}`,
     ],
   }));

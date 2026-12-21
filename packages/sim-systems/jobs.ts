@@ -2,7 +2,7 @@ import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@
 import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
 import {
   ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
-  bonusAt, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams,
+  bonusAt, expectedWage, incomeBenefit, laborOf, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams,
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
@@ -39,8 +39,9 @@ function termsOf(world: WorldView, citizen: Citizen, choice: Choice): Record<Uti
   if (choice.kind !== 'none' && !route) return null;
   const option = choice.kind === 'none' ? 0 : choice.kind === 'study' ? STUDY_DRAW + choice.building.id : choice.building.id;
   const kept = choice.kind === 'job' ? choice.building.id : null;
+  const income = choice.kind === 'job' ? jobIncome(world, citizen, choice.building) : JOB_BENEFITS[benefits].income;
   return {
-    ...(Object.fromEntries(BENEFITS.map((b) => [b, citizen.weights[b] * JOB_BENEFITS[benefits][b]])) as Record<Benefit, number>),
+    ...(Object.fromEntries(BENEFITS.map((b) => [b, citizen.weights[b] * (b === 'income' ? income : JOB_BENEFITS[benefits][b])])) as Record<Benefit, number>),
     travel: route ? -CHOICE.travelPerEdge * (route.tiles.length - 1) : 0,
     switching: -leaving(citizen, kept),
     noise: noiseOf(world, citizen.id, option),
@@ -48,6 +49,26 @@ function termsOf(world: WorldView, citizen: Citizen, choice: Choice): Record<Uti
 }
 
 const total = (terms: Record<UtilityTerm, number>): number => TERMS.reduce((sum, t) => sum + terms[t], 0);
+
+/** The ramp a citizen would work at: their own where they work now, else a newcomer's, or a graduate's in their trade. */
+function rampAt(citizen: Citizen, building: Building): number {
+  if (citizen.workplaceId === building.id) return citizen.ramp;
+  const trade = isJob(building.type) ? JOB_TRADE[building.type] : null;
+  return trade !== null && citizen.graduated.includes(trade) ? RAMP.graduate : RAMP.newcomer;
+}
+
+/** The labor of a citizen's current job, which the last payroll already counted. */
+function currentLabor(world: WorldView, citizen: Citizen): number {
+  const job = world.buildings.find((b) => b.id === citizen.workplaceId);
+  return job ? laborOf(world, citizen, job, citizen.ramp) : 0;
+}
+
+/** Decision 6: a job's income benefit is its expected wage for this citizen after the hire. */
+export function jobIncome(world: WorldView, citizen: Citizen, building: Building): number {
+  const kind = isJob(building.type) ? building.type : 'none';
+  const labor = laborOf(world, citizen, building, rampAt(citizen, building));
+  return incomeBenefit(world, expectedWage(world, labor, currentLabor(world, citizen)), JOB_BENEFITS[kind].income);
+}
 
 /**
  * Uᵢ(a) for a job at `building`, or null when no route leads there. Leaving a current job costs 0.08; taking one

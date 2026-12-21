@@ -33,6 +33,7 @@ export function createWorld(seed: string): World {
     policy: { ...POLICY_DEFAULTS },
     pendingPolicy: {},
     foodPrice: MARKET.startingPrice,
+    payroll: { receipts: 0, labor: 0, median: 0 },
     households: [],
     shortages: [],
   };

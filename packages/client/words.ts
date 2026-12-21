@@ -10,6 +10,10 @@ export const workNames = { ...buildingNames, path: 'Path', bridge: 'Bridge' } as
 const digits = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 /** Stored goods count in thousandths. Nothing is rounded away, so the number always matches the ledger. */
 export const amount = (stored: number): string => digits.format(stored / 1000);
+
+/** Coins are kept in hundredths. */
+export const coinAmount = (hundredths: number): string => money.format(hundredths / 100);
+const money = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const plural = (count: number, one: string, many = `${one}s`): string => `${digits.format(count)} ${count === 1 ? one : many}`;
 
 type Refusal = Extract<Judgement, { ok: false }>['reason'] | `insufficient-${string}`;

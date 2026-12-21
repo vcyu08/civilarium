@@ -68,6 +68,7 @@ export function payWages(world: World): void {
     }
   }
   const total = [...labor.values()].reduce((sum, l) => sum + l, 0);
+  world.payroll = { receipts: pool, labor: total, median: 0 };
   if (total === 0) {
     post(world, { causeId: 'wages-unpaid', transfers: [{ source: WAGE_POOL, destination: TREASURY, commodity: 'coins', quantity: centicoins(pool) }] });
     return;
@@ -82,6 +83,9 @@ export function payWages(world: World): void {
     s.pay += 1;
     left -= 1;
   }
+  const sorted = shares.map((s) => s.pay).sort((a, b) => a - b);
+  // The lower middle wage of an even count, so the median is a wage someone was paid.
+  world.payroll = { receipts: pool, labor: total, median: sorted[Math.floor((sorted.length - 1) / 2)] ?? 0 };
   const wallet = new Map(world.citizens.map((c) => [c.id, c.walletId]));
   post(world, {
     causeId: 'wages',
@@ -89,4 +93,22 @@ export function payWages(world: World): void {
       source: WAGE_POOL, destination: wallet.get(s.citizenId) ?? WAGE_POOL, commodity: 'coins', quantity: centicoins(s.pay),
     })),
   });
+}
+
+/**
+ * Phase 3 decision 6: the daily wage a worker giving `labor` would expect after the hire, from the last payroll's
+ * receipts shared over its labor with theirs added, less any labor of theirs already counted. In hundredths.
+ */
+export function expectedWage(world: WorldView, labor: number, counted = 0): number {
+  const total = world.payroll.labor - counted + labor;
+  return total <= 0 ? 0 : Number((BigInt(world.payroll.receipts) * BigInt(labor)) / BigInt(total));
+}
+
+/**
+ * M09's income benefit for a job, in thousandths: the expected wage over twice the median, capped at 1. Before
+ * Currency, or before any wage has been paid, it is the table's 0.5 everywhere (Phase 2 decision 3).
+ */
+export function incomeBenefit(world: WorldView, wage: number, table: number): number {
+  if (!hasCurrency(world) || world.payroll.median <= 0) return table;
+  return Math.min(1000, Math.floor((1000 * wage) / (2 * world.payroll.median)));
 }

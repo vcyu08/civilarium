@@ -116,6 +116,14 @@ export interface World {
   pendingPolicy: Partial<Policy>;
   /** M03's posted food price, in ten-thousandths of a coin a unit, so small moves are kept. */
   foodPrice: number;
+  /** The last day close's payroll: what the wage pool paid, the effective labor it was shared by, and the median wage. */
+  payroll: Payroll;
+}
+
+export interface Payroll {
+  readonly receipts: number;
+  readonly labor: number;
+  readonly median: number;
 }
 
 export interface Policy {

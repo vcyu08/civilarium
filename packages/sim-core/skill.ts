@@ -1,5 +1,5 @@
 import { recipeOf } from '@civilarium/content';
-import type { Building, WorldView } from '@civilarium/contracts';
+import type { Building, Citizen, Trade, WorldView } from '@civilarium/contracts';
 import { routeFromHome, workMinutes } from './commute.ts';
 import { LABOR_PER_MINUTE } from './production.ts';
 import { shiftsAt } from './staffing.ts';
@@ -22,10 +22,18 @@ export function laborAt(world: WorldView, building: Building): number {
  * average and at full ramp.
  */
 export function shiftLabor(world: WorldView, building: Building, shift: Shift): number {
-  const recipe = recipeOf(building.type);
   const citizen = world.citizens.find((c) => c.id === shift.citizenId);
-  const route = citizen ? routeFromHome(world, citizen, building) : null;
-  if (!citizen || !route) return 0;
-  if (!recipe) return LABOR_PER_MINUTE * workMinutes(2 * route.minutes);
-  return citizen.skill[recipe.trade] * shift.ramp * workMinutes(2 * route.minutes);
+  return citizen ? laborOf(world, citizen, building, shift.ramp) : 0;
+}
+
+/** The effective labor a citizen would give a building at a ramp: skill × ramp × the work-minutes their walk leaves. */
+export function laborOf(world: WorldView, citizen: Citizen, building: Building, ramp: number): number {
+  const route = routeFromHome(world, citizen, building);
+  return route ? laborFor(building, citizen.skill, ramp, workMinutes(2 * route.minutes)) : 0;
+}
+
+/** Labor from a skill table, ramp and minutes. A job with no trade counts everyone as average and at full ramp. */
+export function laborFor(building: Building, skill: Readonly<Record<Trade, number>>, ramp: number, minutes: number): number {
+  const recipe = recipeOf(building.type);
+  return recipe ? skill[recipe.trade] * ramp * minutes : LABOR_PER_MINUTE * minutes;
 }
