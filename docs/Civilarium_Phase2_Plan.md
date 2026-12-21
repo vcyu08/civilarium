@@ -83,7 +83,7 @@ Score each reachable open job and the current one, with travel, switching cost a
 Two teaching jobs, four student places and a 180-day course that advances only while a teacher is present.
 **Done when:** a student graduates on the expected day with +0.3 skill, capped at 1.5, and a 10-day gap without teachers delays it by 10 days.
 
-### 10. Choice and life events
+### 10. Choice and life events ✅
 Record job changes, graduations, births, deaths, arrivals and departures as facts with subjects. A job change stores its two strongest reasons and its cost, Y(L) − Y(L without that worker).
 **Done when:** Elara's move in a scripted run is recorded with two reasons, and its cost matches the food ledger for the next day.
 

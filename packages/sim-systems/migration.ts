@@ -4,6 +4,8 @@ import {
   balance, dailyNeed, freeBeds, HALL, livingCitizens, MIGRATION, population, post, randomFraction, seedKey, settleHousehold, streams,
 } from '@civilarium/sim-core';
 
+import { record } from './events.ts';
+
 // M13 migration at month close. Phase 2 decision 8 leaves trust out, so only missed food and water make households
 // leave. Coverage is measured for the whole village, because the hall shares out food and water to everyone alike.
 
@@ -52,9 +54,10 @@ export function shortMonths(world: WorldView, lastDay: number): number {
 export const departureChance = (months: number): number => Math.min(MIGRATION.cap, MIGRATION.perShortMonth * months);
 
 /** A household leaves the island together. Its members take their coins and goods, posted to an outside sink. */
-function depart(world: World, householdId: number): void {
+function depart(world: World, householdId: number, months: number): void {
   const household = world.households.find((h) => h.id === householdId);
   if (!household) return;
+  record(world, 'departure', household.memberIds, { location: household.dwellingId, measurements: { shortMonths: months } });
   const leaving = new Set<number>(household.memberIds);
   const accounts: StoreAccount[] = [...world.citizens.filter((c) => leaving.has(c.id)).map((c) => c.walletId), household.inventoryId];
   const transfers = accounts.flatMap((source): Transfer[] => {
@@ -76,13 +79,14 @@ function depart(world: World, householdId: number): void {
 
 /** Month close, after deaths: each household with living members draws once against this month's chance. */
 export function resolveDepartures(world: World): void {
-  const chance = departureChance(shortMonths(world, dayOfTick(world.tick)));
+  const months = shortMonths(world, dayOfTick(world.tick));
+  const chance = departureChance(months);
   if (chance === 0) return;
   const key = seedKey(world.seed);
   const leaving = world.households
     .filter((h) => h.memberIds.length > 0 && randomFraction(key, streams.migration, world.tick, h.id, DEPARTURE_DRAW) < chance / PER)
     .map((h) => h.id);
-  for (const householdId of leaving) depart(world, householdId);
+  for (const householdId of leaving) depart(world, householdId, months);
 }
 
 export interface ArrivalConditions {
@@ -105,5 +109,9 @@ export function arrivalConditions(world: WorldView): ArrivalConditions {
 /** Month close, last: one household arrives when every condition holds. Returns whether it came. */
 export function resolveArrival(world: World): boolean {
   const { beds, food, water } = arrivalConditions(world);
-  return beds && food && water && livingCitizens(world).length > 0 && settleHousehold(world, MIGRATION.household);
+  const before = world.citizens.length;
+  if (!beds || !food || !water || livingCitizens(world).length === 0 || !settleHousehold(world, MIGRATION.household)) return false;
+  const newcomers = world.citizens.slice(before);
+  record(world, 'arrival', newcomers.map((c) => c.id), { location: newcomers[0]?.homeId ?? null });
+  return true;
 }

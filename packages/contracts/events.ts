@@ -1,0 +1,34 @@
+import type { BuildingId, CitizenId, Id } from './ids.ts';
+import type { Benefit } from './people.ts';
+import type { Tick } from './time.ts';
+
+export type EventId = Id<'event'>;
+
+/** The life events Phase 2 records (TDD section 02 Event). */
+export const LIFE_EVENTS = ['job-change', 'graduation', 'birth', 'death', 'arrival', 'departure'] as const;
+export type LifeEventKind = (typeof LIFE_EVENTS)[number];
+
+/** One part of an M09 utility: a weighted benefit, the walk, the switching cost or the noise. */
+export type UtilityTerm = Benefit | 'travel' | 'switching' | 'noise';
+export interface TermValue {
+  readonly term: UtilityTerm;
+  /** Millionths of utility. */
+  readonly value: number;
+}
+
+/**
+ * A fact, stored apart from any text that describes it (TDD section 02). Measurements are whole numbers, named by
+ * kind. A choice keeps its two largest utility terms, by how much each favored the choice over staying put.
+ */
+export interface LifeEvent {
+  readonly id: EventId;
+  readonly tick: Tick;
+  readonly kind: LifeEventKind;
+  /** The citizens it is about, the main one first. */
+  readonly subjectIds: readonly CitizenId[];
+  readonly parentEventIds: readonly EventId[];
+  readonly measurements: Readonly<Record<string, number>>;
+  readonly terms: readonly TermValue[];
+  readonly location: BuildingId | null;
+  readonly templateVersion: number;
+}

@@ -1,10 +1,11 @@
-import { BENEFITS, dayOfTick, permille, TRADES } from '@civilarium/contracts';
-import type { Building, BuildingId, Citizen, CitizenId, Trade, World, WorldView } from '@civilarium/contracts';
+import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@civilarium/contracts';
+import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
 import {
-  ageInYears, CHOICE, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, livingCitizens, randomFraction, RAMP, routeFromHome, SCHOOL, seatsAt,
-  seedKey, streams,
+  ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
+  routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams,
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
+import { record } from './events.ts';
 import { enroll } from './school.ts';
 
 // M09 job choice, with studying as one more option (M14, Phase 2 decision 6). Utility is in whole millionths:
@@ -26,16 +27,67 @@ const benefitsOf = (citizen: Citizen, kind: JobType | 'study' | 'none'): number 
 const leaving = (citizen: Citizen, buildingId: BuildingId | null): number =>
   (citizen.workplaceId !== null && citizen.workplaceId !== buildingId ? CHOICE.switchingCost : 0);
 
+/** What a citizen could do: a job or a course at a building, or nothing. */
+type Choice = { readonly kind: 'job' | 'study'; readonly building: Building } | { readonly kind: 'none' };
+const TERMS: readonly UtilityTerm[] = [...BENEFITS, 'travel', 'switching', 'noise'];
+
+/** The parts of Uᵢ(a) = Σ wᵢⱼ bⱼ(a) − travel − switching cost + ε, or null when no route leads there. */
+function termsOf(world: WorldView, citizen: Citizen, choice: Choice): Record<UtilityTerm, number> | null {
+  const benefits = choice.kind === 'none' ? 'none' : choice.kind === 'study' ? 'study' : choice.building.type;
+  if (benefits !== 'none' && benefits !== 'study' && !isJob(benefits)) return null;
+  const route = choice.kind === 'none' ? null : routeFromHome(world, citizen, choice.building);
+  if (choice.kind !== 'none' && !route) return null;
+  const option = choice.kind === 'none' ? 0 : choice.kind === 'study' ? STUDY_DRAW + choice.building.id : choice.building.id;
+  const kept = choice.kind === 'job' ? choice.building.id : null;
+  return {
+    ...(Object.fromEntries(BENEFITS.map((b) => [b, citizen.weights[b] * JOB_BENEFITS[benefits][b]])) as Record<Benefit, number>),
+    travel: route ? -CHOICE.travelPerEdge * (route.tiles.length - 1) : 0,
+    switching: -leaving(citizen, kept),
+    noise: noiseOf(world, citizen.id, option),
+  };
+}
+
+const total = (terms: Record<UtilityTerm, number>): number => TERMS.reduce((sum, t) => sum + terms[t], 0);
+
 /**
- * Uᵢ(a) = Σ wᵢⱼ bⱼ(a) − travel − switching cost + ε for a job at `building`, or null when no route leads there.
- * Leaving a current job costs 0.08; taking one with no job does not.
+ * Uᵢ(a) for a job at `building`, or null when no route leads there. Leaving a current job costs 0.08; taking one
+ * with no job does not.
  */
 export function utility(world: WorldView, citizen: Citizen, building: Building): number | null {
-  if (!isJob(building.type)) return null;
-  const route = routeFromHome(world, citizen, building);
-  if (!route) return null;
-  return benefitsOf(citizen, building.type) - CHOICE.travelPerEdge * (route.tiles.length - 1) - leaving(citizen, building.id)
-    + noiseOf(world, citizen.id, building.id);
+  const terms = termsOf(world, citizen, { kind: 'job', building });
+  return terms === null ? null : total(terms);
+}
+
+/** The two terms that favored a choice most over staying put, largest first (TDD section 02). */
+function reasons(world: WorldView, citizen: Citizen, choice: Choice): TermValue[] {
+  const own = world.buildings.find((b) => b.id === citizen.workplaceId);
+  const chosen = termsOf(world, citizen, choice);
+  const stay = termsOf(world, citizen, own ? { kind: 'job', building: own } : { kind: 'none' });
+  if (!chosen || !stay) return [];
+  return TERMS.map((term) => ({ term, value: chosen[term] - stay[term] }))
+    .filter((t) => t.value > 0)
+    .sort((a, b) => b.value - a.value || TERMS.indexOf(a.term) - TERMS.indexOf(b.term))
+    .slice(0, 2);
+}
+
+/**
+ * M14: what a worker's leaving costs their building on its next working day, Y(L) − Y(L without them), in
+ * milliunits of its output, with the same remainder carried. Zero where nothing is produced.
+ */
+function leavingCost(world: WorldView, citizen: Citizen): number {
+  const building = world.buildings.find((b) => b.id === citizen.workplaceId);
+  const recipe = building ? recipeOf(building.type) : undefined;
+  if (!building || !recipe) return 0;
+  const day = gameDay(dayOfTick(world.tick) + (world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 ? 1 : 0));
+  const output = (view: WorldView): number => {
+    const b = view.buildings.find((x) => x.id === building.id) ?? building;
+    return dailyOutput(recipe, shiftsAt(view, b).length, day, b.remainder, laborAt(view, b)).quantity;
+  };
+  const without: WorldView = {
+    ...world,
+    buildings: world.buildings.map((b) => (b.id === building.id ? { ...b, assignedIds: b.assignedIds.filter((m) => m !== citizen.id) } : b)),
+  };
+  return output(world) - output(without);
 }
 
 /** The trade a student would take: that of the job they score highest, among trades below the cap. Ties keep trade order. */
@@ -68,19 +120,17 @@ function optionsOf(world: WorldView, citizen: Citizen, open: ReadonlyMap<string,
   const options = world.buildings.flatMap((b): Option[] => {
     const found: Option[] = [];
     if (adult && (b.id === citizen.workplaceId || (open.get(`job:${b.id}`) ?? 0) > 0)) {
-      const score = utility(world, citizen, b);
-      if (score !== null) found.push({ key: `job:${b.id}`, buildingId: b.id, score });
+      const terms = termsOf(world, citizen, { kind: 'job', building: b });
+      if (terms !== null) found.push({ key: `job:${b.id}`, buildingId: b.id, score: total(terms) });
     }
-    const route = b.type === 'school' && trade !== null && (open.get(`study:${b.id}`) ?? 0) > 0 ? routeFromHome(world, citizen, b) : null;
-    if (route) {
-      const score = benefitsOf(citizen, 'study') - CHOICE.travelPerEdge * (route.tiles.length - 1) - leaving(citizen, null)
-        + noiseOf(world, citizen.id, STUDY_DRAW + b.id);
-      found.push({ key: `study:${b.id}`, buildingId: b.id, score });
+    if (b.type === 'school' && trade !== null && (open.get(`study:${b.id}`) ?? 0) > 0) {
+      const terms = termsOf(world, citizen, { kind: 'study', building: b });
+      if (terms !== null) found.push({ key: `study:${b.id}`, buildingId: b.id, score: total(terms) });
     }
     return found;
   });
-  const idle = benefitsOf(citizen, 'none') - leaving(citizen, null) + noiseOf(world, citizen.id, 0);
-  return [...options, { key: 'none', buildingId: null, score: idle }].sort(byPreference);
+  const idle = termsOf(world, citizen, { kind: 'none' });
+  return [...options, { key: 'none', buildingId: null, score: idle === null ? 0 : total(idle) }].sort(byPreference);
 }
 
 /** Open places at the start of a choice: jobs left after their holders, student places left after students. */
@@ -136,6 +186,16 @@ function apply(world: World, final: ReadonlyMap<CitizenId, string>): void {
     if (!citizen || key === `job:${citizen.workplaceId}` || (key === 'none' && citizen.workplaceId === null)) continue;
     const [kind, raw] = key.split(':');
     const buildingId = Number(raw) as BuildingId;
+    const building = world.buildings.find((b) => b.id === buildingId);
+    const choice: Choice = kind === 'none' || !building ? { kind: 'none' } : { kind: kind === 'study' ? 'study' : 'job', building };
+    record(world, 'job-change', [id], {
+      location: choice.kind === 'none' ? null : buildingId,
+      measurements: {
+        from: citizen.workplaceId ?? 0, to: choice.kind === 'none' ? 0 : buildingId, study: kind === 'study' ? 1 : 0,
+        cost: leavingCost(world, citizen),
+      },
+      terms: reasons(world, citizen, choice),
+    });
     if (kind === 'study') {
       const trade = courseTrade(citizen);
       if (trade !== null) enroll(world, id, buildingId, trade);

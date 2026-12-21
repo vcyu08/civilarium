@@ -1,5 +1,7 @@
+import { TRADES } from '@civilarium/contracts';
 import type { BuildingId, CitizenId, Trade, World } from '@civilarium/contracts';
 import { isSick, livingCitizens, SCHOOL, shiftsAt } from '@civilarium/sim-core';
+import { record } from './events.ts';
 
 // M14 courses. A course counts student-days, so it advances only on days the student is well and a teacher is at
 // the school, a covering adult included (Phase 2 decision 7).
@@ -18,6 +20,7 @@ export function advanceCourses(world: World): void {
   const learning = new Set<CitizenId>(livingCitizens(world)
     .filter((c) => c.study !== null && taught.has(c.study.schoolId) && !isSick(c, world.tick)).map((c) => c.id));
   if (learning.size === 0) return;
+  const graduating = world.citizens.filter((c) => learning.has(c.id) && c.study !== null && c.study.days + 1 >= SCHOOL.courseDays);
   world.citizens = world.citizens.map((c) => {
     if (!learning.has(c.id) || c.study === null) return c;
     const days = c.study.days + 1;
@@ -31,4 +34,11 @@ export function advanceCourses(world: World): void {
       graduated: [...c.graduated, trade],
     };
   });
+  for (const c of graduating) {
+    const after = world.citizens.find((x) => x.id === c.id);
+    if (!after || c.study === null) continue;
+    record(world, 'graduation', [c.id], {
+      location: c.study.schoolId, measurements: { trade: TRADES.indexOf(c.study.trade), skill: after.skill[c.study.trade], education: after.education },
+    });
+  }
 }

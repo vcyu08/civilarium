@@ -1,3 +1,4 @@
+import type { LifeEvent } from './events.ts';
 import type { BuildingId, CitizenId, EdgeId, IdCursor, ProjectId, TileId } from './ids.ts';
 import type { Good, LedgerEntry, StoreAccount } from './ledger.ts';
 import type { IslandMap, StartFacility, TilePair } from './map.ts';
@@ -100,10 +101,12 @@ export interface World {
   /** Sorted by ID. */
   households: Household[];
   shortages: Shortage[];
+  /** Life events in the order they happened, which is also ID order. */
+  events: LifeEvent[];
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */
-export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households'>> & {
+export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings' | 'queue' | 'tileRevisions' | 'edgeRevisions' | 'edges' | 'shortages' | 'citizens' | 'households' | 'events'>> & {
   readonly accounts: Readonly<Record<StoreAccount, Readonly<Balances>>>;
   readonly ledger: readonly LedgerEntry[];
   readonly buildings: readonly Building[];
@@ -114,4 +117,5 @@ export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings'
   readonly shortages: readonly Shortage[];
   readonly citizens: readonly Citizen[];
   readonly households: readonly Household[];
+  readonly events: readonly LifeEvent[];
 };

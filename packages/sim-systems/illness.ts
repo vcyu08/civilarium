@@ -46,7 +46,7 @@ export function fallIll(world: World): void {
 export function endIllness(world: World): void {
   const ending = livingCitizens(world).filter((c) => c.illnessUntil !== null && c.illnessUntil <= world.tick);
   for (const c of ending) {
-    if (drawn(world, c.id, DEATH_DRAW, ILLNESS.deathChance)) die(world, c.id);
+    if (drawn(world, c.id, DEATH_DRAW, ILLNESS.deathChance)) die(world, c.id, 'illness');
     else world.citizens = world.citizens.map((other) => (other.id === c.id ? { ...other, illnessUntil: null } : other));
   }
 }

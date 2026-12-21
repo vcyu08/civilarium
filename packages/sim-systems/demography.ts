@@ -4,6 +4,7 @@ import {
   ageInYears, bear, beds, dailyNeed, dailySupply, DEMOGRAPHY, exp, freeBeds, livingCitizens, population, randomFraction, seedKey, streams,
 } from '@civilarium/sim-core';
 import { die } from './death.ts';
+import { record } from './events.ts';
 
 // M01 births and deaths. Draws are keyed by seed, the demography stream, the month-close tick, the subject (a
 // citizen for a death, a household for a birth) and a draw index (TDD section 03).
@@ -89,7 +90,9 @@ export function resolveBirths(world: World, chances: ReadonlyMap<HouseholdId, nu
   for (const h of households) {
     const chance = chances.get(h.id) ?? 0;
     const parents = parentsIn(world, h.id).slice(0, 2);
-    if (chance > 0 && parents.length > 0 && draw(world, h.id, BIRTH_DRAW) < chance) bear(world, h.id, parents.map((p) => p.id));
+    if (chance <= 0 || parents.length === 0 || draw(world, h.id, BIRTH_DRAW) >= chance) continue;
+    const baby = bear(world, h.id, parents.map((p) => p.id));
+    if (baby) record(world, 'birth', [baby.id, ...baby.parentIds], { location: baby.homeId });
   }
 }
 

@@ -26,6 +26,7 @@ export function createWorld(seed: string): World {
     edges: [],
     topologyVersion: 0,
     citizens: [],
+    events: [],
     households: [],
     shortages: [],
   };

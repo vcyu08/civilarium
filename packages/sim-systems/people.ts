@@ -9,12 +9,13 @@ function idProblems(world: WorldView): string[] {
   const ids = [
     ...world.map.tiles.map((t) => t.id), ...world.buildings.map((b) => b.id), ...world.edges.map((e) => e.id),
     ...world.queue.map((p) => p.id), ...world.citizens.map((c) => c.id), ...world.households.map((h) => h.id),
+    ...world.events.map((e) => e.id),
   ].sort((a, b) => a - b);
   const problems: string[] = [];
   ids.forEach((value, i) => {
     if (value === ids[i - 1]) problems.push(`duplicate id ${value}`);
   });
-  for (const value of [...world.citizens.map((c) => c.id), ...world.households.map((h) => h.id)]) {
+  for (const value of [...world.citizens.map((c) => c.id), ...world.households.map((h) => h.id), ...world.events.map((e) => e.id)]) {
     if (value >= world.nextId) problems.push(`id ${value} is not below nextId`);
   }
   return problems;
