@@ -196,6 +196,9 @@ test('the opening decision\'s research and its cost, and the reserve, with the k
   expect(panel()).toContain('Wealth held unevenly (Gini)');
   expect(panel()).toContain('Food coverage, last 30 days');
   expect(panel()).toContain('Class moves this year');
+  // Phase 4 Task 3: immigration can be closed before Currency; grants and the fee wait for it.
+  expect(panel()).toContain('Open: a household arrives at a month close');
+  expect(panel()).not.toContain('Tuition grants');
   await tabTo(/^30 days$/);
   await press('{Enter}');
   await expect.poll(panel).toContain('Food reserve (from tomorrow)');

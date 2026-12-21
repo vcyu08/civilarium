@@ -1,11 +1,11 @@
-import { dailyNeed, MARKET, POLICY_CHOICES } from '@civilarium/content';
-import { centicoins, milliunits } from '@civilarium/contracts';
+import { dailyNeed, MARKET, POLICY_CHOICES, POLICY_FIELDS } from '@civilarium/content';
+import { centicoins, dayOfTick, firstTickOfDay, gameDay, milliunits } from '@civilarium/contracts';
 import type { CommandRefusal, SellGoods, SetPolicy, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL } from './accounts.ts';
 import type { Plan } from './clock.ts';
 import { balance, post } from './ledger.ts';
 import { exp } from './math.ts';
-import { affordable, costOf, hasCurrency, openTreasury, payFrom, TREASURY, WAGE_POOL, walletsOf } from './money.ts';
+import { affordable, costOf, hasCurrency, openTreasury, payFrom, TREASURY, WAGE_POOL, walletsOf, students } from './money.ts';
 import { livingCitizens, population } from './people.ts';
 
 // Phase 3 Task 7: the staple market and the reserve (TDD M03; GDD section 05).
@@ -81,7 +81,9 @@ export function applyPolicies(world: World): void {
 export function planPolicy(_world: WorldView, { seq, policy, value }: SetPolicy): Plan<CommandRefusal> {
   if (!Object.hasOwn(POLICY_CHOICES, policy)) return { ok: false, reason: 'unknown-policy' };
   if (!(POLICY_CHOICES[policy] as readonly number[]).includes(value)) return { ok: false, reason: 'bad-policy-value' };
-  const change = policy === 'foodReserve' ? { foodReserveDays: value } : { rationPercent: value };
+  const { field, currency } = POLICY_FIELDS[policy];
+  if (currency && !hasCurrency(_world)) return { ok: false, reason: 'needs-technology' };
+  const change = { [field]: value };
   return { ok: true, causeId: `command:${seq}`, transfers: [], commit: (next) => { next.pendingPolicy = { ...next.pendingPolicy, ...change }; return undefined; } };
 }
 
@@ -99,7 +101,7 @@ export function planSale(world: WorldView, { seq, sellerId, buyerId, commodity, 
   const sellerWallet = walletsOf(world, seller.memberIds)[0];
   const buyerWallets = walletsOf(world, buyer.memberIds);
   if (sellerId === buyerId || !sellerWallet || buyerWallets.length === 0 || quantity <= 0 || price <= 0) return { ok: false, reason: 'bad-order' };
-  const fee = Math.floor((price * MARKET.feePercent) / 100);
+  const fee = Math.floor((price * world.policy.marketFeePercent) / 100);
   const funds = buyerWallets.reduce((s, w) => s + balance(world, w, 'coins'), 0);
   // Ask the ledger to refuse a sale the buyer cannot afford, by asking for the whole price from the first wallet.
   const payments: Transfer[] = funds >= price ? payFrom(world, buyerWallets, price, sellerWallet) : [{ source: buyerWallets[0] ?? sellerWallet, destination: sellerWallet, commodity: 'coins', quantity: centicoins(price) }];
@@ -125,6 +127,10 @@ export interface BudgetView {
   readonly reserve: number;
   /** Households whose wallets cannot pay for a day's food at today's price (GDD section 02). */
   readonly shortOfMoney: number;
+  /** Citizens on a course: what a tuition grant would pay (Phase 4 Task 3). */
+  readonly students: number;
+  /** Market fees the treasury received in the last 30 days, in hundredths. */
+  readonly feesMonth: number;
 }
 
 /** The budget panel (Phase 3 Task 10): wages, treasury, prices and the reserve controls. */
@@ -140,5 +146,9 @@ export function budgetView(world: WorldView): BudgetView {
     foodPrice: world.foodPrice, payroll: world.payroll,
     workersPaid: paidAt === undefined ? 0 : world.ledger.filter((e) => e.causeId === 'wages' && e.tick === paidAt).length,
     policy: world.policy, pending: world.pendingPolicy, reserve: reserveOf(world), shortOfMoney: hasCurrency(world) ? short : 0,
+    students: students(world).length,
+    // A sale's fee is the only coin a command sends to the treasury.
+    feesMonth: world.ledger.filter((e) => e.commodity === 'coins' && e.destination === TREASURY && e.causeId.startsWith('command:')
+      && e.tick >= firstTickOfDay(gameDay(Math.max(1, dayOfTick(world.tick) - 30)))).reduce((s, e) => s + e.quantity, 0),
   };
 }

@@ -110,6 +110,8 @@ export function arrivalConditions(world: WorldView): ArrivalConditions {
 export function resolveArrival(world: World): boolean {
   const { beds, food, water } = arrivalConditions(world);
   const before = world.citizens.length;
+  // Phase 4 Task 3: closed immigration stops arrivals (GDD section 04).
+  if (world.policy.immigration === 0) return false;
   if (!beds || !food || !water || livingCitizens(world).length === 0 || !settleHousehold(world, MIGRATION.household)) return false;
   const newcomers = world.citizens.slice(before);
   record(world, 'arrival', newcomers.map((c) => c.id), { location: newcomers[0]?.homeId ?? null });

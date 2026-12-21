@@ -132,6 +132,11 @@ export interface Payroll {
 export interface Policy {
   readonly foodReserveDays: number;
   readonly rationPercent: number;
+  /** 1 open, 0 closed (GDD section 04). */
+  readonly immigration: number;
+  /** Whole coins per student a month, paid from the treasury at month close. */
+  readonly tuitionGrant: number;
+  readonly marketFeePercent: number;
 }
 
 /** A world for reading only. Planning a command gets this, so it cannot change anything. */

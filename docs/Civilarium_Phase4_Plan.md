@@ -57,7 +57,7 @@ Gini over nonnegative citizen wallets, excluding the treasury, with wide integer
 Decisions 3 and 4.
 **Done when:** a death moves the wallet by the rule, with a logged cause, and coins stay constant across it; each household shows its month budget against its funds and income.
 
-### 3. Policies: immigration, tuition grants and the market fee
+### 3. Policies: immigration, tuition grants and the market fee ✅
 Open and closed immigration; grants of 0 or 5 coins per student a month from uncommitted funds; the market fee as a 0 or 5% policy in place of the constant. Each applies at next dawn and shows its budget effect before confirmation.
 **Done when:** closed immigration stops arrivals from the next month close; four grants of 5 move 20 coins; a fee of 0 lets a 20-coin sale pay the seller 20.
 

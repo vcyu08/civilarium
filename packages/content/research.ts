@@ -56,8 +56,19 @@ export const EFFECTS = {
  * DRAFT: water stays free until the designer gives its starting price; no document does. The market fee is a
  * fixed 5% until the fee policy arrives in Phase 4 (decision 5).
  */
-export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 600, ceiling: 60_000, feePercent: 5 } as const;
+export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 600, ceiling: 60_000 } as const;
 
 /** GDD section 05: the policies' choices and where they start. */
-export const POLICY_CHOICES = { foodReserve: [0, 15, 30], ration: [80, 100] } as const;
-export const POLICY_DEFAULTS = { foodReserveDays: 15, rationPercent: 100 } as const;
+export const POLICY_CHOICES = {
+  foodReserve: [0, 15, 30], ration: [80, 100], immigration: [0, 1], tuitionGrant: [0, 5], marketFee: [0, 5],
+} as const;
+/** The fee starts at 5%, as Phase 3's constant did; grants start at 0, and immigration open (GDD section 04). */
+export const POLICY_DEFAULTS = { foodReserveDays: 15, rationPercent: 100, immigration: 1, tuitionGrant: 0, marketFeePercent: 5 } as const;
+/** Which field of the world's policy each control sets, and whether it waits for Currency. */
+export const POLICY_FIELDS = {
+  foodReserve: { field: 'foodReserveDays', currency: false },
+  ration: { field: 'rationPercent', currency: false },
+  immigration: { field: 'immigration', currency: false },
+  tuitionGrant: { field: 'tuitionGrant', currency: true },
+  marketFee: { field: 'marketFeePercent', currency: true },
+} as const;

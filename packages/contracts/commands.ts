@@ -66,9 +66,12 @@ export interface SetResearch extends Targeted {
 }
 
 /** Phase 3 decision 5: the food reserve (0, 15 or 30 days) or the ration (80 or 100%), applied at the next dawn. */
+/** GDD section 04's controls that Phase 4 builds so far. Immigration is 1 open, 0 closed. */
+export type PolicyName = 'foodReserve' | 'ration' | 'immigration' | 'tuitionGrant' | 'marketFee';
+
 export interface SetPolicy extends Targeted {
   readonly type: 'SetPolicy';
-  readonly policy: 'foodReserve' | 'ration';
+  readonly policy: PolicyName;
   readonly value: number;
 }
 

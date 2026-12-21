@@ -1,4 +1,4 @@
-import { centicoins, DAYS_PER_MONTH, dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
+import { centicoins, coins, DAYS_PER_MONTH, dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { CitizenId, HouseholdId, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { dailyNeed } from './rulebook.ts';
 import { HALL } from './accounts.ts';
@@ -149,4 +149,20 @@ export function householdBudgets(world: WorldView): HouseholdBudget[] {
       income: wages.filter((e) => wallets.has(e.destination as StoreAccount)).reduce((s, e) => s + e.quantity, 0),
     };
   });
+}
+
+/** Living citizens on a course, by ID: the ones a tuition grant pays (GDD section 04). */
+export const students = (world: WorldView) => livingCitizens(world).filter((c) => c.study !== null).sort((a, b) => a.id - b.id);
+
+/**
+ * Month close (Phase 4 Task 3): the treasury pays each student the tuition grant, in ID order, one transfer each,
+ * cause `tuition-grant`. A grant the treasury cannot pay in full is not paid; Task 4 adds commitments.
+ */
+export function payGrants(world: World): void {
+  const grant = coins(world.policy.tuitionGrant);
+  if (grant === 0 || !hasCurrency(world) || !world.accounts[TREASURY]) return;
+  for (const student of students(world)) {
+    if (balance(world, TREASURY, 'coins') < grant) return;
+    post(world, { causeId: 'tuition-grant', transfers: [{ source: TREASURY, destination: student.walletId, commodity: 'coins', quantity: grant }] });
+  }
 }

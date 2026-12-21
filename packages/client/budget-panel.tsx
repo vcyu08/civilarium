@@ -11,10 +11,21 @@ import { amount, coinAmount, plural } from './words.ts';
 /** A price kept in ten-thousandths of a coin a unit. */
 export const priceText = (price: number): string => `${coinAmount(Math.round(price / 100))} a unit`;
 
+/** The budget effect of a grant, shown before it is chosen (GDD section 04). Grants are whole coins; funds hundredths. */
+export function grantEffect(students: number, grant: number, treasury: number): string {
+  if (grant === 0) return `No grants. ${plural(students, 'student')} on a course now; 5 coins each would cost ${coinAmount(students * 500)} a month.`;
+  const cost = students * grant * 100;
+  const months = cost === 0 ? null : Math.floor(treasury / cost);
+  return `${grant} coins to each of ${plural(students, 'student')}: ${coinAmount(cost)} a month from the treasury${months === null ? '' : `, enough for ${plural(months, 'month')} at today's balance`}.`;
+}
+
 export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; readonly onCommand: (command: CommandContent) => void }) {
   const b = budgetView(world);
   const reserve = b.pending.foodReserveDays ?? b.policy.foodReserveDays;
   const ration = b.pending.rationPercent ?? b.policy.rationPercent;
+  const immigration = b.pending.immigration ?? b.policy.immigration;
+  const grant = b.pending.tuitionGrant ?? b.policy.tuitionGrant;
+  const fee = b.pending.marketFeePercent ?? b.policy.marketFeePercent;
   const later = (now: number, wanted: number) => (now === wanted ? '' : ' (from tomorrow)');
   return (
     <>
@@ -64,6 +75,37 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
           ))}
         </div>
       </section>
+      <section aria-label="Immigration">
+        <h3>Immigration{later(b.policy.immigration, immigration)}</h3>
+        <p>{immigration === 1 ? 'Open: a household arrives at a month close when beds, food and water allow.' : 'Closed: nobody new arrives.'}</p>
+        <div role="group" aria-label="Immigration">
+          {([[1, 'Open'], [0, 'Closed']] as const).map(([value, label]) => (
+            <Button key={value} aria-pressed={immigration === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'immigration', value }); }}>{label}</Button>
+          ))}
+        </div>
+      </section>
+      {b.currency && (
+        <section aria-label="Tuition grants">
+          <h3>Tuition grants{later(b.policy.tuitionGrant, grant)}</h3>
+          <p>{grantEffect(b.students, grant, b.treasury)}</p>
+          <div role="group" aria-label="Coins per student a month">
+            {[0, 5].map((value) => (
+              <Button key={value} aria-pressed={grant === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'tuitionGrant', value }); }}>{value} coins</Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {b.currency && (
+        <section aria-label="Market fee">
+          <h3>Market fee{later(b.policy.marketFeePercent, fee)}</h3>
+          <p>Private sales pay {fee}% of the price to the treasury. Fees in the last 30 days: {coinAmount(b.feesMonth)} coins.</p>
+          <div role="group" aria-label="Fee on private sales">
+            {[0, 5].map((value) => (
+              <Button key={value} aria-pressed={fee === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'marketFee', value }); }}>{value}%</Button>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
