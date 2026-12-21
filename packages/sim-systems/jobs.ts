@@ -255,6 +255,19 @@ function apply(world: World, final: ReadonlyMap<CitizenId, string>): void {
 }
 
 /**
+ * M08's acceptance (Phase 3 decision 7): a citizen offered one job or course takes it when M09 scores it above
+ * staying where they are, switching cost and noise included. Returns whether they took it.
+ */
+export function offer(world: World, citizen: Citizen, kind: 'job' | 'study', building: Building): boolean {
+  const own = world.buildings.find((b) => b.id === citizen.workplaceId);
+  const here = termsOf(world, citizen, { kind, building });
+  const stay = termsOf(world, citizen, own ? { kind: 'job', building: own } : { kind: 'none' });
+  if (!here || !stay || total(here) <= total(stay)) return false;
+  apply(world, new Map([[citizen.id, `${kind}:${building.id}`]]));
+  return true;
+}
+
+/**
  * Who chooses: the living and well, not already studying. Adults choose jobs and courses; children from 10 may
  * choose a course (decision 6). A course is kept to the end.
  */

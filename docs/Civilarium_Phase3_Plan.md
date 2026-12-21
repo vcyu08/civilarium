@@ -77,7 +77,7 @@ M03 sets the price of food and water. The hall offers the daily need above the r
 The income term uses the expected wage (decision 6), and the job board shows it.
 **Done when:** a job that pays more draws a worker who would otherwise stay, and the card names income as the reason.
 
-### 9. M08 mobility
+### 9. M08 mobility ✅
 Yearly opportunity draws by class, from trailing income, with acceptance by M09 (decision 7).
 **Done when:** A05 passes, and observed transitions are reported next to proposed ones.
 

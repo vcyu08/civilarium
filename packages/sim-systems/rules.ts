@@ -5,6 +5,7 @@ import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } f
 import { endIllness, fallIll } from './illness.ts';
 import { reconsiderJobs, seekJobs } from './jobs.ts';
 import { resolveArrival, resolveDepartures } from './migration.ts';
+import { yearlyMobility } from './mobility.ts';
 import { advanceCourses } from './school.ts';
 import { rampUp } from './ramp.ts';
 
@@ -35,6 +36,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     resolveBirths(world, birthChances(world, rates.birthIntensity));
     resolveArrival(world);
     reconsiderJobs(world);
+    yearlyMobility(world);
     fallIll(world);
   },
 };
