@@ -17,6 +17,9 @@ interface Props {
   readonly foodOpen: boolean;
   readonly onFood: (event: MouseEvent<HTMLElement>) => void;
   readonly onSpeed: (speed: Speed | null) => void;
+  /** The pinned citizen's name, if any, and the way back to them. */
+  readonly pinned: string | null;
+  readonly onFind: (event: MouseEvent<HTMLElement>) => void;
 }
 
 /** Two days of ticks: less than this comes and goes unnoticed. */
@@ -24,7 +27,7 @@ const VISIBLE_LAG = 8;
 /** Fewer days than this in store is worth the player's attention. */
 const LOW_DAYS = 5;
 
-export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed }: Props) {
+export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind }: Props) {
   const food = stockReport(world, 'food').daysStored;
   const water = stockReport(world, 'water').daysStored;
   const low = (days: number): string => (days < LOW_DAYS ? 'reading low' : 'reading');
@@ -44,6 +47,11 @@ export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodO
           <Button key={s} aria-pressed={speed === s} aria-label={`Play at ${s} times speed`} onClick={() => { onSpeed(s); }}>{s}×</Button>
         ))}
       </div>
+      {pinned !== null && (
+        <div className="pin" role="group" aria-label="Pinned">
+          <span>Pinned: {pinned}</span> <Button onClick={onFind}>Find {pinned}</Button>
+        </div>
+      )}
       {lag > VISIBLE_LAG && <p className="notice">Catching up</p>}
       {warning !== null && <p className="notice" role="alert">{warning}</p>}
     </header>

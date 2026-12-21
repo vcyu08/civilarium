@@ -1,4 +1,4 @@
-import type { BuildableType, TileId, WorldView } from '@civilarium/contracts';
+import type { BuildableType, CitizenId, TileId, WorldView } from '@civilarium/contracts';
 import { judge } from '@civilarium/runtime/messages';
 import type { CommandContent, Judgement } from '@civilarium/runtime/messages';
 import { pairKey, tileOf } from './layout.ts';
@@ -8,6 +8,7 @@ export type Mode =
   | { readonly kind: 'look'; readonly tile: TileId | null }
   | { readonly kind: 'food' }
   | { readonly kind: 'saves' }
+  | { readonly kind: 'citizen'; readonly citizen: CitizenId; readonly tile: TileId | null }
   | { readonly kind: 'building'; readonly type: BuildableType; readonly tile: TileId | null }
   | { readonly kind: 'path'; readonly from: TileId | null; readonly to: TileId | null };
 
@@ -19,7 +20,8 @@ export function tapTile(world: WorldView, mode: Mode, tile: TileId | null): Mode
   switch (mode.kind) {
     case 'look':
     case 'food':
-    case 'saves': return { kind: 'look', tile };
+    case 'saves':
+    case 'citizen': return { kind: 'look', tile };
     case 'building': return { ...mode, tile };
     case 'path':
       if (tile === mode.from) return { kind: 'path', from: null, to: null };

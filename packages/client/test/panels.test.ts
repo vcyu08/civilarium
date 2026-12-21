@@ -14,6 +14,7 @@ const textOf = (markup: string): string => markup.replace(/<(?:svg).*?<\/svg>/g,
 const food = (world: World) => textOf(renderToStaticMarkup(createElement(FoodPanel, { world })));
 const strip = (world: World) => textOf(renderToStaticMarkup(createElement(TopStrip, {
   world, speed: null, lag: 0, warning: null, foodOpen: false, savesOpen: false, onSaves: () => undefined, onFood: () => undefined, onSpeed: () => undefined,
+  pinned: null, onFind: () => undefined,
 })));
 
 test('A02 in the inspector: with a dock, the food left is what the headless run reports', () => {

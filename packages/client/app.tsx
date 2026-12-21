@@ -1,10 +1,12 @@
-import type { Tick, TileId, World } from '@civilarium/contracts';
+import type { CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
 import { Button } from './button.tsx';
 import { CellList } from './cell-list.tsx';
+import { CitizenCard } from './citizen-card.tsx';
+import { whereIs } from './citizen.ts';
 import { FoodPanel } from './food-panel.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
@@ -34,7 +36,7 @@ function previewOf(world: World, mode: Mode): Preview | null {
 }
 
 const selectedIn = (mode: Mode, cursor: TileId | null): TileId[] => {
-  const chosen = mode.kind === 'look' || mode.kind === 'building' ? mode.tile : mode.kind === 'path' ? mode.from : null;
+  const chosen = mode.kind === 'look' || mode.kind === 'building' || mode.kind === 'citizen' ? mode.tile : mode.kind === 'path' ? mode.from : null;
   return [...new Set([chosen, cursor])].filter((tile) => tile !== null);
 };
 
@@ -52,6 +54,8 @@ export function App({ database }: { readonly database?: string }) {
   const [unsaved, setUnsaved] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [cursor, setCursor] = useState<TileId | null>(null);
+  /** One citizen kept in view (GDD section 04). The pin belongs to this screen, not to the island. */
+  const [pinned, setPinned] = useState<CitizenId | null>(null);
   /** What a screen reader says next. Each event goes here once (GDD section 06). */
   const [said, setSaid] = useState('');
   /** The button that opened the panel, which gets the focus back. */
@@ -199,6 +203,13 @@ export function App({ database }: { readonly database?: string }) {
     known.current = newest.id;
   }, [newest]);
 
+  /** Opens a citizen's card where they are now. */
+  const showCitizen = (citizen: CitizenId): void => {
+    if (!world) return;
+    go({ kind: 'citizen', citizen, tile: whereIs(world, citizen) });
+  };
+  const pinnedName = world && pinned !== null ? world.citizens.find((c) => c.id === pinned)?.name ?? null : null;
+
   const panelOpen = mode.kind !== 'look' || mode.tile !== null || listOpen;
   return (
     <main>
@@ -209,6 +220,14 @@ export function App({ database }: { readonly database?: string }) {
             savesOpen={mode.kind === 'saves'} onSaves={openSaves}
             warning={unsaved ? 'Saving has stopped. Progress since the last save may be lost. Pause to try again.' : null}
             onFood={(event) => { if (mode.kind === 'food') close(); else begin({ kind: 'food' }, event); }} onSpeed={changeSpeed}
+            pinned={pinnedName}
+            onFind={(event) => {
+              if (pinned === null) return;
+              opener.current = event.currentTarget;
+              showCitizen(pinned);
+              const place = whereIs(world, pinned);
+              setSaid(place === null ? `${pinnedName ?? 'They'} cannot be found on the map.` : `Showing ${pinnedName ?? 'them'}.`);
+            }}
           />
           <IslandMap
             world={world} selected={selectedIn(mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
@@ -229,7 +248,13 @@ export function App({ database }: { readonly database?: string }) {
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'saves' && <SavesPanel ticks={saves} onOpen={goBack} />}
-              {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} />}
+              {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} onCitizen={showCitizen} />}
+              {mode.kind === 'citizen' && (
+                <CitizenCard
+                  world={world} citizen={mode.citizen} pinned={pinned === mode.citizen} onFollow={(next) => { setPinned(next); showCitizen(next); }}
+                  onPin={(next) => { setPinned(next); setSaid(next === null ? 'Unpinned.' : 'Pinned.'); }}
+                />
+              )}
               {(mode.kind === 'building' || mode.kind === 'path') && (
                 <PlacePanel
                   world={world} mode={mode} keys={listOpen} onCancel={close} onBuild={confirm}

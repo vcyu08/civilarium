@@ -1,6 +1,7 @@
 // Population, jobs, production, exchange, ecology and institutions (TDD section 01).
 export * from './death.ts';
 export * from './demography.ts';
+export * from './events.ts';
 export * from './illness.ts';
 export * from './jobs.ts';
 export * from './migration.ts';

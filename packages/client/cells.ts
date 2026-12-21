@@ -19,7 +19,7 @@ export interface CellGroup {
 const compass = ['East', 'South-east', 'South-west', 'West', 'North-west', 'North-east'] as const;
 
 /** Rows run from the north and cells from the west, both from 1. */
-function placeOf(world: WorldView, id: TileId): string {
+export function placeOf(world: WorldView, id: TileId): string {
   const { q, r } = tileOf(world, id);
   const row = world.map.tiles.filter((t) => t.r === r).sort((a, b) => a.q - b.q);
   return `Row ${r - Math.min(...world.map.tiles.map((t) => t.r)) + 1}, cell ${row.findIndex((t) => t.q === q) + 1}`;

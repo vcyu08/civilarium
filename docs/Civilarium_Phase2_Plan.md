@@ -87,7 +87,7 @@ Two teaching jobs, four student places and a 180-day course that advances only w
 Record job changes, graduations, births, deaths, arrivals and departures as facts with subjects. A job change stores its two strongest reasons and its cost, Y(L) − Y(L without that worker).
 **Done when:** Elara's move in a scripted run is recorded with two reasons, and its cost matches the food ledger for the next day.
 
-### 11. Citizen card and pins
+### 11. Citizen card and pins ✅
 Age, home, household, job, needs, education and the last three choices with their two strongest reasons. A pin keeps one citizen in view, and a Find control leads back to them. After a death the card closes the biography and offers a descendant or student to follow.
 **Done when:** a pinned Elara can be followed from the farm to the school, by pointer and by keyboard.
 
