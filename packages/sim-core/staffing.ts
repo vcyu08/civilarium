@@ -14,9 +14,9 @@ export function allSeatsAt(building: Building): number {
 export const seatsAt = (building: Building): number => Math.min(allSeatsAt(building), building.places ?? Infinity);
 
 /**
- * PHASE-2: citizens choose jobs (M09, Task 8). Until then idle adults fill open places, oldest building first and
- * lowest citizen ID first, passing over the sick. A worker new to a building starts today at the M14 newcomer ramp of 0.6. PHASE-2: a
- * graduate of the building's trade starts at 0.8 once school exists (Task 9).
+ * The Phase 1 harness only (villageRules, kept for A02 and A06): idle adults fill open places, oldest building first
+ * and lowest citizen ID first, passing over the sick, at the M14 newcomer ramp of 0.6. In the game, citizens choose
+ * their jobs by M09 in sim-systems.
  */
 export function fillJobs(world: World): void {
   const idle = healthyIdleAdults(world).map((c) => c.id);

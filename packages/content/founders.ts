@@ -65,7 +65,7 @@ export const ARRIVAL_NAMES: readonly string[] = [
 export const FOUNDER_COINS = 10;
 
 /**
- * PHASE-2: M13 migration (Task 7) replaces this. The household that the fixed arrivals on days 30 and 60 bring:
+ * The household that the Phase 1 harness's fixed arrivals on days 30 and 60 bring, and the shape of an M13 arrival:
  * one adult and one child, of no particular leaning. M13: the adult brings 10 coins.
  */
 export const ARRIVING_HOUSEHOLD = {

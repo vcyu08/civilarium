@@ -116,7 +116,8 @@ function discardOverflow(world: World): void {
   if (transfers.length > 0) post(world, { causeId: 'storage-full', transfers });
 }
 
-// PHASE-2: M13 migration replaces this. On Aurel it brings one adult and one child on each of these days.
+// The Phase 1 harness only (villageRules, kept for A02 and A06): the game uses M13 migration in sim-systems instead.
+// On Aurel it brings one adult and one child on each of these days.
 const ARRIVAL_DAYS: readonly number[] = [30, 60];
 
 function arrive(world: World): void {

@@ -140,8 +140,8 @@ function newcomerName(n: number): string {
 }
 
 /**
- * PHASE-2: M13 migration (Task 7) replaces the fixed arrivals with its own rules. Settles one household in the
- * first house, in ID order, with a bed for each member. Returns false, changing nothing, when no house has room.
+ * Settles one household in the first house, in ID order, with a bed for each member. The Phase 1 harness's fixed
+ * arrivals use it, and M13 migration settles its households through it too. Returns false, changing nothing, when no house has room.
  */
 export function settleHousehold(world: World, size: { readonly adults: number; readonly children: number }): boolean {
   const total = size.adults + size.children;
