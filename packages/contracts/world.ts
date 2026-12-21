@@ -16,7 +16,10 @@ export type BuildableType = Exclude<BuildingType, 'hall'>;
 
 export type EdgeMode = 'path' | 'bridge';
 
-/** A built edge (TDD section 02). PHASE-3: goods capacity and occupied slots join it with the market. */
+/**
+ * A built edge (TDD section 02). PHASE-4: goods capacity and occupied slots (TDD M05, 60 units an edge a day) are in
+ * no Phase 3 task; the Phase 4 plan asks where they belong.
+ */
 export interface Edge {
   readonly id: EdgeId;
   readonly endpoints: TilePair;

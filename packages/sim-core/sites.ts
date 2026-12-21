@@ -17,7 +17,7 @@ export function placementRules(tiles: readonly Tile[], river: readonly TilePair[
     lumberCamp: (t) => isOpen(t) && touches(tiles, t, 'forest'),
     quarry: (t) => isOpen(t) && touches(tiles, t, 'rock'),
     dock: (t) => isOpen(t) && isCoastal(t),
-    // PHASE-3: the GDD gives these no terrain rule, and research locks them all until then.
+    // The GDD gives these no terrain rule, so any open cell will do once research opens them.
     granary: isOpen, market: isOpen, school: isOpen, workshop: isOpen, clinic: isOpen,
   };
 }

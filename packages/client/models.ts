@@ -59,12 +59,47 @@ export const boat = (): Face[] => [
   ...box(1.28, 0.25, -0.2, 0.2, 0.26, 0.02, c.cream),
 ];
 
-/** PHASE-3: these are locked in Phase 1, so this plain block should never be seen. Each gets a piece with its phase. */
-const unfinished = (): Face[] => box(0, 0, 0, 0.7, 0.4, 0.6, c.stone);
+// The five buildings research opens, in the style sheet's manner and palette. DRAFT: not yet on the style sheet,
+// for the designer's review.
+
+/** A long schoolroom with a slate roof, a door and a cream board by it. */
+const school = (): Face[] => [
+  ...box(0, 0, 0, 0.86, 0.36, 0.54, c.wall), ...gable(0, 0.36, 0, 0.96, 0.3, 0.66, c.hallRoof),
+  ...box(-0.18, 0, 0.275, 0.14, 0.25, 0.02, c.timberDark), ...box(0.18, 0.12, 0.275, 0.26, 0.16, 0.02, c.ink),
+  ...box(0.36, 0.66, 0, 0.05, 0.16, 0.05, c.timberDark),
+];
+
+/** A round store on a stone footing, with a conical roof and sacks at the door. */
+const granary = (): Face[] => [
+  ...drum(0, 0, 0, 8, 0.36, 0.36, 0.08, c.stone), ...drum(0, 0.08, 0, 8, 0.3, 0.3, 0.34, c.wall),
+  ...drum(0, 0.42, 0, 8, 0.38, 0, 0.3, c.homeRoof),
+  ...([[-0.12, 0.36], [0.08, 0.38]] as const).flatMap(([x, z]) => drum(x, 0, z, 6, 0.08, 0.06, 0.12, c.crop)),
+];
+
+/** An open stall: four posts, a striped awning and a table of goods. */
+const market = (): Face[] => [
+  ...([[-0.36, -0.26], [0.36, -0.26], [-0.36, 0.26], [0.36, 0.26]] as const).flatMap(([x, z]) => box(x, 0, z, 0.04, 0.44, 0.04, c.timberDark)),
+  ...[-0.27, -0.09, 0.09, 0.27].flatMap((x, i) => box(x, 0.44, 0, 0.18, 0.04, 0.62, i % 2 === 0 ? c.cream : c.refuse)),
+  ...box(0, 0, 0.1, 0.6, 0.2, 0.24, c.timber), ...box(-0.15, 0.2, 0.1, 0.16, 0.08, 0.14, c.crop), ...box(0.12, 0.2, 0.1, 0.16, 0.08, 0.14, c.stone),
+];
+
+/** A timber shop with a dark roof, a block and a pile of wood. */
+const workshop = (): Face[] => [
+  ...box(-0.1, 0, -0.08, 0.6, 0.34, 0.46, c.timber), ...gable(-0.1, 0.34, -0.08, 0.7, 0.24, 0.56, c.timberDark),
+  ...box(0.34, 0, 0.22, 0.16, 0.14, 0.12, c.boulder),
+  // Three logs: two side by side and one on top.
+  ...([[0, 0.32], [0, 0.4], [0.07, 0.36]] as const).flatMap(([y, z]) => box(-0.1, y, z, 0.5, 0.07, 0.07, c.timber)),
+];
+
+/** A whitewashed house of care with a slate roof and a red cross on a cream cloth. */
+const clinic = (): Face[] => [
+  ...box(0, 0, 0, 0.72, 0.38, 0.52, c.cream), ...gable(0, 0.38, 0, 0.82, 0.3, 0.64, c.hallRoof),
+  ...box(-0.16, 0, 0.265, 0.14, 0.25, 0.02, c.timberDark), ...box(0.16, 0.14, 0.265, 0.2, 0.2, 0.02, c.wall),
+  ...box(0.16, 0.19, 0.276, 0.04, 0.1, 0.01, c.refuse), ...box(0.16, 0.22, 0.276, 0.1, 0.04, 0.01, c.refuse),
+];
 
 export const models: Readonly<Record<BuildingType, () => Face[]>> = {
-  house, hall, farm: () => farmBed(false), well, lumberCamp, quarry, dock,
-  granary: unfinished, market: unfinished, school: unfinished, workshop: unfinished, clinic: unfinished,
+  house, hall, farm: () => farmBed(false), well, lumberCamp, quarry, dock, granary, market, school, workshop, clinic,
 };
 
 export const tree = (): Face[] => [

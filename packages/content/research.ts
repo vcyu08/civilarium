@@ -53,7 +53,7 @@ export const EFFECTS = {
 /**
  * M03 (TDD section 05): households buy food from the hall at a posted price that starts at 0.6 coin, in
  * ten-thousandths of a coin a unit, and moves by λ = 0.12 a day within 0.1 and 10 times the start. ε is 0.001 unit.
- * PHASE-3: water stays free until the designer gives its starting price; no document does. The market fee is a
+ * DRAFT: water stays free until the designer gives its starting price; no document does. The market fee is a
  * fixed 5% until the fee policy arrives in Phase 4 (decision 5).
  */
 export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 600, ceiling: 60_000, feePercent: 5 } as const;

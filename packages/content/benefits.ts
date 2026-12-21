@@ -8,7 +8,8 @@ const b = (security: number, income: number, learning: number, relationships: nu
 
 /**
  * M09 benefits from 0 to 1000 for each job (Phase 2 decision 2; approved by the designer). Income is the
- * same everywhere until wages arrive with Currency (decision 3, PHASE-3). Studying and having no job are scored too.
+ * table's 500 everywhere until Currency; after it, a job's income is its expected wage (Phase 3 decision 6, in sim-systems
+ * jobs.ts). Studying and having no job are scored too.
  */
 export const JOB_BENEFITS: Readonly<Record<JobType | 'study' | 'none', Record<Benefit, number>>> = {
   farm: b(800, 500, 200, 500, 200),

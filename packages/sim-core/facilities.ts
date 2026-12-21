@@ -13,7 +13,7 @@ import { shiftsAt } from './staffing.ts';
 
 const { workshop } = BUILDING_EFFECTS;
 
-/** A building is at work today when at least one of its people is (PHASE-3: no partial effect at partial staffing). */
+/** A building is at work today when at least one of its people is. DRAFT: no partial effect at partial staffing. */
 const atWork = (world: WorldView, buildingId: BuildingId): boolean => {
   const building = world.buildings.find((b) => b.id === buildingId);
   return building !== undefined && shiftsAt(world, building).length > 0;
@@ -62,7 +62,7 @@ export function runWorkshops(world: World): Map<BuildingId, number> {
 }
 
 /**
- * The residents staffed clinics cover, 24 each, children and adults alike, lowest citizen ID first (PHASE-3: by ID,
+ * The residents staffed clinics cover, 24 each, children and adults alike, lowest citizen ID first (DRAFT: by ID,
  * not by distance from home, until the designer says otherwise).
  */
 export function clinicCovered(world: WorldView): Set<CitizenId> {

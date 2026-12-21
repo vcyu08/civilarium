@@ -65,7 +65,7 @@ interface Opportunity {
 
 /**
  * What is open to a citizen: each reachable job with a place free, classed by a year of its expected wage, and each
- * school with a student place, one class up (PHASE-3: no document classes training; the designer may).
+ * school with a student place, one class up (DRAFT: no document classes training; the designer may).
  */
 function opportunities(world: WorldView, citizen: Citizen, from: MobilityClass, typical: number): Opportunity[] {
   return world.buildings.flatMap((b): Opportunity[] => {
