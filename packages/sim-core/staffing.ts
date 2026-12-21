@@ -1,5 +1,5 @@
-import { CREW_SIZE, recipeOf } from '@civilarium/content';
-import { permille } from '@civilarium/contracts';
+import { CREW_SIZE, RAMP, recipeOf } from '@civilarium/content';
+import { dayOfTick, permille } from '@civilarium/contracts';
 import type { Building, BuildingId, CitizenId, World } from '@civilarium/contracts';
 import { idleAdults } from './people.ts';
 
@@ -8,7 +8,8 @@ export const seatsAt = (building: Building): number => (building.type === 'hall'
 
 /**
  * PHASE-2: citizens choose jobs (M09, Task 8). Until then idle adults fill open places, oldest building first and
- * lowest citizen ID first. A worker new to a building starts at the M14 ramp of 0.6.
+ * lowest citizen ID first. A worker new to a building starts today at the M14 newcomer ramp of 0.6. PHASE-2: a
+ * graduate of the building's trade starts at 0.8 once school exists (Task 9).
  */
 export function fillJobs(world: World): void {
   const idle = idleAdults(world).map((c) => c.id);
@@ -20,8 +21,9 @@ export function fillJobs(world: World): void {
     return { ...building, assignedIds: [...building.assignedIds, ...taken].sort((a, b) => a - b) };
   });
   if (hired.size === 0) return;
+  const today = dayOfTick(world.tick);
   world.citizens = world.citizens.map((c) => {
     const workplaceId = hired.get(c.id);
-    return workplaceId === undefined ? c : { ...c, workplaceId, ramp: permille(600) };
+    return workplaceId === undefined ? c : { ...c, workplaceId, ramp: permille(RAMP.newcomer), hiredDay: today };
   });
 }

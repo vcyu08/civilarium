@@ -4,7 +4,7 @@ import { allocateId, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { BuildingId, TileId, World } from '@civilarium/contracts';
 import { runUntil } from '../clock.ts';
 import { commuteShare, workMinutes } from '../commute.ts';
-import { dailyOutput } from '../production.ts';
+import { dailyOutput, LABOR_PER_MINUTE } from '../production.ts';
 import { routeBetween } from '../routes.ts';
 import { commutes } from '../view.ts';
 import { villageRules } from '../village.ts';
@@ -40,15 +40,16 @@ test('a farmer moved to a farther house loses the commute share M05 predicts', (
   const minutes = routeBetween(world, farOff, farmTile)?.minutes ?? 0;
   const share = commuteShare(2 * minutes);
   expect(share).toBeLessThan(1);
-  // Joss is the third founder. The other three farmers still lose nothing to their walk.
+  // Joss is the third founder. The other three farmers still lose nothing to their walk. M14 weighs his share by
+  // his skill of 0.9, beside Elara's 1.3 and the other two partners' 0.9.
   moveHome(world, 2, farHouse(world));
   runUntil(world, [], firstTickOfDay(gameDay(2)), villageRules);
-  expect(farmOutput(world)).toBe(Math.floor(24_000 * ((3 + share) / 4) ** 0.55));
+  expect(farmOutput(world)).toBe(Math.floor(24_000 * ((3.1 + 0.9 * share) / 4) ** 0.55));
 });
 
 test('a flat recipe loses output in step with its workers average share', () => {
   const day = gameDay(1);
-  expect(dailyOutput(recipes.dock, 3, day, 0, 480 + 480 + 420).quantity).toBe(15_000 * 1380 / 1440);
+  expect(dailyOutput(recipes.dock, 3, day, 0, (480 + 480 + 420) * LABOR_PER_MINUTE).quantity).toBe(15_000 * 1380 / 1440);
   expect(dailyOutput(recipes.dock, 3, day, 0).quantity).toBe(15_000);
 });
 

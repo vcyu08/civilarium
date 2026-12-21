@@ -1,6 +1,6 @@
 import type { BuildingId, CitizenId, HouseholdId, TileId } from './ids.ts';
 import type { Good, StoreAccount } from './ledger.ts';
-import type { Tick } from './time.ts';
+import type { GameDay, Tick } from './time.ts';
 import type { Centicoins, Milliunits, Permille } from './units.ts';
 
 /** One trade per kind of job (approved for Phase 2). Later phases add the trades of the buildings they bring. */
@@ -35,6 +35,8 @@ export interface Citizen {
   readonly education: number;
   /** M14: from 600 to 1000 at the current workplace. */
   readonly ramp: Permille;
+  /** M14: the day they started at their current workplace, which sets when their ramp rises. Null without a job. */
+  readonly hiredDay: GameDay | null;
   /** M15: ill until this tick, or null. */
   readonly illnessUntil: Tick | null;
   /** M09: non-negative and summing to 1000. */

@@ -1,4 +1,4 @@
-import { allocateId, firstTickOfDay, gameDay, units } from '@civilarium/contracts';
+import { allocateId, firstTickOfDay, gameDay, permille, units } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, TileId, World } from '@civilarium/contracts';
 import {
   addEdge, auditLedger, balance, closeEdge, createVillage, fillJobs, HALL, routeBetween, runUntil, settleHousehold, tileIdAt, tilePair,
@@ -42,8 +42,9 @@ export function a06Terrain(): void {
   fillJobs(world);
   const farmers = world.buildings.find((b) => b.id === farm)?.assignedIds ?? [];
   same(farmers.length, 4, 'far farm workers');
-  // They live in the far house, so the closure leaves their walk to work alone (M05: workers walk from home).
-  world.citizens = world.citizens.map((c) => (farmers.includes(c.id) ? { ...c, homeId: farHouse } : c));
+  // They live in the far house, so the closure leaves their walk to work alone (M05: workers walk from home), and
+  // they know the work already, at full M14 ramp, so the far farm makes its full 24 a day.
+  world.citizens = world.citizens.map((c) => (farmers.includes(c.id) ? { ...c, homeId: farHouse, ramp: permille(1000) } : c));
   const bridges = world.edges.filter((e) => e.mode === 'bridge');
   const [bridge] = bridges;
   if (!bridge || bridges.length !== 1) throw new Error('needs exactly one bridge');

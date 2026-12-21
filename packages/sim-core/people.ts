@@ -1,6 +1,6 @@
 import { ADULT_AGE, ARRIVAL_NAMES, ARRIVING_HOUSEHOLD, BEDS_PER_HOUSE, DAYS_PER_YEAR, FOUNDER_COINS, FOUNDERS } from '@civilarium/content';
 import type { Founder } from '@civilarium/content';
-import { allocateId, BENEFITS, coins, dayOfTick, milliunits, permille, TRADES, units } from '@civilarium/contracts';
+import { allocateId, BENEFITS, coins, dayOfTick, gameDay, milliunits, permille, TRADES, units } from '@civilarium/contracts';
 import type {
   Benefit, Building, BuildingId, Citizen, CitizenId, GameDay, Household, HouseholdId, Id, Permille, StoreAccount, Trade, Transfer,
   World, WorldView,
@@ -50,7 +50,8 @@ interface Newcomer {
 function newCitizen(id: CitizenId, householdId: HouseholdId, homeId: BuildingId, person: Newcomer): Citizen {
   return {
     id, name: person.name, birthDay: person.birthDay, householdId, parentIds: person.parentIds, homeId, workplaceId: person.workplaceId,
-    skill: person.skill, education: 0, ramp: permille(1000), illnessUntil: null,
+    // Phase 2 decision 4: founders start at full ramp, at work since day 1.
+    skill: person.skill, education: 0, ramp: permille(1000), hiredDay: person.workplaceId === null ? null : gameDay(1), illnessUntil: null,
     weights: Object.fromEntries(BENEFITS.map((b) => [b, permille(person.weights[b])])) as Record<Benefit, Permille>,
     deficits: { food: milliunits(0), water: milliunits(0) }, walletId: walletOf(id), status: 'living', path: [], lastChoiceTick: null,
   };

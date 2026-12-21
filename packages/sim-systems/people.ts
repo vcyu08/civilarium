@@ -56,6 +56,8 @@ export function peopleProblems(world: WorldView): string[] {
     if (!hasAccount(c.walletId)) problems.push(`citizen ${c.id} has no wallet`);
     if (living && !isHouse(c.homeId)) problems.push(`citizen ${c.id} has no home`);
     if (!living && (c.homeId !== null || c.workplaceId !== null)) problems.push(`citizen ${c.id} is not living but has a home or job`);
+    if (c.workplaceId !== null && c.hiredDay === null) problems.push(`citizen ${c.id} has a job but no hire day`);
+    if (c.workplaceId === null && c.hiredDay !== null) problems.push(`citizen ${c.id} has a hire day but no job`);
     if (c.workplaceId !== null && !buildings.get(c.workplaceId)?.assignedIds.includes(c.id)) {
       problems.push(`citizen ${c.id} works at building ${c.workplaceId}, which does not list them`);
     }

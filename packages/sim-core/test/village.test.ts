@@ -113,8 +113,9 @@ test('a short-handed farm carries its remainder in the building and posts whole 
   depart(world, [...workersAt(world, 'farm').slice(3), ...idleAdults(world).map((c) => c.id)]);
   expect(residents(world)).toEqual({ adults: 10, children: 6 });
   toDay(world, 4);
-  // 20.4876... a day: three days make 61.4633..., where flooring alone would give 61.461.
-  expect(total(world, (e) => e.recipeId === 'farm')).toBe(Math.floor(3 * 24_000 * 0.75 ** 0.55));
+  // M14: Elara at 1.3 and two partners at 0.9 make L = 3.1, so 20.8606... a day. Three days make 62.5818...,
+  // where flooring alone would give 62.580.
+  expect(total(world, (e) => e.recipeId === 'farm')).toBe(Math.floor(3 * 24_000 * (3.1 / 4) ** 0.55));
   expect(world.buildings.find((b) => b.type === 'farm')?.remainder).toBeGreaterThan(0);
   expect(auditLedger(world)).toEqual([]);
 });

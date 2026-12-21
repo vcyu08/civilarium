@@ -10,7 +10,7 @@ export function citizen(citizenId: number, householdId: number, homeId: Building
     id: id<CitizenId>(citizenId), name: `Citizen ${citizenId}`, birthDay: -30 * 360, householdId: id<HouseholdId>(householdId), parentIds: [],
     homeId, workplaceId: null, skill: fill(TRADES, 1000), education: 0, ramp: permille(1000), illnessUntil: null,
     weights: fill(BENEFITS, 200), deficits: { food: milliunits(0), water: milliunits(0) },
-    walletId: `store:wallet:${citizenId}`, status: 'living', path: [], lastChoiceTick: null, ...change,
+    walletId: `store:wallet:${citizenId}`, status: 'living', path: [], lastChoiceTick: null, hiredDay: null, ...change,
   };
 }
 

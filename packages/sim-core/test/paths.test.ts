@@ -111,9 +111,10 @@ test('a 120-minute commute cuts a dock to 13.125 food and bends a farm along its
     const building = world.buildings.at(-1);
     return world.ledger.find((e) => e.causeId === `building:${building?.id ?? 0}`)?.quantity;
   };
-  // The nearest house is 10 minutes from the hall and the coast 50 more, so the round trip is 120.
+  // The nearest house is 10 minutes from the hall and the coast 50 more, so the round trip is 120. The farm's four
+  // workers are new to it, at the M14 ramp of 0.6; the flat dock counts work-minutes alone.
   expect(made('dock', coast)).toBe(13_125);
-  expect(made('farm', at(0, 5))).toBe(Math.floor(24_000 * 0.875 ** 0.55));
+  expect(made('farm', at(0, 5))).toBe(Math.floor(24_000 * (0.6 * 0.875) ** 0.55));
 });
 
 test('a building that no house can reach makes nothing', () => {

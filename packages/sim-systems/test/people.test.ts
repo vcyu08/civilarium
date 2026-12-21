@@ -94,3 +94,13 @@ test('citizens and households must be stored in ID order', () => {
   world.citizens.reverse();
   expect(peopleProblems(world)).toContain('citizens are not in ID order');
 });
+
+test('M14: a worker without a hire day, or a hire day without a job, is rejected', () => {
+  const who = first(family()).id;
+  expect(peopleProblems(with1(family(), { hiredDay: null }))).toContain(`citizen ${who} has a job but no hire day`);
+  const idle = family();
+  const seeker = idle.citizens.find((c) => c.workplaceId === null);
+  if (!seeker) throw new Error('no job seeker');
+  idle.citizens = idle.citizens.map((c) => (c.id === seeker.id ? { ...c, hiredDay: 1 as never } : c));
+  expect(peopleProblems(idle)).toContain(`citizen ${seeker.id} has a hire day but no job`);
+});

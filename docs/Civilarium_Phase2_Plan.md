@@ -59,7 +59,7 @@ Add the approved founders to `content` and house them in the four starting house
 Each worker walks from their own home (M05). Replace the nearest-house stand-in.
 **Done when:** a worker moved to a farther house loses the commute share M05 predicts, and A06 still passes.
 
-### 4. Skill and ramp (M14)
+### 4. Skill and ramp (M14) ✅
 L becomes the sum of skill × ramp × commute share. Newcomers start at 0.6, or 0.8 for graduates, and gain 0.1 every 30 days.
 **Done when:** the founding farm yields exactly 24, and 19.334 without Elara. An average newcomer in her place gives 21.590 at first and 22.993 at full ramp. A02 passes unchanged.
 

@@ -3,7 +3,6 @@ import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contrac
 import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
-import { workMinutesAt } from './commute.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
@@ -11,6 +10,7 @@ import { dailyOutput } from './production.ts';
 import { planCommand } from './projects.ts';
 import { routeBetween } from './routes.ts';
 import { idleAdults, population, settleFounders, settleHousehold } from './people.ts';
+import { laborAt, rampUp } from './skill.ts';
 import { fillJobs } from './staffing.ts';
 import { createWorld } from './world.ts';
 
@@ -74,7 +74,7 @@ function produce(world: World): void {
     const recipe = recipeOf(building.type);
     if (!recipe) return building;
     const { quantity, remainder } = dailyOutput(
-      recipe, building.assignedIds.length, day, building.remainder, workMinutesAt(world, building),
+      recipe, building.assignedIds.length, day, building.remainder, laborAt(world, building),
     );
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
@@ -128,6 +128,8 @@ export const villageRules: Rules<Command, CommandRefusal> = {
   dawn: (world) => {
     reopenEdges(world);
     updateConstruction(world);
+    // Ramps rise before today's hires, so a new worker starts the day at the newcomer ramp.
+    rampUp(world);
     fillJobs(world);
   },
   dayClose: (world) => {

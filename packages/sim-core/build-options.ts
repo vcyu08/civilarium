@@ -5,7 +5,7 @@ import type { BuildableType, Command, CommandOutcome, CommandRefusal, Good, Mill
 import { HALL } from './accounts.ts';
 import { nearestHomes, workMinutes } from './commute.ts';
 import { balance } from './ledger.ts';
-import { dailyOutput } from './production.ts';
+import { dailyOutput, LABOR_PER_MINUTE } from './production.ts';
 import { planCommand } from './projects.ts';
 import { idleAdults } from './people.ts';
 
@@ -66,6 +66,8 @@ export function forecast(world: WorldView, type: BuildableType, tileId: TileId):
   const recipe = recipeOf(type);
   const home = nearestHomes(world, tileId)[0];
   if (!recipe || !home) return null;
-  const { quantity } = dailyOutput(recipe, recipe.jobs, dayOfTick(world.tick), 0, recipe.jobs * workMinutes(2 * home.minutes));
+  // An estimate for staff of average skill at full ramp (M14), each walking from the nearest house.
+  const labor = recipe.jobs * workMinutes(2 * home.minutes) * LABOR_PER_MINUTE;
+  const { quantity } = dailyOutput(recipe, recipe.jobs, dayOfTick(world.tick), 0, labor);
   return { commodity: recipe.commodity, quantity, jobs: recipe.jobs, idle: idleAdults(world).length, walkMinutes: home.minutes };
 }
