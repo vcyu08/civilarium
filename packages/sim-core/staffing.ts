@@ -3,12 +3,15 @@ import { dayOfTick, permille } from '@civilarium/contracts';
 import type { Building, BuildingId, Citizen, CitizenId, Permille, World, WorldView } from '@civilarium/contracts';
 import { healthyIdleAdults, isSick } from './people.ts';
 
-/** Places a building offers. The hall's are the construction crew's, and the school's its teachers'. */
-export function seatsAt(building: Building): number {
+/** Every place a building has. The hall's are the construction crew's, and the school's its teachers'. */
+export function allSeatsAt(building: Building): number {
   if (building.type === 'hall') return CREW_SIZE;
   if (building.type === 'school') return SCHOOL.teachers;
   return recipeOf(building.type)?.jobs ?? 0;
 }
+
+/** The places a building offers: all of them unless the village has offered fewer (decision 9). */
+export const seatsAt = (building: Building): number => Math.min(allSeatsAt(building), building.places ?? Infinity);
 
 /**
  * PHASE-2: citizens choose jobs (M09, Task 8). Until then idle adults fill open places, oldest building first and

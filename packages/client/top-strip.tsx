@@ -1,10 +1,10 @@
 import { dayOfTick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
-import { population, speeds, stockReport } from '@civilarium/runtime/messages';
+import { dryOutlook, population, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
 import type { Speed } from '@civilarium/runtime/messages';
 import type { MouseEvent } from 'react';
 import { Button } from './button.tsx';
-import { plural } from './words.ts';
+import { amount, plural } from './words.ts';
 
 interface Props {
   readonly world: World;
@@ -20,6 +20,16 @@ interface Props {
   /** The pinned citizen's name, if any, and the way back to them. */
   readonly pinned: string | null;
   readonly onFind: (event: MouseEvent<HTMLElement>) => void;
+  readonly jobsOpen: boolean;
+  readonly onJobs: (event: MouseEvent<HTMLElement>) => void;
+}
+
+/** GDD section 05: on Aurel the dry season is announced 30 days ahead, with the gap it would leave. */
+export function dryWarning(world: World): string | null {
+  const outlook = dryOutlook(world);
+  if (!outlook) return null;
+  const gap = outlook.gap > 0 ? ` At today's harvest the village would be about ${amount(outlook.gap)} food short over the season; ${amount(outlook.stored)} is in store.` : '';
+  return `The dry season starts in ${plural(outlook.daysUntil, 'day')}. For 90 days farms yield 40% less.${gap}`;
 }
 
 /** Two days of ticks: less than this comes and goes unnoticed. */
@@ -27,7 +37,9 @@ const VISIBLE_LAG = 8;
 /** Fewer days than this in store is worth the player's attention. */
 const LOW_DAYS = 5;
 
-export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind }: Props) {
+export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs }: Props) {
+  const open = vacancies(world).reduce((total, v) => total + v.open, 0);
+  const dry = dryWarning(world);
   const food = stockReport(world, 'food').daysStored;
   const water = stockReport(world, 'water').daysStored;
   const low = (days: number): string => (days < LOW_DAYS ? 'reading low' : 'reading');
@@ -38,6 +50,7 @@ export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodO
         <p className="reading people"><span>People</span> <b>{population(world)}</b></p>
         <Button className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></Button>
         <p className={low(water)}><span>Water</span> <b>{plural(water, 'day')}</b></p>
+        <Button className="reading" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
       </div>
       <div className="speeds" role="group" aria-label="Speed">
         <Button aria-pressed={speed === null} aria-label="Pause" onClick={() => { onSpeed(null); }}>
@@ -54,6 +67,7 @@ export function TopStrip({ world, speed, lag, warning, savesOpen, onSaves, foodO
       )}
       {lag > VISIBLE_LAG && <p className="notice">Catching up</p>}
       {warning !== null && <p className="notice" role="alert">{warning}</p>}
+      {dry !== null && <p className="notice dry">{dry}</p>}
     </header>
   );
 }

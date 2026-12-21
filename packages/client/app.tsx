@@ -1,5 +1,5 @@
 import type { CitizenId, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
@@ -7,7 +7,9 @@ import { Button } from './button.tsx';
 import { CellList } from './cell-list.tsx';
 import { CitizenCard } from './citizen-card.tsx';
 import { whereIs } from './citizen.ts';
+import { announce } from './announce.ts';
 import { FoodPanel } from './food-panel.tsx';
+import { JobBoard } from './job-board.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
 import type { Mode } from './mode.ts';
@@ -15,7 +17,7 @@ import { PlacePanel } from './place-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
-import { TopStrip } from './top-strip.tsx';
+import { dryWarning, TopStrip } from './top-strip.tsx';
 import { useKeys } from './keys.ts';
 import { buildingNames, refusalText, workNames } from './words.ts';
 
@@ -35,7 +37,9 @@ function previewOf(world: World, mode: Mode): Preview | null {
   return draft.type === 'PlacePath' ? { site: { edge: draft.edge }, allowed } : null;
 }
 
-const selectedIn = (mode: Mode, cursor: TileId | null): TileId[] => {
+const selectedIn = (world: World, mode: Mode, cursor: TileId | null): TileId[] => {
+  // GDD section 06: opening the job board outlines the vacancies on the map.
+  if (mode.kind === 'jobs') return vacancies(world).map((v) => v.building.tileId);
   const chosen = mode.kind === 'look' || mode.kind === 'building' || mode.kind === 'citizen' ? mode.tile : mode.kind === 'path' ? mode.from : null;
   return [...new Set([chosen, cursor])].filter((tile) => tile !== null);
 };
@@ -151,7 +155,7 @@ export function App({ database }: { readonly database?: string }) {
   /** Opening anything by keyboard also opens the list of cells, because the map itself needs a pointer. */
   const begin = (next: Mode, event: { readonly detail: number; readonly currentTarget: HTMLElement }): void => {
     opener.current = event.currentTarget;
-    const onMap = next.kind !== 'food' && next.kind !== 'saves';
+    const onMap = next.kind !== 'food' && next.kind !== 'saves' && next.kind !== 'jobs';
     if (byKeyboard(event) && onMap) setListOpen(true);
     if (!onMap) setListOpen(false);
     go(next);
@@ -195,6 +199,24 @@ export function App({ database }: { readonly database?: string }) {
 
   const verdict = answer && (answer.ok ? 'This can be built here.' : refusalText(answer.reason, mode.kind === 'building' ? mode.type : undefined));
   useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
+  // Each life event and warning is said once (GDD section 06). The first shortage of the island's life pauses it (GDD
+  // section 02), and a world loaded with shortages behind it has had its first crisis already.
+  const heard = useRef<{ events: number; dry: boolean; shortages: number } | null>(null);
+  useEffect(() => {
+    if (!world) return;
+    const last = heard.current;
+    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length };
+    heard.current = now;
+    if (!last) return;
+    const lines = announce(world, last.events);
+    if (now.dry && !last.dry) lines.push(dryWarning(world) ?? '');
+    if (last.shortages === 0 && now.shortages > 0) {
+      pauseAndSave();
+      const missed = world.shortages[0]?.commodity === 'water' ? 'water' : 'food';
+      lines.push(`The village has gone without ${missed} for the first time. The island is paused.`);
+    }
+    if (lines.length > 0) setSaid(lines.join(' '));
+  }, [world, pauseAndSave]);
   const newest = world?.buildings.at(-1);
   const known = useRef<number | null>(null);
   useEffect(() => {
@@ -221,6 +243,8 @@ export function App({ database }: { readonly database?: string }) {
             warning={unsaved ? 'Saving has stopped. Progress since the last save may be lost. Pause to try again.' : null}
             onFood={(event) => { if (mode.kind === 'food') close(); else begin({ kind: 'food' }, event); }} onSpeed={changeSpeed}
             pinned={pinnedName}
+            jobsOpen={mode.kind === 'jobs'}
+            onJobs={(event) => { if (mode.kind === 'jobs') close(); else begin({ kind: 'jobs' }, event); }}
             onFind={(event) => {
               if (pinned === null) return;
               opener.current = event.currentTarget;
@@ -230,11 +254,11 @@ export function App({ database }: { readonly database?: string }) {
             }}
           />
           <IslandMap
-            world={world} selected={selectedIn(mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
+            world={world} selected={selectedIn(world, mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
             onList={(event) => {
               if (listOpen) { close(); return; }
               opener.current = event.currentTarget;
-              if (mode.kind === 'food' || mode.kind === 'saves') go(LOOKING);
+              if (mode.kind === 'food' || mode.kind === 'saves' || mode.kind === 'jobs') go(LOOKING);
               setListOpen(true);
             }}
             onSelect={(tile) => { go(tapTile(world, mode, tile)); }}
@@ -248,7 +272,8 @@ export function App({ database }: { readonly database?: string }) {
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'saves' && <SavesPanel ticks={saves} onOpen={goBack} />}
-              {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} onCitizen={showCitizen} />}
+              {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
+              {mode.kind === 'look' && mode.tile !== null && <TilePanel world={world} tile={mode.tile} onCommand={send} onCitizen={showCitizen} onBoard={() => { go({ kind: 'jobs' }); }} />}
               {mode.kind === 'citizen' && (
                 <CitizenCard
                   world={world} citizen={mode.citizen} pinned={pinned === mode.citizen} onFollow={(next) => { setPinned(next); showCitizen(next); }}
@@ -261,7 +286,7 @@ export function App({ database }: { readonly database?: string }) {
                 />
               )}
               {refusal !== null && <p className="refusal">{refusal}</p>}
-              {listOpen && mode.kind !== 'food' && mode.kind !== 'saves' && (
+              {listOpen && mode.kind !== 'food' && mode.kind !== 'saves' && mode.kind !== 'jobs' && (
                 <CellList
                   world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}
                   onChoose={(tile) => { go(tapTile(world, mode, tile)); }}

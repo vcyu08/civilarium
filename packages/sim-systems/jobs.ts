@@ -58,6 +58,22 @@ export function utility(world: WorldView, citizen: Citizen, building: Building):
   return terms === null ? null : total(terms);
 }
 
+/**
+ * For the job board: how much more a citizen gets from staying put than from a job at `building`, and the term that
+ * holds them most. The passing whim is left out, so the answer does not flicker from day to day. Null with no route.
+ */
+export function compareWithStaying(world: WorldView, citizen: Citizen, building: Building): { gap: number; held: UtilityTerm } | null {
+  const own = world.buildings.find((b) => b.id === citizen.workplaceId);
+  const here = termsOf(world, citizen, { kind: 'job', building });
+  const stay = termsOf(world, citizen, own ? { kind: 'job', building: own } : { kind: 'none' });
+  if (!here || !stay) return null;
+  const calm = (terms: Record<UtilityTerm, number>) => ({ ...terms, noise: 0 });
+  const gap = total(calm(stay)) - total(calm(here));
+  const [first] = TERMS.map((term) => ({ term, value: calm(stay)[term] - calm(here)[term] }))
+    .sort((x, y) => y.value - x.value || TERMS.indexOf(x.term) - TERMS.indexOf(y.term));
+  return { gap, held: first?.term ?? 'switching' };
+}
+
 /** The two terms that favored a choice most over staying put, largest first (TDD section 02). */
 function reasons(world: WorldView, citizen: Citizen, choice: Choice): TermValue[] {
   const own = world.buildings.find((b) => b.id === citizen.workplaceId);

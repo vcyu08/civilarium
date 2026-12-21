@@ -17,6 +17,7 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   PlacePath: { edge: entityPair, edgeRevision: count },
   CancelProject: { queueId: entityId, targetRevision: count },
   MoveProject: { queueId: entityId, targetRevision: count, before: (value) => value === null || entityId(value) },
+  SetPlaces: { buildingId: entityId, tileRevision: count, places: count },
 };
 
 function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {

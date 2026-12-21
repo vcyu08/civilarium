@@ -53,6 +53,8 @@ export interface Building {
   readonly assignedIds: readonly CitizenId[];
   /** The accumulator of TDD section 03: output too small to post yet, in billionths of a milliunit. */
   readonly remainder: number;
+  /** Phase 2 decision 9: the places the village offers here. Absent means all of them. */
+  readonly places?: number;
 }
 
 /** Need that stores could not meet, kept apart from the ledger because nothing moved (TDD section 03). */

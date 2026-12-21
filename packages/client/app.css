@@ -113,3 +113,9 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .closed { font-style: italic; }
 .pin { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; }
 .pin button { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px var(--ink); }
+
+/* The job board and the dry-season warning (GDD sections 02 and 05). */
+.vacancy { margin-top: 0.6rem; }
+.vacancy h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+.places { flex-wrap: wrap; margin-top: 0.4rem; }
+.dry { background: var(--cream); color: var(--ink); font-weight: 600; }

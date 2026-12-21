@@ -3,7 +3,7 @@ import type { Facility } from '@civilarium/content';
 import { allocateId, milliunits } from '@civilarium/contracts';
 import type {
   Account, CancelProject, Command, CommandRefusal, Milliunits, MoveProject, PlaceBuilding, PlacePath, Project, ProjectId,
-  TileId, Transfer, World, WorldView,
+  SetPlaces, TileId, Transfer, World, WorldView,
 } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Plan } from './clock.ts';
@@ -12,6 +12,7 @@ import { pairKey, tilePair } from './hex.ts';
 import { post } from './ledger.ts';
 import { routeBetween } from './routes.ts';
 import { placementRules } from './sites.ts';
+import { allSeatsAt } from './staffing.ts';
 
 const MATERIALS = ['wood', 'stone'] as const;
 
@@ -136,12 +137,39 @@ function planMove(world: WorldView, { seq, queueId, before, targetRevision }: Mo
   };
 }
 
+/**
+ * Decision 9: sets the places a building offers. Workers beyond the new number leave, the latest hired first and then
+ * the highest ID, and choose again at the next dawn like anyone without work.
+ */
+function planPlaces(world: WorldView, { seq, buildingId, places, tileRevision }: SetPlaces): Plan<CommandRefusal> {
+  const building = world.buildings.find((b) => b.id === buildingId);
+  if (!building) return refuse('unknown-building');
+  if ((world.tileRevisions[building.tileId - 1] ?? 0) !== tileRevision) return refuse('stale-tile');
+  if (!Number.isSafeInteger(places) || places < 0 || places > allSeatsAt(building)) return refuse('too-many-places');
+  return {
+    ok: true,
+    causeId: `command:${seq}`,
+    transfers: [],
+    commit: (next) => {
+      const hired = (id: number): number => next.citizens.find((c) => c.id === id)?.hiredDay ?? 0;
+      const leaving = new Set([...building.assignedIds].sort((a, b) => hired(b) - hired(a) || b - a)
+        .slice(0, Math.max(0, building.assignedIds.length - places)));
+      next.buildings = next.buildings.map((b) => (b.id === buildingId
+        ? { ...b, places, assignedIds: b.assignedIds.filter((id) => !leaving.has(id)) }
+        : b));
+      next.citizens = next.citizens.map((c) => (leaving.has(c.id) ? { ...c, workplaceId: null, hiredDay: null } : c));
+      return undefined;
+    },
+  };
+}
+
 export function planCommand(world: WorldView, command: Command): Plan<CommandRefusal> {
   switch (command.type) {
     case 'PlaceBuilding': return planPlacement(world, command);
     case 'PlacePath': return planPath(world, command);
     case 'CancelProject': return planCancel(world, command);
     case 'MoveProject': return planMove(world, command);
+    case 'SetPlaces': return planPlaces(world, command);
   }
 }
 

@@ -1,4 +1,4 @@
-import type { ProjectId, TileId } from './ids.ts';
+import type { BuildingId, ProjectId, TileId } from './ids.ts';
 import type { Commodity } from './ledger.ts';
 import type { TilePair } from './map.ts';
 import type { Tick } from './time.ts';
@@ -45,12 +45,25 @@ export interface MoveProject extends Targeted {
   readonly before: ProjectId | null;
 }
 
-export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject;
+/**
+ * Phase 2 decision 9: how many of a building's places the village offers, from none to all of them. Workers beyond
+ * the new number leave, the latest hired first; a citizen is never made to take a job. `tileRevision` is that of the
+ * building's tile.
+ */
+export interface SetPlaces extends Targeted {
+  readonly type: 'SetPlaces';
+  readonly buildingId: BuildingId;
+  readonly tileRevision: number;
+  readonly places: number;
+}
+
+export type Command = PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
   | 'unknown-edge' | 'stale-edge' | 'path-exists'
-  | 'unknown-project' | 'already-started';
+  | 'unknown-project' | 'already-started'
+  | 'unknown-building' | 'too-many-places';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

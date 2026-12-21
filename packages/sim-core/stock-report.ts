@@ -1,4 +1,4 @@
-import { dailyNeed, hallCapacity } from '@civilarium/content';
+import { dailyNeed, drySeason, hallCapacity, recipeOf } from '@civilarium/content';
 import { dayOfTick, milliunits, multiply, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, GameDay, LedgerEntry, Milliunits, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
@@ -91,5 +91,27 @@ export function stockReport(world: WorldView, commodity: Staple): StockReport {
       unmet: sum(shortages.filter((s) => dayOfTick(s.tick) === day)),
     },
     outlook: usage <= 0 ? { kind: 'growing' } : stored === 0 ? { kind: 'empty' } : { kind: 'emptying', days: Math.floor(stored / usage) },
+  };
+}
+
+/** What the day-331 warning says (GDD section 05): the days until the dry season and the food it would leave unmet. */
+export interface DryOutlook {
+  readonly daysUntil: number;
+  readonly stored: Milliunits;
+  /** Food short over the whole season if the last day's harvest and meals held, with farms cut to their dry yield. */
+  readonly gap: Milliunits;
+}
+
+/** From the warning day until the season starts; null at other times. */
+export function dryOutlook(world: WorldView): DryOutlook | null {
+  const day = dayOfTick(world.tick);
+  if (day < drySeason.warningDay || day >= drySeason.firstDay) return null;
+  const report = stockReport(world, 'food');
+  const made = report.lastDay?.made ?? [];
+  const daily = made.reduce((total, m) => total + (m.type === 'farm' ? Math.floor((m.quantity * (recipeOf('farm')?.dryYield ?? 1000)) / 1000) : m.quantity), 0);
+  const days = drySeason.lastDay - drySeason.firstDay + 1;
+  return {
+    daysUntil: drySeason.firstDay - day, stored: report.stored,
+    gap: milliunits(Math.max(0, days * (report.dailyNeed - daily))),
   };
 }

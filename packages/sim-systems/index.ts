@@ -9,3 +9,4 @@ export * from './people.ts';
 export * from './ramp.ts';
 export * from './rules.ts';
 export * from './school.ts';
+export * from './vacancies.ts';

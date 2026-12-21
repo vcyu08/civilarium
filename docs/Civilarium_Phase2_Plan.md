@@ -95,7 +95,7 @@ Age, home, household, job, needs, education and the last three choices with thei
 Show every resident who is out: children, students, idle adults and the crew as well as workers. Circles mark citizens. A sick resident's door shows a cloth.
 **Done when:** every figure on the map matches a citizen's card, and the frame stays under 100 draw calls with 60 residents.
 
-### 13. Job board and warnings
+### 13. Job board and warnings ✅
 List open jobs with what each one needs, and why nobody has taken it. Add the approved jobs command, the day 331 warning and the pause on a first crisis. Each event is announced once.
 **Done when:** an unstaffed dock explains itself in the board and on the map, and a passive village is warned on day 331.
 

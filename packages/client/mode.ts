@@ -8,6 +8,7 @@ export type Mode =
   | { readonly kind: 'look'; readonly tile: TileId | null }
   | { readonly kind: 'food' }
   | { readonly kind: 'saves' }
+  | { readonly kind: 'jobs' }
   | { readonly kind: 'citizen'; readonly citizen: CitizenId; readonly tile: TileId | null }
   | { readonly kind: 'building'; readonly type: BuildableType; readonly tile: TileId | null }
   | { readonly kind: 'path'; readonly from: TileId | null; readonly to: TileId | null };
@@ -21,6 +22,7 @@ export function tapTile(world: WorldView, mode: Mode, tile: TileId | null): Mode
     case 'look':
     case 'food':
     case 'saves':
+    case 'jobs':
     case 'citizen': return { kind: 'look', tile };
     case 'building': return { ...mode, tile };
     case 'path':

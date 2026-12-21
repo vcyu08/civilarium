@@ -16,7 +16,7 @@ export interface Recipe {
 }
 
 /** GDD section 05: the dry season, both days included. */
-export const drySeason = { firstDay: 361, lastDay: 450 } as const;
+export const drySeason = { firstDay: 361, lastDay: 450, warningDay: 331 } as const;
 
 /** Jobs and daily output from GDD section 03. PHASE-3: M02 replaces these fixed recipes. */
 export const recipes = {

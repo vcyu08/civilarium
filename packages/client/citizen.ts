@@ -7,13 +7,13 @@ import { amount, buildingNames } from './words.ts';
 // The citizen card (GDD section 04): age, home, household, occupation, needs, education and the last three choices
 // with the two strongest influences on each. All in words, from the facts the simulation records.
 
-const tradeNames: Readonly<Record<Trade, string>> = {
+export const tradeNames: Readonly<Record<Trade, string>> = {
   farming: 'farming', fishing: 'fishing', water: 'water carrying', forestry: 'forestry', quarrying: 'quarrying',
   building: 'building', teaching: 'teaching',
 };
 
 /** How each utility term reads as a reason for a choice. */
-const reasonNames: Readonly<Record<UtilityTerm, string>> = {
+export const reasonNames: Readonly<Record<UtilityTerm, string>> = {
   security: 'more security', income: 'better pay', learning: 'more to learn', relationships: 'closer to others',
   creativity: 'more creative work', travel: 'a shorter walk', switching: 'no change of work', noise: 'a passing whim',
 };

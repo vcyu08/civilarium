@@ -25,6 +25,8 @@ const refusals: Readonly<Partial<Record<string, string>>> = {
   'stale-edge': 'This path has just changed. Please check it and try again.',
   'unknown-project': 'This work is already finished or cancelled.',
   'already-started': 'The crew has already started this.',
+  'unknown-building': 'That building is no longer there.',
+  'too-many-places': 'A building cannot offer more places than it has.',
 };
 /** GDD section 03. */
 const terrain: Readonly<Partial<Record<BuildingType, string>>> = {

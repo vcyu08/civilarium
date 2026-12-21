@@ -3,22 +3,34 @@ import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { peopleAt } from './citizen.ts';
 import { describeTile, plannedAt } from './describe.ts';
+import { PlacesControl } from './job-board.tsx';
+import { reasonText, vacancyAt } from './jobs.ts';
 
 interface Props {
   readonly world: World;
   readonly tile: TileId;
   readonly onCommand: (command: CommandContent) => void;
   readonly onCitizen: (citizen: CitizenId) => void;
+  readonly onBoard: () => void;
 }
 
-export function TilePanel({ world, tile, onCommand, onCitizen }: Props) {
+export function TilePanel({ world, tile, onCommand, onCitizen, onBoard }: Props) {
   const { title, lines } = describeTile(world, tile);
   const project = plannedAt(world, tile);
   const people = peopleAt(world, tile);
+  const building = world.buildings.find((b) => b.tileId === tile);
+  const vacancy = building && vacancyAt(world, building);
   return (
     <>
       <h2>{title}</h2>
       <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+      {vacancy && (
+        <div className="vacancy">
+          <p>{reasonText(world, vacancy.reason)}</p>
+          <Button onClick={onBoard}>Open the job board</Button>
+        </div>
+      )}
+      {building && <PlacesControl world={world} building={building} onCommand={onCommand} />}
       {people.length > 0 && (
         <ul className="people" aria-label="People here">
           {people.map((c) => <li key={c.id}><Button onClick={() => { onCitizen(c.id); }}>{c.name}</Button></li>)}
