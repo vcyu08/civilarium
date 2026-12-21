@@ -67,7 +67,7 @@ L becomes the sum of skill × ramp × commute share. Newcomers start at 0.6, or 
 Monthly risk, 10 days without work or study, and a small chance of death. Sick residents stay home. Cover follows decision 7.
 **Done when:** risk matches a hand calculation in all four cases of good or short water and met or unmet food, and 10,000 keyed draws land within a stated tolerance.
 
-### 6. Births, deaths and housing (M01)
+### 6. Births, deaths and housing (M01) ✅
 Carrying capacity from 30-day averages, births to households with a free bed, and deaths by hazard. Family links survive a death.
 **Done when:** the TDD's example gives +0.133 people a year, zero capacity stops births without an error, and beds never go below zero.
 

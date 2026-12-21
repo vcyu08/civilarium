@@ -28,7 +28,8 @@ export const isSick = (citizen: Citizen, at: Tick): boolean => citizen.illnessUn
 /** Idle adults well enough to take a job or cover one, in ID order. */
 export const healthyIdleAdults = (world: WorldView): readonly Citizen[] => idleAdults(world).filter((c) => !isSick(c, world.tick));
 
-const freeBeds = (world: WorldView, house: Building): number =>
+/** Beds in a house not taken by a living resident. */
+export const freeBeds = (world: WorldView, house: Building): number =>
   BEDS_PER_HOUSE - livingCitizens(world).filter((c) => c.homeId === house.id).length;
 
 const walletOf = (citizenId: CitizenId): StoreAccount => `store:wallet:${citizenId}`;
@@ -163,4 +164,23 @@ export function settleHousehold(world: World, size: { readonly adults: number; r
   world.households.push(newHousehold(world, householdId, [...adultIds, ...childIds], house.id));
   openWallets(world, citizens, 'external:arrivals', ARRIVING_HOUSEHOLD.coins, 'arrival-coins');
   return true;
+}
+
+/**
+ * A child is born into a household, in its house, if a bed is still free there; returns them, or null. PHASE-2:
+ * newborns take the arrivals' even weights until M09 (Task 8) says otherwise.
+ */
+export function bear(world: World, householdId: HouseholdId, parentIds: readonly CitizenId[]): Citizen | null {
+  const household = world.households.find((h) => h.id === householdId);
+  const house = world.buildings.find((b) => b.id === household?.dwellingId && b.type === 'house');
+  if (!household || !house || freeBeds(world, house) < 1) return null;
+  const id = next<CitizenId>(world);
+  const baby = newCitizen(id, householdId, house.id, {
+    name: newcomerName(world.citizens.length - FOUNDERS.length), birthDay: dayOfTick(world.tick),
+    parentIds: [...parentIds].sort((a, b) => a - b), workplaceId: null, skill: sameIn(TRADES, 1000), weights: ARRIVING_HOUSEHOLD.weights,
+  });
+  world.citizens.push(baby);
+  world.households = world.households.map((h) => (h.id === householdId ? { ...h, memberIds: [...h.memberIds, id].sort((a, b) => a - b) } : h));
+  openStore(world, baby.walletId);
+  return baby;
 }

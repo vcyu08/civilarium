@@ -1,6 +1,7 @@
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
 import { villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
+import { naturalChange } from './demography.ts';
 import { endIllness, fallIll } from './illness.ts';
 import { rampUp } from './ramp.ts';
 
@@ -17,6 +18,8 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     villageRules.dawn?.(world);
   },
   monthClose: (world: World) => {
+    // Deaths, then births, then the village's arrivals (TDD section 03); then this month's illnesses.
+    naturalChange(world);
     villageRules.monthClose?.(world);
     fallIll(world);
   },

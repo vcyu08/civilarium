@@ -20,6 +20,7 @@ export * from './rulebook.ts';
 export * from './rules.ts';
 export * from './staffing.ts';
 export * from './stock-report.ts';
+export * from './supply.ts';
 export * from './view.ts';
 export * from './village.ts';
 export * from './world.ts';

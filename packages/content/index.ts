@@ -1,5 +1,6 @@
 // Aurel seed, terrain, fixed recipes and starting stock (TDD section 01).
 export * from './aurel.ts';
+export * from './demography.ts';
 export * from './facilities.ts';
 export * from './founders.ts';
 export * from './illness.ts';
