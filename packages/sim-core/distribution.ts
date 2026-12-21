@@ -97,3 +97,15 @@ export function distributionView(world: WorldView): DistributionView {
     mobility: { up: moved(true), down: moved(false), stayed: draws.length - moved(true) - moved(false) },
   };
 }
+
+/**
+ * Rolling coverage of a staple over the last `days` whole days, in thousandths, rounded down: eaten over eaten plus
+ * missed. 1000 when nothing was needed (GDD section 05, "use rolling 30-day coverage").
+ */
+export function rollingCoverage(world: WorldView, commodity: 'food' | 'water', days = 30): number {
+  const from = windowStart(world, days);
+  const eaten = world.ledger.filter((e) => e.commodity === commodity && e.destination === 'external:consumed' && e.tick >= from && e.tick < world.tick)
+    .reduce((s, e) => s + e.quantity, 0);
+  const missed = world.shortages.filter((s) => s.commodity === commodity && s.tick >= from && s.tick < world.tick).reduce((s, x) => s + x.quantity, 0);
+  return eaten + missed === 0 ? 1000 : Math.floor((eaten * 1000) / (eaten + missed));
+}

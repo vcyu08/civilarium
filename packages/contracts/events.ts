@@ -7,7 +7,9 @@ export type EventId = Id<'event'>;
 /** The life events recorded (TDD section 02 Event); `mobility` is a yearly M08 proposal and its answer. */
 export const LIFE_EVENTS = ['job-change', 'graduation', 'birth', 'death', 'arrival', 'departure', 'mobility', 'grant-cut',
   // Phase 4 decision 7: an island event fired as a proposal, and the player's answer to it.
-  'island-event', 'event-answer'] as const;
+  'island-event', 'event-answer',
+  // Phase 4 decision 8: a victory held for 360 days.
+  'victory'] as const;
 export type LifeEventKind = (typeof LIFE_EVENTS)[number];
 
 /** One part of an M09 utility: a weighted benefit, the walk, the switching cost or the noise. */

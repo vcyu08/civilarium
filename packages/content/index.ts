@@ -11,6 +11,7 @@ export * from './migration.ts';
 export * from './mobility.ts';
 export * from './recipes.ts';
 export * from './society.ts';
+export * from './victories.ts';
 export * from './research.ts';
 export * from './skill.ts';
 export * from './travel.ts';

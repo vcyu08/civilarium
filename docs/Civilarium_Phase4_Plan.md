@@ -77,7 +77,7 @@ Decision 5, with migration's trust term.
 Decision 7.
 **Done when:** each of the 15 triggers is tested true and false; no month starts two events; a fired event waits 12 months; nothing fires on days 331–450 on Aurel.
 
-### 8. Victories
+### 8. Victories ✅
 Decision 8.
 **Done when:** a scripted island holds Prosperity for 360 days and wins; another fails one condition on day 359 and resets to 0, naming the condition and the shortfall.
 

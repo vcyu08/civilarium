@@ -39,6 +39,11 @@ export function createWorld(seed: string): World {
     proposals: [],
     lastFired: {},
     extraPlaces: [],
+    victory: {
+      streaks: { prosperity: 0, stewardship: 0, learning: 0 },
+      resets: { prosperity: null, stewardship: null, learning: null },
+      won: null,
+    },
     households: [],
     shortages: [],
   };

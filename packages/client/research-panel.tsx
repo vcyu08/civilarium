@@ -1,7 +1,9 @@
+import { VICTORIES } from '@civilarium/contracts';
 import type { ResearchId, WorldView } from '@civilarium/contracts';
-import { knowledgePerDay, researchView } from '@civilarium/runtime/messages';
+import { conditionsOf, eraOpen, knowledgePerDay, researchView } from '@civilarium/runtime/messages';
 import type { CommandContent, ProjectView } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
+import { conditionText, resetText, streakText } from './victories.ts';
 import { amount, plural } from './words.ts';
 
 // Phase 3 Task 10: the research panel (GDD section 04). It explains what each project costs and gives, and its
@@ -39,6 +41,8 @@ export function ResearchPanel({ world, onCommand }: { readonly world: WorldView;
   const rate = knowledgePerDay(world);
   const views = researchView(world);
   const current = views.find((v) => v.chosen);
+  const conditions = conditionsOf(world);
+  const antiquity = eraOpen(world, 'antiquity');
   return (
     <>
       <h2>Research</h2>
@@ -64,6 +68,17 @@ export function ResearchPanel({ world, onCommand }: { readonly world: WorldView;
           </ul>
         </section>
       ))}
+      <section aria-label="Victories">
+        <h3>Victories</h3>
+        <p>In Antiquity, hold any one of these for 360 days in a row.</p>
+        {VICTORIES.map((victory) => (
+          <div key={victory}>
+            <p><b>{streakText(victory, world.victory, antiquity)}</b></p>
+            <ul>{conditions[victory].map((c) => <li key={c.name}>{conditionText(c)}</li>)}</ul>
+            {world.victory.resets[victory] && <p>{resetText(world.victory.resets[victory])}</p>}
+          </div>
+        ))}
+      </section>
     </>
   );
 }

@@ -12,6 +12,7 @@ import { advanceCourses } from './school.ts';
 import { rampUp } from './ramp.ts';
 import { updateTrust } from './trust.ts';
 import { islandEvents, planAnswer } from './island-events.ts';
+import { updateVictories } from './victories.ts';
 
 /**
  * The game's rules: the village's, with the people models of Phase 2 around them (decision 11). The frozen fixtures
@@ -34,6 +35,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
   dayClose: (world: World) => {
     villageRules.dayClose?.(world);
     advanceCourses(world);
+    updateVictories(world);
   },
   monthClose: (world: World) => {
     updateTrust(world);

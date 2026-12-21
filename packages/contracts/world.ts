@@ -1,3 +1,4 @@
+import type { VictoryState } from './victories.ts';
 import type { ExtraPlace, IslandEvent, Proposal } from './island-events.ts';
 import type { LifeEvent } from './events.ts';
 import type { Discovery, ResearchId } from './research.ts';
@@ -129,6 +130,8 @@ export interface World {
   proposals: Proposal[];
   lastFired: Partial<Record<IslandEvent, Tick>>;
   extraPlaces: ExtraPlace[];
+  /** Phase 4 decision 8: victory streaks, their last resets and the victory won. */
+  victory: VictoryState;
 }
 
 export interface Payroll {
