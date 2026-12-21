@@ -1,6 +1,6 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World, WorldView } from '@civilarium/contracts';
-import { ILLNESS, livingCitizens, randomFraction, seedKey, streams } from '@civilarium/sim-core';
+import { clinicCovered, ILLNESS, livingCitizens, randomFraction, seedKey, streams } from '@civilarium/sim-core';
 import { die } from './death.ts';
 
 // M15 illness. Draws are keyed by seed, the illness stream, the tick, the citizen and a draw index (TDD section 03),
@@ -33,11 +33,19 @@ export function monthConditions(world: WorldView): MonthConditions {
 const drawn = (world: WorldView, subject: number, draw: number, chance: number): boolean =>
   randomFraction(seedKey(world.seed), streams.illness, world.tick, subject, draw) < chance / PER;
 
-/** Month close: each living resident not already ill falls ill with the month's risk, home for the next 10 days. */
+/** A clinic halves the risk above the base 0.01 (TDD M15). */
+export const coveredRisk = (chance: number): number => ILLNESS.baseRisk + Math.floor((chance - ILLNESS.baseRisk) / 2);
+
+/**
+ * Month close: each living resident not already ill falls ill with the month's risk, or a clinic's halved risk for
+ * those it covers, home for the next 10 days.
+ */
 export function fallIll(world: World): void {
   const chance = illnessRisk(monthConditions(world));
+  const covered = clinicCovered(world);
   const until = firstTickOfDay(gameDay(dayOfTick(world.tick) + 1 + ILLNESS.days));
-  const falling = new Set(livingCitizens(world).filter((c) => c.illnessUntil === null && drawn(world, c.id, ONSET_DRAW, chance)).map((c) => c.id));
+  const falling = new Set(livingCitizens(world)
+    .filter((c) => c.illnessUntil === null && drawn(world, c.id, ONSET_DRAW, covered.has(c.id) ? coveredRisk(chance) : chance)).map((c) => c.id));
   if (falling.size === 0) return;
   world.citizens = world.citizens.map((c) => (falling.has(c.id) ? { ...c, illnessUntil: until } : c));
 }

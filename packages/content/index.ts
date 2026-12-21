@@ -5,6 +5,7 @@ export * from './demography.ts';
 export * from './facilities.ts';
 export * from './founders.ts';
 export * from './illness.ts';
+export * from './jobs.ts';
 export * from './migration.ts';
 export * from './recipes.ts';
 export * from './research.ts';

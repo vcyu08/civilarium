@@ -1,4 +1,4 @@
-import { EFFECTS, hallCapacity, WALK_MINUTES } from '@civilarium/content';
+import { BUILDING_EFFECTS, EFFECTS, hallCapacity, WALK_MINUTES } from '@civilarium/content';
 import type { Recipe } from '@civilarium/content';
 import { milliunits } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, Edge, Good, ResearchId, TileId, World, WorldView } from '@civilarium/contracts';
@@ -34,9 +34,10 @@ export function bonusAt(world: WorldView, type: BuildingType, recipe: Recipe, ti
   return terrainBonus(recipe, world.map.river, tileId) + tools + nets;
 }
 
-/** What the hall holds of a good: Cisterns adds 240 water. */
+/** What the hall holds of a good: Cisterns adds 240 water, and each granary 1,800 food. */
 export const capacityOf = (world: WorldView, good: Good): number =>
-  hallCapacity[good] + (good === 'water' && isDiscovered(world, 'cisterns') ? EFFECTS.cisternsWater : 0);
+  hallCapacity[good] + (good === 'water' && isDiscovered(world, 'cisterns') ? EFFECTS.cisternsWater : 0)
+  + (good === 'food' ? world.buildings.filter((b) => b.type === 'granary').length * BUILDING_EFFECTS.granaryFood : 0);
 
 /** The walk along a new path: Roads paves it. Bridges keep their cost. */
 export const pathMinutes = (world: WorldView): number => (isDiscovered(world, 'roads') ? EFFECTS.pavedMinutes : WALK_MINUTES);

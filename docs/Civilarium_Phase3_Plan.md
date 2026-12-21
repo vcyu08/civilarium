@@ -61,7 +61,7 @@ The hall makes 0.25 knowledge a day, the school 2, and a graduation 5, all on a 
 Each has its effect: Tools, Pottery, Nets, Cisterns, Writing, Roads, Irrigation, Currency, Forestry, Sanitation, Ledgers, Academy, Crop rotation, Guilds and Archives. Three wait for later phases (decision 9).
 **Done when:** each effect has a test that changes one number by the amount the GDD states.
 
-### 5. The new buildings
+### 5. The new buildings ✅
 Build the granary, market, workshop and clinic, which makes twelve buildings in all. The workshop uses 1 wood and 1 stone a day for up to three adjacent farms. The clinic halves excess illness for 24 residents.
 **Done when:** every building can be placed only after its discovery, and its inputs and outputs balance in the ledger.
 

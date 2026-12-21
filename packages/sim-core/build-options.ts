@@ -1,4 +1,4 @@
-import { CREW_SIZE, edgeWorks, facilities, recipeOf } from '@civilarium/content';
+import { CREW_SIZE, edgeWorks, facilities, jobsOf, recipeOf } from '@civilarium/content';
 import type { Facility } from '@civilarium/content';
 import { dayOfTick, milliunits } from '@civilarium/contracts';
 import type { BuildableType, Command, CommandOutcome, CommandRefusal, Good, Milliunits, TileId, WorldView } from '@civilarium/contracts';
@@ -28,7 +28,7 @@ export interface BuildOption {
 export function buildOptions(world: WorldView): BuildOption[] {
   const option = (type: BuildOption['type'], { wood, stone, crewDays, technology }: Facility): BuildOption => ({
     type, wood, stone, days: crewDays / CREW_SIZE,
-    jobs: type === 'path' || type === 'bridge' ? 0 : recipeOf(type)?.jobs ?? 0,
+    jobs: type === 'path' || type === 'bridge' ? 0 : jobsOf(type),
     technology: technology === undefined || isDiscovered(world, technology) ? null : technology,
     missing: ([['wood', wood], ['stone', stone]] as const).flatMap(([commodity, cost]) => {
       const short = cost - balance(world, HALL, commodity);

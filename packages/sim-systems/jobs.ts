@@ -222,7 +222,8 @@ function apply(world: World, final: ReadonlyMap<CitizenId, string>): void {
       return kind === 'job' && b.id === buildingId ? { ...b, assignedIds: [...kept, id].sort((x, y) => x - y) } : kept.length === b.assignedIds.length ? b : { ...b, assignedIds: kept };
     });
     const type = world.buildings.find((b) => b.id === buildingId)?.type;
-    const trained = type !== undefined && isJob(type) && citizen.graduated.includes(JOB_TRADE[type]);
+    const trade = type !== undefined && isJob(type) ? JOB_TRADE[type] : null;
+    const trained = trade !== null && citizen.graduated.includes(trade);
     world.citizens = world.citizens.map((c) => {
       if (c.id !== id) return c;
       return kind === 'job'

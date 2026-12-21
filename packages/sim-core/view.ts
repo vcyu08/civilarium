@@ -1,4 +1,4 @@
-import { recipeOf } from '@civilarium/content';
+import { jobsOf } from '@civilarium/content';
 import { dayOfTick } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, CitizenId, TileId, WorldView } from '@civilarium/contracts';
 import { routeFromHome } from './commute.ts';
@@ -36,7 +36,7 @@ export function commutes(world: WorldView): Commute[] {
 export const isDrySeason = (world: WorldView): boolean => isDry(dayOfTick(world.tick));
 
 /** Workers at full staffing, or 0 where nobody works. */
-export const jobsAt = (type: BuildingType): number => recipeOf(type)?.jobs ?? 0;
+export const jobsAt = (type: BuildingType): number => jobsOf(type);
 
 /** Why a resident is out of doors (GDD section 04, appearance table). */
 export type OutingKind = 'work' | 'crew' | 'study' | 'idle' | 'play';

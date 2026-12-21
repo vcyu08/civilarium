@@ -39,9 +39,11 @@ export const isDry = (day: GameDay): boolean => day >= drySeason.firstDay && day
  * M02's A in thousandths: (1 + terrain bonuses) × weather, rounded down once. A river-front farm in the dry season
  * is 1.25 × 0.6 = 0.75 exactly.
  */
-function modifier(recipe: Recipe, day: GameDay, bonus: number): number {
+/** M02's A in thousandths: (1 + terrain and research bonuses) × weather, then × a workshop's boost (TDD M02). */
+function modifier(recipe: Recipe, day: GameDay, bonus: number, boost: number): number {
   const weather = isDry(day) ? recipe.dryYield ?? WEATHER_SCALE : WEATHER_SCALE;
-  return Math.floor(((WEATHER_SCALE + bonus) * weather) / WEATHER_SCALE);
+  const a = Math.floor(((WEATHER_SCALE + bonus) * weather) / WEATHER_SCALE);
+  return boost === WEATHER_SCALE ? a : Math.floor((a * boost) / WEATHER_SCALE);
 }
 
 export interface Output {
@@ -59,10 +61,10 @@ export function terrainBonus(recipe: Recipe, river: readonly (readonly [number, 
  * becomes an integer before weather applies, because 24 * 0.6 in floating point falls just short of 14.4.
  */
 export function dailyOutput(
-  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY, bonus = 0, resource = 1,
+  recipe: Recipe, workers: number, day: GameDay, carried: number, labor = workers * FULL_DAY, bonus = 0, resource = 1, boost = WEATHER_SCALE,
 ): Output {
   const labored = Math.floor(recipe.quantity * LABOR_SCALE * laborFactor(recipe, labor) * resourceFactor(recipe, resource));
-  const total = safeInteger(labored * modifier(recipe, day, bonus) + carried, 'daily output', 0);
+  const total = safeInteger(labored * modifier(recipe, day, bonus, boost) + carried, 'daily output', 0);
   const remainder = total % REMAINDER_SCALE;
   return { quantity: milliunits((total - remainder) / REMAINDER_SCALE), remainder };
 }

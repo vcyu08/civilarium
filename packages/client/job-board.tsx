@@ -5,7 +5,7 @@ import { Button } from './button.tsx';
 import { boardEntries, placesCommand } from './jobs.ts';
 
 /** All the places a building has: the crew's at the hall, the teachers' at a school. */
-const allPlaces = (building: Building): number => (building.type === 'hall' ? 4 : building.type === 'school' ? 2 : jobsAt(building.type));
+const allPlaces = (building: Building): number => jobsAt(building.type);
 
 /** Decision 9: one fewer or one more place offered. A citizen is never made to take one. */
 export function PlacesControl({ world, building, onCommand }: {

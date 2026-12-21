@@ -7,6 +7,7 @@ import { updateConstruction, workOnProject } from './construction.ts';
 import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
+import { runWorkshops } from './facilities.ts';
 import { dailyOutput } from './production.ts';
 import { advanceResearch, makeKnowledge } from './research.ts';
 import { fromSeams, openSeams, seamLeft } from './seams.ts';
@@ -75,6 +76,7 @@ function produce(world: World): void {
   const day = dayOfTick(world.tick);
   const worked = world.buildings.filter((b) => b.type === 'farm' && laborAt(world, b) > 0).map((b) => b.id);
   const watered = irrigate(world, worked, multiply(dailyNeed.water, population(world)));
+  const boosts = runWorkshops(world);
   world.buildings = world.buildings.map((building) => {
     const base = recipeOf(building.type);
     if (!base) return building;
@@ -85,7 +87,7 @@ function produce(world: World): void {
     const seam = recipe.seam ? seamLeft(world, building.id) : null;
     const made = dailyOutput(
       recipe, shiftsAt(world, building).length, day, building.remainder, labor,
-      bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1,
+      bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1, boosts.get(building.id),
     );
     // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
     const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 } : made;
