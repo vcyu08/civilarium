@@ -124,7 +124,7 @@ Panels explain and buttons act.
 Space pauses, Enter confirms, Escape cancels, and Tab moves through panels. A list of cells offers the same actions as clicking the map. Touch targets are at least 44 pixels, and text and contrast meet the targets in GDD section 06.
 **Done when:** the dock can be placed and built using only the keyboard.
 
-### 16. Phase 1 exit run
+### 16. Phase 1 exit run ✅
 Do it by hand in the browser: walk Elara to the farm, place a dock, let the crew build it, save before the dry season, and replay.
 **Done when:** every item in the exit checklist passes.
 
@@ -138,15 +138,15 @@ Citizens and households (M01, M09, M13–M15), skills and the ramp, money and ma
 
 ## Exit checklist
 
-- [ ] A01 passes in CI
-- [ ] A02 passes in CI and matches the browser food inspector
-- [ ] A06 passes in CI
-- [ ] Command replay gives identical hashes at 1×, 5× and 20×
-- [ ] Pinned math and random streams match bit for bit in Chrome, Safari, Firefox and Node
-- [ ] A worker visibly walks to the farm; a dock is placed and built
-- [ ] The dock can be placed and built from the keyboard alone
-- [ ] Under 100 draw calls; 60 fps on the test Mac
-- [ ] Phase 2 plan written
+- [x] A01 passes in CI
+- [x] A02 passes in CI and matches the browser food inspector
+- [x] A06 passes in CI
+- [x] Command replay gives identical hashes at 1×, 5× and 20×
+- [x] Pinned math and random streams match bit for bit in Chrome, Safari, Firefox and Node
+- [x] A worker visibly walks to the farm; a dock is placed and built
+- [x] The dock can be placed and built from the keyboard alone
+- [x] Under 100 draw calls; 60 fps on the test Mac
+- [x] Phase 2 plan written
 
 ## Handing tasks to a coding agent
 
