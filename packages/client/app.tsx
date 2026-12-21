@@ -9,6 +9,7 @@ import { CitizenCard } from './citizen-card.tsx';
 import { whereIs } from './citizen.ts';
 import { announce } from './announce.ts';
 import { FoodPanel } from './food-panel.tsx';
+import { greyboxStep, isGreybox } from './greybox.ts';
 import { JobBoard } from './job-board.tsx';
 import { IslandMap } from './island-map.tsx';
 import { afterBuilding, draftOf, judgeDraft, LOOKING, tapTile } from './mode.ts';
@@ -217,6 +218,14 @@ export function App({ database }: { readonly database?: string }) {
     }
     if (lines.length > 0) setSaid(lines.join(' '));
   }, [world, pauseAndSave]);
+  /** The greybox build's own two commands, each sent once (PHASE-2, GDD section 08). */
+  const greybox = useRef(isGreybox(location.search) ? new Set<string>() : null);
+  useEffect(() => {
+    const step = world && greybox.current && greyboxStep(world);
+    if (!step || greybox.current?.has(step.type)) return;
+    greybox.current?.add(step.type);
+    link.current?.queue(step);
+  }, [world]);
   const newest = world?.buildings.at(-1);
   const known = useRef<number | null>(null);
   useEffect(() => {
