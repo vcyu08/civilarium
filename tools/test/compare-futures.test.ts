@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BOOKMARK, compareFutures, END, openGame, replayFromBookmark } from '../headless/compare-futures.ts';
+import { BOOKMARK, compareFutures, END, finished, headless, latestPlace, openGame, replayFromBookmark, waitFor } from '../headless/compare-futures.ts';
 
 // Phase 6 Task 3 (decision 1): opening a save is free; the first command after it forks. Both futures are kept.
 
@@ -32,4 +32,40 @@ test('opening an earlier save and only looking forks nothing; continuing from th
   game.runTo(END + 8);
   await game.session.settled();
   expect(game.world().branchId).toBe('main');
+});
+
+// Phase 6 Task 5 (decision 3): GDD step 4. The worker's comparison, aligned at day 450, against a headless run.
+test('GDD step 4: the comparison at day 450 matches a headless run of each branch, and lists the dock', { timeout: 120_000 }, async () => {
+  const { shelf, bookmark } = await compareFutures();
+  const game = openGame(shelf);
+  game.link.restore({ replay: true });
+  await game.session.settled();
+  const [a, b] = await Promise.all([latestPlace(shelf, 'main'), latestPlace(shelf, 'b2')]);
+  const job = game.link.compare(a, b, 450);
+  const result = await finished(game, job);
+  expect(result.day).toBe(450);
+  expect(result.fromDay).toBe(331);
+  expect(result.a.series.at(0)?.day).toBe(331);
+  expect(result.a.series.at(-1)?.day).toBe(450);
+  const [headA, headB] = [await headless(shelf, 'main', END), await headless(shelf, 'b2', END)];
+  expect(result.a.series.at(-1)).toEqual({ day: 450, ...headA });
+  expect(result.b.series.at(-1)).toEqual({ day: 450, ...headB });
+  for (const key of ['food', 'water', 'timber', 'population', 'knowledge'] as const) expect(result.delta[key]).toBe(headB[key] - headA[key]);
+  expect(result.changed).toEqual([{ branchId: 'b2', tick: BOOKMARK, command: expect.objectContaining({ type: 'PlaceBuilding', recipe: 'dock' }) }]);
+  expect(bookmark.tick).toBe(BOOKMARK);
+});
+
+test('a comparison canceled midway says so, and leaves both branches byte for byte', { timeout: 120_000 }, async () => {
+  const { shelf } = await compareFutures();
+  const before = JSON.stringify([await shelf.read('main'), await shelf.read('b2'), await shelf.branches()]);
+  const game = openGame(shelf);
+  game.link.restore({ replay: true });
+  await game.session.settled();
+  const [a, b] = await Promise.all([latestPlace(shelf, 'main'), latestPlace(shelf, 'b2')]);
+  const job = game.link.compare(a, b);
+  await waitFor(() => (game.link.progress?.jobId === job && game.link.progress.done > 0 ? true : null));
+  game.link.cancelJob(job);
+  await waitFor(() => (game.link.progress?.canceled === true ? true : null));
+  expect(game.link.comparison).toBeNull();
+  expect(JSON.stringify([await shelf.read('main'), await shelf.read('b2'), await shelf.branches()])).toBe(before);
 });

@@ -1,6 +1,6 @@
 import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
-import type { SaveEntry } from '@civilarium/runtime/messages';
+import type { Comparison, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
@@ -21,6 +21,7 @@ import { PlacePanel } from './place-panel.tsx';
 import { ResearchPanel } from './research-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Place } from './saves-panel.tsx';
+import { ComparisonView } from './comparison-view.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
 import { dryWarning, TopStrip } from './top-strip.tsx';
@@ -78,6 +79,10 @@ export function App({ database, opening }: { readonly database?: string; readonl
   const lastSpeed = useRef<Speed>(1);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [startingOver, setStartingOver] = useState(false);
+  const [picked, setPicked] = useState<readonly Place[]>([]);
+  const [comparison, setComparison] = useState<Comparison | null>(null);
+  const [progress, setProgress] = useState<{ readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null>(null);
+  const job = useRef(0);
   const [lineage, setLineage] = useState<{ readonly branches: readonly Branch[]; readonly current: string } | null>(null);
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
@@ -112,6 +117,12 @@ export function App({ database, opening }: { readonly database?: string; readonl
           goingBack.current = false;
           setWorld(sim.world);
           return;
+        case 'Progress':
+          if (packet.jobId === job.current) setProgress(packet);
+          break;
+        case 'Comparison':
+          if (packet.comparison.jobId === job.current) setComparison(packet.comparison);
+          break;
         case 'Saves':
           setLineage(packet.branches);
           setEntries(packet.entries);
@@ -310,8 +321,26 @@ export function App({ database, opening }: { readonly database?: string; readonl
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}
                   onBookmark={(name) => { link.current?.bookmark(name); link.current?.listSaves(); }}
-                  onDelete={({ branchId, slot }) => { link.current?.deleteSave(branchId, slot); }}
-                />
+                  onDelete={({ branchId, slot }) => {
+                    setPicked((now) => now.filter((p) => p.branchId !== branchId || p.slot !== slot));
+                    link.current?.deleteSave(branchId, slot);
+                  }}
+                  picked={picked}
+                  onPick={(place) => {
+                    setPicked((now) => (now.some((p) => p.branchId === place.branchId && p.slot === place.slot)
+                      ? now.filter((p) => p.branchId !== place.branchId || p.slot !== place.slot)
+                      : [...now, place].slice(-2)));
+                  }}
+                  onCompare={() => {
+                    const [a, b] = picked;
+                    if (!a || !b || !link.current) return;
+                    setComparison(null);
+                    setProgress({ jobId: 0, done: 0, total: 4 });
+                    job.current = link.current.compare(a, b);
+                  }}
+                >
+                  <ComparisonView comparison={comparison} progress={progress} onCancel={() => { link.current?.cancelJob(job.current); }} />
+                </SavesPanel>
               )}
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
               {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}

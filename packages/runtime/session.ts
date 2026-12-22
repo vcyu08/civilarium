@@ -6,6 +6,8 @@ import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
 import { AUTOSAVE_STOPPED } from './protocol.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
+import { alignedDay, changedSettings, partingTick, seriesFor, startDay } from './compare.ts';
+import type { Place } from './compare.ts';
 import { makeSave, nextBranchId, SaveFile } from './saves.ts';
 import type { Save, Shelf } from './shelf.ts';
 
@@ -48,6 +50,8 @@ export class Session {
   #savedUpTo = 0;
   /** Forks made so far, so the next one can be named at once (Phase 6 Task 3). */
   #forks = 0;
+  /** Jobs the UI has canceled and that have not yet stopped. */
+  readonly #canceled = new Set<number>();
 
   readonly #file: SaveFile;
   /** Storage work runs one step at a time, in order, while the clock keeps going. */
@@ -150,6 +154,8 @@ export class Session {
         this.#checkpoint(world);
         break;
       case 'ListSaves': this.#listSaves(); break;
+      case 'Compare': this.#compare(request.jobId, request.a, request.b, request.day); break;
+      case 'CancelJob': this.#canceled.add(request.jobId); break;
       case 'DeleteSave': this.#deleteSave(request.branchId, request.slot); break;
       case 'Bookmark': this.#save(makeSave(world, this.#log.length, undefined, request.name.trim())); break;
       case 'RequestFullState': this.#sendFullState(); break;
@@ -164,6 +170,53 @@ export class Session {
       const branches = await this.#file.lineage().catch(() => ({ branches: [], current: 'main' }));
       this.#post({ type: 'Saves', ticks, entries, branches });
     });
+  }
+
+  /**
+   * The comparison job. It reads two saves and never writes, and it waits a macrotask between steps, so a CancelJob
+   * sent meanwhile is seen before the next one and the game keeps running (TDD section 10).
+   */
+  #compare(jobId: number, a: Place, b: Place, day?: number): void {
+    const total = 4;
+    const step = async (done: number): Promise<boolean> => {
+      await new Promise((resolve) => { setTimeout(resolve, 0); });
+      if (this.#canceled.has(jobId)) {
+        this.#post({ type: 'Progress', jobId, done, total, canceled: true });
+        return false;
+      }
+      this.#post({ type: 'Progress', jobId, done, total });
+      return true;
+    };
+    void (async () => {
+      try {
+        const left = { ...a, ...(await this.#file.peek(a.branchId, a.slot)) };
+        if (!await step(1)) return;
+        const right = { ...b, ...(await this.#file.peek(b.branchId, b.slot)) };
+        if (!await step(2)) return;
+        const { branches } = await this.#file.lineage();
+        const aligned = alignedDay(left.save, right.save, day);
+        const fromDay = Math.min(startDay(partingTick(branches, left, right)), aligned);
+        const seriesA = seriesFor(left, fromDay, aligned);
+        if (!await step(3)) return;
+        const seriesB = seriesFor(right, fromDay, aligned);
+        if (!await step(4)) return;
+        const lastA = seriesA.at(-1);
+        const lastB = seriesB.at(-1);
+        if (!lastA || !lastB) throw new Error('the two saves share no closed day');
+        const delta = {
+          food: lastB.food - lastA.food, water: lastB.water - lastA.water, timber: lastB.timber - lastA.timber,
+          population: lastB.population - lastA.population, knowledge: lastB.knowledge - lastA.knowledge,
+        };
+        this.#post({
+          type: 'Comparison',
+          comparison: { jobId, fromDay, day: aligned, a: { place: a, series: seriesA }, b: { place: b, series: seriesB }, delta, changed: changedSettings(left, right, aligned) },
+        });
+      } catch (error) {
+        this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
+      } finally {
+        this.#canceled.delete(jobId);
+      }
+    })();
   }
 
   #deleteSave(branchId: string, slot: number): void {

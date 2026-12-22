@@ -93,6 +93,16 @@ export class SaveFile {
     if (branch === await this.#current()) this.#index = null;
   }
 
+  /** One save and its branch's whole log, read without putting that branch in play (Phase 6 Task 5). */
+  async peek(branch: string, slot: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
+    await this.#pending;
+    const found = (await this.#shelf.read(branch)).saves.find((s) => s.slot === slot);
+    if (!found) throw new Error(`no such save: ${branch} slot ${slot}`);
+    const problem = problemWith(found.save);
+    if (problem !== null) throw new Error(problem);
+    return { save: found.save, commands: await this.#log(branch, (await this.#shelf.branches()).branches) };
+  }
+
   /** Every fork and the branch in play. */
   async lineage(): Promise<{ readonly branches: readonly Branch[]; readonly current: string }> {
     await this.#pending;

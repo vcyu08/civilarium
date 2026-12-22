@@ -1,5 +1,6 @@
 import type { Branch, Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
+import type { Comparison, Place } from './compare.ts';
 import type { SaveEntry } from './shelf.ts';
 
 /** On every packet (TDD section 10). From the UI, `revision` is the last one it saw; from the worker, the current one. */
@@ -27,6 +28,12 @@ type RequestBody =
   | { readonly type: 'ListSaves' }
   /** Names the moment: a save kept outside the rotation (Phase 6 Task 2, GDD "Compare two futures" step 1). */
   | { readonly type: 'Bookmark'; readonly name: string }
+  /**
+   * Starts the comparison job (Phase 6 Task 5): two saves aligned at `day`, or at the last day both reached. It only
+   * reads. Answered with Progress after each step, then Comparison, or Progress marked canceled after CancelJob.
+   */
+  | { readonly type: 'Compare'; readonly jobId: number; readonly a: Place; readonly b: Place; readonly day?: number }
+  | { readonly type: 'CancelJob'; readonly jobId: number }
   /** Removes one save the player chose and confirmed: the only way a save goes (Phase 6 Task 4). Answered with Saves. */
   | { readonly type: 'DeleteSave'; readonly branchId: string; readonly slot: number }
   /** Sent after a gap in the deltas. */
@@ -66,6 +73,8 @@ type ResponseBody =
       /** Every fork made, in order, and the branch in play, so the list can show lineage. */
       readonly branches: { readonly branches: readonly Branch[]; readonly current: string };
     }
+  | { readonly type: 'Progress'; readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true }
+  | { readonly type: 'Comparison'; readonly comparison: Comparison }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;

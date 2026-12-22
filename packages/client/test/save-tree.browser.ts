@@ -25,6 +25,7 @@ test('Tab reaches every save in every branch, Enter opens it, and Delete asks be
   root = createRoot(page);
   root.render(createElement(SavesPanel, {
     entries, lineage: { branches: [branch('b2', 'main', 1320), branch('b3', 'b2', 1400)], current: 'b3' },
+    picked: [], onPick: () => undefined, onCompare: () => undefined,
     onOpen: (...args: unknown[]) => { opened.push(args); }, onBookmark: () => undefined, onDelete: (place: unknown) => { deleted.push(place); },
   }));
   await expect.poll(() => page.querySelectorAll('.open').length).toBe(5);

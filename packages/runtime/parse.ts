@@ -9,6 +9,7 @@ const isFields = (value: unknown): value is Fields => typeof value === 'object' 
 const text: Check = (value) => typeof value === 'string';
 const count: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 0;
 const entityId: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 1;
+const isPlace: Check = (value) => isFields(value) && typeof value['branchId'] === 'string' && count(value['slot']);
 const entityPair: Check = (value) => Array.isArray(value) && value.length === 2 && value.every(entityId);
 
 const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Check>>>> = {
@@ -57,6 +58,10 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
     branchId: (value) => value === undefined || (typeof value === 'string' && value.length > 0), slot: (value) => value === undefined || count(value),
   },
   ListSaves: {},
+  Compare: {
+    jobId: entityId, a: (value) => isPlace(value), b: (value) => isPlace(value), day: (value) => value === undefined || entityId(value),
+  },
+  CancelJob: { jobId: entityId },
   DeleteSave: { branchId: (value) => typeof value === 'string' && value.length > 0, slot: count },
   // A name a person can read and the list can show in one line.
   Bookmark: { name: (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 60 },

@@ -1,6 +1,7 @@
 import type { Branch, Command, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Request, RequestContent, Response } from './protocol.ts';
+import type { Comparison, Place } from './compare.ts';
 import type { SaveEntry } from './shelf.ts';
 
 /** What the UI fills in; the link adds the number and the tick. */
@@ -19,6 +20,9 @@ export class SimLink {
   #lag = 0;
   #fault: string | null = null;
   #saves: readonly SaveEntry[] | null = null;
+  #jobs = 0;
+  #progress: { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null = null;
+  #comparison: Comparison | null = null;
   #branches: { readonly branches: readonly Branch[]; readonly current: string } | null = null;
 
   constructor(send: (request: Request) => void, sessionId: string, close: () => void = () => undefined) {
@@ -35,6 +39,9 @@ export class SimLink {
   get fault(): string | null { return this.#fault; }
   /** Every save, as the last Saves listed them. */
   get saves(): readonly SaveEntry[] | null { return this.#saves; }
+  /** The last job's progress, and the last comparison finished. */
+  get progress(): { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null { return this.#progress; }
+  get comparison(): Comparison | null { return this.#comparison; }
   /** Every fork and the branch in play, as the last Saves listed them. */
   get branches(): { readonly branches: readonly Branch[]; readonly current: string } | null { return this.#branches; }
 
@@ -49,6 +56,15 @@ export class SimLink {
   }
   listSaves(): void { this.#post({ type: 'ListSaves' }); }
   bookmark(name: string): void { this.#post({ type: 'Bookmark', name }); }
+  /** Starts a comparison and returns its job number. A new one replaces the last result. */
+  compare(a: Place, b: Place, day?: number): number {
+    this.#jobs += 1;
+    this.#comparison = null;
+    this.#progress = null;
+    this.#post({ type: 'Compare', jobId: this.#jobs, a, b, ...(day === undefined ? {} : { day }) });
+    return this.#jobs;
+  }
+  cancelJob(jobId: number): void { this.#post({ type: 'CancelJob', jobId }); }
   deleteSave(branchId: string, slot: number): void { this.#post({ type: 'DeleteSave', branchId, slot }); }
   close(): void { this.#close(); }
 
@@ -67,6 +83,10 @@ export class SimLink {
       this.#world = response.world;
       this.#waiting = false;
       this.#fault = null;
+    } else if (response.type === 'Progress') {
+      if (response.jobId === this.#jobs) this.#progress = { jobId: response.jobId, done: response.done, total: response.total, ...(response.canceled ? { canceled: true as const } : {}) };
+    } else if (response.type === 'Comparison') {
+      if (response.comparison.jobId === this.#jobs) this.#comparison = response.comparison;
     } else if (response.type === 'Saves') {
       this.#saves = response.entries;
       this.#branches = response.branches;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Branch, Tick } from '@civilarium/contracts';
 import type { SaveEntry } from '@civilarium/runtime/messages';
 import { cardLines } from './bookmarks.ts';
@@ -21,12 +22,17 @@ interface Props {
   readonly onBookmark: (name: string) => void;
   /** Removes one save, after the player has said yes (Phase 6 Task 4). */
   readonly onDelete: (place: Place) => void;
+  /** Up to two saves picked to compare, and the comparison (Phase 6 Task 5). */
+  readonly picked: readonly Place[];
+  readonly onPick: (place: Place) => void;
+  readonly onCompare: () => void;
+  readonly children?: ReactNode;
 }
 
 const keyOf = (entry: SaveEntry): string => `${entry.branchId}:${entry.slot}`;
 
 /** Bookmarks and autosaves by lineage (Phase 6 Task 4): plain nested lists and headings, every action a button. */
-export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete }: Props) {
+export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, children }: Props) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
   const submit = (): void => {
@@ -49,6 +55,13 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete }: P
           {entry.problem === null
             ? <Button className="open" onClick={() => { onOpen(entry.tick, { branchId: entry.branchId, slot: entry.slot }); }}>{label}</Button>
             : <p>{label}: cannot be opened ({entry.problem}).</p>}
+          {entry.problem === null && (
+            <Button
+              className="pick" aria-label={`Compare ${label}`}
+              aria-pressed={picked.some((p) => p.branchId === entry.branchId && p.slot === entry.slot)}
+              onClick={() => { onPick({ branchId: entry.branchId, slot: entry.slot }); }}
+            >Compare</Button>
+          )}
           <Button className="delete" aria-label={`Delete ${label}`} onClick={() => { setAsking(keyOf(entry)); }}>Delete</Button>
           {entry.name !== null && <ul className="card">{cardLines(entry.card).map((line) => <li key={line}>{line}</li>)}</ul>}
         </>
@@ -76,6 +89,10 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete }: P
         do from there starts a new branch, and the old one is kept.</p>
       {entries?.length === 0 && <p>No save could be opened.</p>}
       {tree && <ul className="save-tree">{branch(tree)}</ul>}
+      <h2>Compare two futures</h2>
+      <p>Pick two saves with Compare. They are lined up at the last day both reached.</p>
+      <Button disabled={picked.length !== 2} onClick={onCompare}>Compare the two</Button>
+      {children}
     </>
   );
 }

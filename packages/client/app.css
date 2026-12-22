@@ -70,6 +70,16 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .confirm p { flex-basis: 100%; margin: 0; }
 .danger { background: #8f2a21; color: #fff; }
+/* Phase 6 Task 5: A is solid ink, B dashed teal, so the two lines differ by more than colour. */
+.comparison table { border-collapse: collapse; width: 100%; }
+.comparison th, .comparison td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--line); }
+.charts { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.charts svg { width: 100%; height: auto; background: var(--line); }
+.charts polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.line-a { stroke: var(--ink); }
+.line-b { stroke: #1d6f6a; stroke-dasharray: 6 3; }
+.key-a { border-bottom: 2px solid var(--ink); }
+.key-b { border-bottom: 2px dashed #1d6f6a; }
 .refusal { color: #8f2a21; font-weight: 600; }
 .actions { display: flex; align-items: center; gap: 0.6rem; }
 .actions button:not(.main), .close { background: none; color: inherit; }

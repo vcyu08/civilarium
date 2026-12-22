@@ -1,8 +1,10 @@
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { TileId, World } from '@civilarium/contracts';
 import { MemoryShelf, Session, SimLink } from '@civilarium/runtime';
-import type { SaveEntry, Shelf, Speed } from '@civilarium/runtime';
-import { stateHash, tileIdAt } from '@civilarium/sim-core';
+import type { Comparison, SaveEntry, Shelf, Speed } from '@civilarium/runtime';
+import type { Command, LoggedCommand } from '@civilarium/contracts';
+import { balance, createVillage, HALL, population, rollingCoverage, runUntil, stateHash, stockLevel, tileIdAt } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 
 // Phase 6 (GDD "Compare two futures"): steps 1-3 through the worker protocol, on a pretend clock.
 
@@ -79,4 +81,49 @@ export async function replayFromBookmark(shelf: MemoryShelf, branchId: string, s
   await game.session.settled();
   game.runTo(END, speed);
   return stateHash(game.world());
+}
+
+/** Waits, a macrotask at a time, until `check` gives a value. */
+export async function waitFor<T>(check: () => T | null, tries = 10_000): Promise<T> {
+  for (let i = 0; i < tries; i += 1) {
+    const value = check();
+    if (value !== null) return value;
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+  }
+  throw new Error('never happened');
+}
+
+export const finished = (game: ReturnType<typeof openGame>, job: number): Promise<Comparison> =>
+  waitFor(() => {
+    if (game.link.progress?.jobId === job && game.link.progress.canceled) throw new Error('canceled');
+    return game.link.comparison?.jobId === job ? game.link.comparison : null;
+  });
+
+/** A branch's newest save. */
+export async function latestPlace(shelf: Shelf, branchId: string): Promise<{ readonly branchId: string; readonly slot: number }> {
+  const { saves } = await shelf.read(branchId);
+  const [newest] = [...saves].sort((x, y) => y.save.tick - x.save.tick);
+  if (!newest) throw new Error(`no save on ${branchId}`);
+  return { branchId, slot: newest.slot };
+}
+
+/** A branch's whole log: its ancestors' commands up to each fork, then its own. */
+async function wholeLog(shelf: Shelf, branchId: string): Promise<LoggedCommand<Command>[]> {
+  const { branches } = await shelf.branches();
+  const record = branches.find((b) => b.id === branchId);
+  const own = (await shelf.read(branchId)).commands;
+  if (!record || record.parentId === null) return [...own];
+  return [...(await wholeLog(shelf, record.parentId)).slice(0, record.commandCursor), ...own];
+}
+
+/** The GDD's four measures read straight from a world played from the start with the branch's log, not rebuilt. */
+export async function headless(shelf: Shelf, branchId: string, end: number) {
+  const world = createVillage('aurel');
+  runUntil(world, await wholeLog(shelf, branchId), end as never, citizenRules);
+  const knowledge = Object.keys(world.accounts).reduce((sum, account) => sum + balance(world, account as never, 'knowledge'), 0)
+    + world.ledger.filter((e) => e.commodity === 'knowledge' && e.destination === 'external:research').reduce((s, e) => s + e.quantity, 0);
+  return {
+    food: rollingCoverage(world, 'food'), water: rollingCoverage(world, 'water'),
+    timber: stockLevel(world, 'forest') + balance(world, HALL, 'wood'), population: population(world), knowledge,
+  };
 }

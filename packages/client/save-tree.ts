@@ -34,11 +34,14 @@ const leafLabel = (entry: SaveEntry): string => {
   return entry.slot === ROOT ? `Start, ${when}` : when;
 };
 
+/** What a branch is called everywhere. */
+export const branchName = (id: string): string => (id === 'main' ? 'First line' : `Branch ${id.slice(1)}`);
+
 export function saveTree(branches: readonly Branch[], entries: readonly SaveEntry[], current: string): BranchNode {
   const node = (id: string, label: string): BranchNode => ({
     id, label, playing: id === current,
     saves: entries.filter((e) => e.branchId === id).sort((a, b) => b.tick - a.tick || b.slot - a.slot).map((entry) => ({ entry, label: leafLabel(entry) })),
-    children: branches.filter((b) => b.parentId === id).map((b) => node(b.id, `Branch ${b.id.slice(1)}, from ${whenText(b.forkTick)}`)),
+    children: branches.filter((b) => b.parentId === id).map((b) => node(b.id, `${branchName(b.id)}, from ${whenText(b.forkTick)}`)),
   });
-  return node('main', 'First line');
+  return node('main', branchName('main'));
 }

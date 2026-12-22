@@ -10,6 +10,8 @@ export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
 export type { SaveCard, SaveEntry } from './shelf.ts';
 export { ROOT } from './saves.ts';
+export type { Comparison, Place } from './compare.ts';
+export type { DayPoint } from '@civilarium/sim-core';
 export {
   ageInYears, budgetView, canonicalText, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,
   knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport, campsAllowed, stockLevel, fishOutlook, fishRequest, stockHistory, happinessView,

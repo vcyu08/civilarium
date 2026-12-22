@@ -63,7 +63,7 @@ Open any save; the first command forks (decision 1). Each branch keeps three aut
 Branches, bookmarks and autosaves are shown by lineage, keyboard and screen-reader first.
 **Done when:** every save is reachable and openable by keyboard alone. Deleting asks first and is the only way anything is removed.
 
-### 5. Comparing two futures
+### 5. Comparing two futures ✅
 Aligned two-branch charts and the delta table (decision 3), as a cancelable worker job.
 **Done when:** Before the drought, then a single farm against a dock, aligned at day 450, shows the deltas in coverage, timber, population and knowledge, each matching a headless computation. Changed settings lists the dock. Canceling the job leaves both saves unchanged.
 
