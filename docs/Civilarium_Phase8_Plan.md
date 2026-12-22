@@ -178,7 +178,7 @@ None of these block Phase 8.
 ### 11. Accessibility of the new screens ✅
 **Done when:** the review panel, the rival panel and zoning pass the Phase 6 audit, wide and at 320 px.
 
-### 12. Phase 8 exit run
+### 12. Phase 8 exit run ✅
 **Done when:** every item in the exit checklist passes.
 
 ---
@@ -202,11 +202,11 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 
 ## Exit checklist
 
-- [ ] RV1 reproduces the payoff table, the single-round result and the 20-round returns
-- [ ] RV2: no rival reads private future state
-- [ ] M12 adopts only by the held-out rule, and its search replays to the same genes
-- [ ] The island scenario, its fixtures and old saves are unchanged
-- [ ] A08 passes in a rival game
-- [ ] M06 proposals are confirmed and paid before anything is built
-- [ ] New screens pass the accessibility checklist
-- [ ] Phase 9 plan written
+- [x] RV1 reproduces the payoff table, the single-round result and the 20-round returns
+- [x] RV2: no rival reads private future state
+- [x] M12 adopts only by the held-out rule, and its search replays to the same genes
+- [x] The island scenario, its fixtures and old saves are unchanged
+- [x] A08 passes in a rival game
+- [x] M06 proposals are confirmed and paid before anything is built
+- [x] New screens pass the accessibility checklist
+- [x] Phase 9 plan written
