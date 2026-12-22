@@ -80,7 +80,7 @@ Drought, flood, rich soil, low fish, bare hillside, forest renewal, unmet water 
 Stewardship needs 80% of the opening forest (320 of 400), 25 residents and 98% food coverage.
 **Done when:** a scripted island holds Stewardship for 360 days and wins. Felling below 320 on day 359 resets the streak, naming the forest condition.
 
-### 8. Recovery
+### 8. Recovery ✅
 The chronicle records when a staple's coverage or a stock returns to where it stood before a crisis began.
 **Done when:** in a scripted drought, the chronicle names the day food coverage recovers, and the entry links to its record.
 

@@ -1,7 +1,8 @@
-import { dayOfTick, POLICY_KEYS } from '@civilarium/contracts';
+import { dayOfTick, firstTickOfDay, gameDay, ISLAND_EVENTS, POLICY_KEYS, tick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type {
-  BuildingId, CitizenId, EventId, HouseholdId, LifeEventKind, ResearchId, Tick, World, WorldView,
+  BuildingId, CitizenId, EventId, HouseholdId, IslandEvent, LifeEventKind, ResearchId, Tick, World, WorldView,
 } from '@civilarium/contracts';
+import { stockHistory } from '@civilarium/sim-core';
 import { record } from './events.ts';
 
 // Phase 4 Task 10, decisions 10 and 11 (GDD section 06, "a chronicle entry must have a record behind it"). The chronicle
@@ -9,7 +10,7 @@ import { record } from './events.ts';
 // run of staple shortage. The client turns each kind into one sentence.
 
 export type ChronicleSystem = 'people' | 'work' | 'school' | 'research' | 'policy' | 'events' | 'victories' | 'supplies';
-export type ChronicleKind = LifeEventKind | 'discovery' | 'shortage-began' | 'shortage-ended';
+export type ChronicleKind = LifeEventKind | 'discovery' | 'shortage-began' | 'shortage-ended' | 'recovery';
 
 /** Where an entry's record is kept. */
 export type RecordRef =
@@ -67,6 +68,77 @@ function shortageEntries(world: WorldView): ChronicleEntry[] {
   });
 }
 
+/** The events that harm the island, whose recovery the chronicle follows (Phase 5 decision 5). */
+const CRISES: ReadonlySet<IslandEvent> = new Set(['drought', 'flood', 'lowFish', 'bareHillside', 'unmetWater']);
+
+/** Each closed day's eaten and missed of a staple, from the ledger and the shortages, in one pass. */
+function dailyStaple(world: WorldView, commodity: 'food' | 'water'): Map<number, { eaten: number; missed: number }> {
+  const days = new Map<number, { eaten: number; missed: number }>();
+  const at = (day: number) => days.get(day) ?? { eaten: 0, missed: 0 };
+  for (const e of world.ledger) {
+    if (e.commodity !== commodity || e.destination !== 'external:consumed') continue;
+    const d = dayOfTick(e.tick);
+    days.set(d, { ...at(d), eaten: at(d).eaten + e.quantity });
+  }
+  for (const s of world.shortages) {
+    if (s.commodity !== commodity) continue;
+    const d = dayOfTick(s.tick);
+    days.set(d, { ...at(d), missed: at(d).missed + s.quantity });
+  }
+  return days;
+}
+
+/** Rolling 30-day coverage ending on `day`, in thousandths, as rollingCoverage reads it: 1000 when nothing was needed. */
+function coverageOn(days: Map<number, { eaten: number; missed: number }>, day: number): number {
+  let eaten = 0;
+  let missed = 0;
+  for (let d = day - 29; d <= day; d += 1) {
+    eaten += days.get(d)?.eaten ?? 0;
+    missed += days.get(d)?.missed ?? 0;
+  }
+  return eaten + missed === 0 ? 1000 : Math.floor((eaten * 1000) / (eaten + missed));
+}
+
+/**
+ * Phase 5 Task 8, decision 5: for each harmful event, the first day a staple's rolling coverage (and, after low fish,
+ * the fish stock) is back to where it stood the day before the crisis began, having fallen below it. The entry's
+ * record is the crisis's fact. A crisis whose reading never fell, or has not yet recovered, has no entry.
+ */
+function recoveries(world: WorldView): ChronicleEntry[] {
+  const lastClosed = dayOfTick(world.tick) - 1;
+  const staples = { food: dailyStaple(world, 'food'), water: dailyStaple(world, 'water') };
+  const fish = new Map(stockHistory(world, 'fish', Number.MAX_SAFE_INTEGER).map((h) => [h.day, h.level]));
+  return world.events.flatMap((fact): ChronicleEntry[] => {
+    const event = fact.kind === 'island-event' ? ISLAND_EVENTS[fact.measurements['event'] ?? -1] : undefined;
+    if (!event || !CRISES.has(event)) return [];
+    const start: number = dayOfTick(fact.tick);
+    const readings: { name: string; on: (day: number) => number | undefined }[] = [
+      { name: 'food', on: (d) => coverageOn(staples.food, d) },
+      { name: 'water', on: (d) => coverageOn(staples.water, d) },
+      ...(event === 'lowFish' ? [{ name: 'fish', on: (d: number) => fish.get(d) }] : []),
+    ];
+    return readings.flatMap(({ name, on }): ChronicleEntry[] => {
+      const before = on(start - 1);
+      if (before === undefined) return [];
+      let fell = false;
+      for (let d = start; d <= lastClosed; d += 1) {
+        const now = on(d);
+        if (now === undefined) continue;
+        if (now < before) fell = true;
+        else if (fell) {
+          const at = tick(firstTickOfDay(gameDay(d)) + TICKS_PER_DAY - 1);
+          return [{
+            key: `recovery:${fact.id}:${name}`, tick: at, day: d, kind: 'recovery', system: 'supplies', subjectIds: [], householdIds: [],
+            location: fact.location, measurements: { [name]: 1, crisis: ISLAND_EVENTS.indexOf(event), days: d - start, level: now },
+            record: { kind: 'event', id: fact.id },
+          }];
+        }
+      }
+      return [];
+    });
+  });
+}
+
 export interface ChronicleFilter {
   readonly system?: ChronicleSystem;
   readonly householdId?: HouseholdId;
@@ -90,7 +162,7 @@ export function chronicle(world: WorldView, filter: ChronicleFilter = {}): Chron
     location: null, measurements: {}, record: { kind: 'discovery', project: d.project, tick: d.tick },
   }));
   const order = (e: ChronicleEntry) => (e.record.kind === 'event' ? e.record.id : 0);
-  return [...facts, ...discoveries, ...shortageEntries(world)]
+  return [...facts, ...discoveries, ...shortageEntries(world), ...recoveries(world)]
     .filter((e) => (filter.system === undefined || e.system === filter.system)
       && (filter.householdId === undefined || e.householdIds.includes(filter.householdId)))
     .sort((a, b) => b.tick - a.tick || order(b) - order(a));

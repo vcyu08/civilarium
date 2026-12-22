@@ -88,6 +88,11 @@ export function entryText(entry: ChronicleEntry, world: WorldView): string {
     case 'discovery': return `${entry.record.kind === 'discovery' ? projectNames[entry.record.project] : 'A project'} was discovered.`;
     case 'shortage-began': return `${m['water'] === 1 ? 'Water' : 'Food'} ran short.`;
     case 'shortage-ended': return `The last day of ${m['water'] === 1 ? 'water' : 'food'} running short.`;
+    case 'recovery': {
+      const crisis = eventTitles[ISLAND_EVENTS[m['crisis'] ?? 0] ?? 'drought'].toLowerCase();
+      const what = m['fish'] === 1 ? 'The fish stock' : m['water'] === 1 ? 'Water coverage' : 'Food coverage';
+      return `${what} is back where it stood before ${crisis}, ${m['days'] ?? 0} days after it began.`;
+    }
     default: return 'Something was recorded.';
   }
 }
