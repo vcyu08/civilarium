@@ -64,7 +64,7 @@ The forest floor, extraction permits and Forestry's +20% regrowth. Nets' +20% do
 - Forestry raises a from 0.04 to 0.048.
 - The budget panel no longer calls the controls inert.
 
-### 4. Why a second dock can fail
+### 4. Why a second dock can fail ✅
 The preview shows the fish stock's projected path before you place a dock or change its places, with the recovery threshold.
 **Done when:** from 800, a second staffed dock's preview shows the stock falling at least 10 a day, and the path matches the simulation day for day.
 

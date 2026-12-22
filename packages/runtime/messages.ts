@@ -10,9 +10,9 @@ export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
 export {
   ageInYears, budgetView, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,
-  knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport, campsAllowed, stockLevel,
+  knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport, campsAllowed, stockLevel, fishOutlook, fishRequest,
 } from '@civilarium/sim-core';
-export type { BudgetView, DistributionView, HouseholdBudget, BuildOption, Commute, DryOutlook, Judgement, Outing, ProjectView, StockReport } from '@civilarium/sim-core';
+export type { BudgetView, DistributionView, HouseholdBudget, BuildOption, Commute, DryOutlook, Judgement, Outing, ProjectView, StockReport, FishOutlook } from '@civilarium/sim-core';
 export { chronicle, conditionsOf, demolitionPreview, trustWarning, vacancies } from '@civilarium/sim-systems';
 export type { ChronicleEntry, ChronicleSystem } from '@civilarium/sim-systems';
 export type { DemolitionPreview } from '@civilarium/sim-systems';

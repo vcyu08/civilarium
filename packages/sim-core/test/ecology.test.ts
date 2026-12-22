@@ -1,6 +1,8 @@
 import { firstTickOfDay, gameDay, units } from '@civilarium/contracts';
 import { expect, test } from 'vitest';
-import { auditLedger, balance, createVillage, regrowth, runUntil, shareStock, stockAccount, villageRules } from '../index.ts';
+import {
+  auditLedger, balance, createVillage, openStocks, projectStock, recoveryThreshold, regrowth, runUntil, shareStock, stockAccount, villageRules,
+} from '../index.ts';
 
 // Phase 5 Task 1: M10's renewable stocks (TDD section 08). R′ = clamp(R + aR(1 − R/B) − harvest, 0, B).
 
@@ -44,4 +46,27 @@ test('enough stock gives every request in full; a short stock is shared by reque
   // Equal remainders: the lower ID first. 1 ÷ 3 each, then the one left over.
   expect(shareStock(1, [{ id: 5, quantity: 1 }, { id: 3, quantity: 1 }, { id: 4, quantity: 1 }])).toEqual(new Map([[3, 1], [4, 0], [5, 0]]));
   expect(shareStock(0, [{ id: 1, quantity: units(15) }])).toEqual(new Map([[1, 0]]));
+});
+
+// Phase 5 Task 4, decision 4: the recovery threshold is the lowest stock whose regrowth still meets the catch.
+test('below about 341.9 fish, regrowth cannot meet a Nets dock\'s 18 a day; nothing sustains two docks\' 30', () => {
+  const world = createVillage('aurel');
+  const at18 = recoveryThreshold(world, 'fish', units(18));
+  if (at18 === null) throw new Error('18 a day is below the peak of 20');
+  expect(regrowth(at18, units(1000), 80)).toBeGreaterThanOrEqual(units(18));
+  expect(regrowth(at18 - 1, units(1000), 80)).toBeLessThan(units(18));
+  // The exact lower root, 500 × (1 − √0.1) = 341.886…, rounded up to a whole milliunit that meets it.
+  expect(Math.abs(at18 - 341_886)).toBeLessThan(5);
+  expect(recoveryThreshold(world, 'fish', units(30))).toBeNull();
+  expect(recoveryThreshold(world, 'fish', units(20))).toBe(units(500));
+  expect(recoveryThreshold(world, 'fish', 0)).toBe(0);
+});
+
+test('the projection steps the stock as the day close does: catch first, then regrowth on the opening stock', () => {
+  const world = createVillage('aurel');
+  openStocks(world, { fish: units(500) });
+  // A09 by projection: 500 + 20 − 30.
+  expect(projectStock(world, 'fish', units(30), 1)).toEqual([units(490)]);
+  // From 800 with 30 asked: 800 − 30 + 12.8.
+  expect(projectStock(createVillage('aurel'), 'fish', units(30), 2)[0]).toBe(units(782) + 800);
 });

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { dockCatch } from '../headless/harvest.ts';
+import { dockCatch, dockProjection, secondDockRequest } from '../headless/harvest.ts';
 
 // Phase 5 Task 2: harvest is limited to the stock, and the part a building could not take is recorded there.
 const units = (n: number) => n * 1000;
@@ -22,4 +22,23 @@ test('two docks on a short stock share it by request, and the order they are lis
   expect(dockCatch(units(20), 2, 2, true).taken).toEqual(forward.taken);
   expect(forward.taken.map(([, q]) => q)).toEqual([units(10), units(10)]);
   expect(forward.fishLeft).toBeGreaterThanOrEqual(0);
+});
+
+// Phase 5 Task 4: why a second dock can fail, shown before it is built.
+test('from 800, two staffed docks ask 30 a day; the preview shows the stock falling at least 10 a day, day for day as it happens', () => {
+  const { request, projected, simulated, outlook } = dockProjection(60);
+  expect(request).toBe(units(30));
+  expect(projected).toEqual(simulated);
+  expect(outlook.falling).toBeGreaterThanOrEqual(units(10));
+  expect(outlook.threshold).toBeNull();
+  // While the docks get their full 30, even peak regrowth (20) leaves a loss of at least 10 (TDD, "Why a second dock
+  // can fail"). Below 30 the catch itself shrinks.
+  for (let day = 1; day < 60; day += 1) {
+    const before = projected[day - 1] ?? 0;
+    if (before >= units(30)) expect(before - (projected[day] ?? 0)).toBeGreaterThanOrEqual(units(10));
+  }
+});
+
+test('placing a second dock adds its 15 to the request', () => {
+  expect(secondDockRequest()).toEqual({ before: units(15), after: units(30) });
 });

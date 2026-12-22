@@ -1,8 +1,10 @@
-import { EFFECTS, STOCK_NAMES, STOCKS } from '@civilarium/content';
+import { EFFECTS, recipeOf, STOCK_NAMES, STOCKS } from '@civilarium/content';
+import { bonusAt, recipeIn } from './discoveries.ts';
+import { dailyOutput } from './production.ts';
 import { isDiscovered } from './research.ts';
 import type { Stock } from '@civilarium/content';
-import { milliunits } from '@civilarium/contracts';
-import type { StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
+import { dayOfTick, milliunits } from '@civilarium/contracts';
+import type { StoreAccount, TileId, Transfer, World, WorldView } from '@civilarium/contracts';
 import { balance, openStore, post } from './ledger.ts';
 
 // Phase 5 Task 1: M10's coupled stocks (TDD section 08), decisions 1 and 3. Fish and forest are island-wide stores,
@@ -70,8 +72,9 @@ export function openStocks(world: World, levels: Partial<Record<Stock, number>> 
   if (transfers.length > 0) post(world, { causeId: 'habitat', transfers });
 }
 
+/** A stock's level. One not yet opened counts at its opening level, as a seam not yet opened counts as whole. */
 export const stockLevel = (world: WorldView, stock: Stock): number =>
-  world.accounts[stockAccount(stock)] ? balance(world, stockAccount(stock), STOCKS[stock].commodity) : 0;
+  world.accounts[stockAccount(stock)] ? balance(world, stockAccount(stock), STOCKS[stock].commodity) : STOCKS[stock].opening;
 
 /** The opening ecology buffer: every stock as settlement begins. Opens the stocks on a world's first day. */
 export function openingLevels(world: World): Record<Stock, number> {
@@ -87,4 +90,78 @@ export function regrow(world: World, opening: Readonly<Record<Stock, number>>): 
     return quantity > 0 ? [{ source: 'external:regrowth', destination: stockAccount(s), commodity, quantity: milliunits(quantity) }] : [];
   });
   if (transfers.length > 0) post(world, { causeId: 'regrowth', transfers });
+}
+
+// Phase 5 Task 4: why a second dock can fail (TDD M10). The preview steps the stock as the day close does, so its path
+// is the simulation's, day for day, while the catch holds.
+
+/**
+ * The fish the docks ask for a day: each dock's M02 output with its offered places filled by workers of full skill
+ * and ramp, as the TDD counts "two staffed docks request 30". `change` previews a dock placed on a cell, or a dock's
+ * places set to a new number.
+ */
+export function fishRequest(world: WorldView, change: { readonly add?: TileId; readonly buildingId?: number; readonly places?: number } = {}): number {
+  const base = recipeOf('dock');
+  if (!base) return 0;
+  const recipe = recipeIn(world, base);
+  const day = dayOfTick(world.tick);
+  const asks = (tileId: TileId, places: number) =>
+    places <= 0 ? 0 : dailyOutput(recipe, places, day, 0, undefined, bonusAt(world, 'dock', recipe, tileId)).quantity;
+  const docks = world.buildings.filter((b) => b.type === 'dock').reduce((sum, b) => {
+    const places = b.id === change.buildingId && change.places !== undefined ? change.places : Math.min(recipe.jobs, b.places ?? recipe.jobs);
+    return sum + asks(b.tileId, places);
+  }, 0);
+  return docks + (change.add === undefined ? 0 : asks(change.add, recipe.jobs));
+}
+
+/** The stock at each of the next `days` day closes, if `request` is asked every day: catch first, then regrowth. */
+export function projectStock(world: WorldView, stock: Stock, request: number, days: number): number[] {
+  const { capacity } = STOCKS[stock];
+  const floor = stockFloor(world, stock);
+  const rate = regrowthRate(world, stock);
+  const path: number[] = [];
+  let level = stockLevel(world, stock);
+  for (let day = 0; day < days; day += 1) {
+    const caught = Math.min(request, Math.max(0, level - floor));
+    const after = level - caught;
+    level = after + Math.min(regrowth(level, capacity, rate), capacity - after);
+    path.push(level);
+  }
+  return path;
+}
+
+/**
+ * Phase 5 decision 4: the recovery threshold, the lowest stock whose regrowth still meets `request`, found on the
+ * rising half of aR(1 − R/B). Null when even the peak, aB/4, falls short: no stock can sustain that catch.
+ */
+export function recoveryThreshold(world: WorldView, stock: Stock, request: number): number | null {
+  if (request <= 0) return 0;
+  const { capacity } = STOCKS[stock];
+  const rate = regrowthRate(world, stock);
+  let high = Math.floor(capacity / 2);
+  if (regrowth(high, capacity, rate) < request) return null;
+  let low = 0;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (regrowth(middle, capacity, rate) >= request) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
+export interface FishOutlook {
+  readonly level: number;
+  readonly request: number;
+  /** How far the stock falls over the first day; negative while it grows. */
+  readonly falling: number;
+  /** The stock after 90 days of this catch. */
+  readonly in90: number;
+  /** The lowest stock that can sustain this catch, or null if none can. */
+  readonly threshold: number | null;
+}
+
+export function fishOutlook(world: WorldView, request: number): FishOutlook {
+  const level = stockLevel(world, 'fish');
+  const path = projectStock(world, 'fish', request, 90);
+  return { level, request, falling: level - (path[0] ?? level), in90: path.at(-1) ?? level, threshold: recoveryThreshold(world, 'fish', request) };
 }

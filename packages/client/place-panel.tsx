@@ -1,5 +1,6 @@
 import type { World } from '@civilarium/contracts';
-import { buildOptions, forecast } from '@civilarium/runtime/messages';
+import { buildOptions, fishOutlook, fishRequest, forecast } from '@civilarium/runtime/messages';
+import { outlookLines } from './fish.ts';
 import { Button } from './button.tsx';
 import { costText } from './build-tray.tsx';
 import { pairKey } from './layout.ts';
@@ -38,6 +39,9 @@ export function PlacePanel({ world, keys, mode, onBuild, onCancel }: Props) {
           <div><dt>Workers needed</dt> <dd>{yields.jobs} ({yields.idle} free now)</dd></div>
           <div><dt>Walk from the nearest house</dt> <dd>{yields.walkMinutes} minutes</dd></div>
         </dl>
+      )}
+      {yields && mode.kind === 'building' && mode.type === 'dock' && mode.tile !== null && (
+        <ul aria-label="Fish stock">{outlookLines(fishOutlook(world, fishRequest(world, { add: mode.tile }))).map((line) => <li key={line}>{line}</li>)}</ul>
       )}
       {keys && answer?.ok && <p>Press Enter to build.</p>}
       <div className="actions">
