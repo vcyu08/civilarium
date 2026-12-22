@@ -146,6 +146,8 @@ test('all text reaches 7:1 and every control is at least 44 pixels, in every pan
       }
     }
     for (const control of page.querySelectorAll('button, [role="option"]')) {
+      // A control not drawn at all, such as a reading behind More on a narrow screen, is no target (Phase 9 Task 6).
+      if (control.getClientRects().length === 0) continue;
       const { width, height } = control.getBoundingClientRect();
       expect(Math.min(width, height), `${where}: ${nameOf(control)}`).toBeGreaterThanOrEqual(44);
     }
@@ -161,6 +163,9 @@ test('all text reaches 7:1 and every control is at least 44 pixels, in every pan
 });
 
 test('the opening decision\'s research and its cost, and the reserve, with the keyboard alone (GDD section 01)', { timeout: 60_000 }, async () => {
+  // The test window is 414 pixels wide, a phone's: past day, food and water, the readings are behind More (Phase 9 Task 6).
+  await tabTo(/^\s*More/);
+  await press('{Enter}');
   await tabTo(/^\s*Research/);
   await press('{Enter}');
   await expect.poll(panel).toContain('The village makes 0.25 knowledge a day');

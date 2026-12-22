@@ -2,6 +2,7 @@ import { dayOfTick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { budgetView, dryOutlook, population, researchView, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
 import type { Speed } from '@civilarium/runtime/messages';
+import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from './button.tsx';
 import { projectNames } from './research-panel.tsx';
@@ -77,35 +78,38 @@ export function TopStrip({
   const food = stockReport(world, 'food').daysStored;
   const water = stockReport(world, 'water').daysStored;
   const low = (days: number): string => (days < LOW_DAYS ? 'reading low' : 'reading');
+  // Phase 9 Task 6 (GDD section 06): a narrow screen shows day, food and water; More shows the rest (WCAG 1.4.10).
+  const [more, setMore] = useState(false);
   return (
-    <header className="strip">
+    <header className={more ? 'strip more' : 'strip'}>
       <div className="readings">
         <Button className="reading" aria-expanded={savesOpen} onClick={onSaves}><span>Day</span> <b>{dayOfTick(world.tick)}</b></Button>
         <p className="reading people"><span>People</span> <b>{population(world)}</b></p>
         <Button className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></Button>
         <Button className={low(water)} aria-expanded={waterOpen} onClick={onWater}><span>Water</span> <b>{plural(water, 'day')}</b></Button>
-        <Button className="reading" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
-        <Button className="reading" aria-expanded={researchOpen} onClick={onResearch}>
+        <Button className="reading toggle" aria-expanded={more} onClick={() => { setMore(!more); }}><span>More</span> <b>readings</b></Button>
+        <Button className="reading extra" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
+        <Button className="reading extra" aria-expanded={researchOpen} onClick={onResearch}>
           <span>Research</span> <b>{studying ? `${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%` : 'none'}</b>
         </Button>
-        <Button className="reading" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{waiting > 0 ? `, ${waiting} waiting` : ''}</b></Button>
-        <Button className="reading" aria-expanded={chronicleOpen} onClick={onChronicle}>
+        <Button className="reading extra" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{waiting > 0 ? `, ${waiting} waiting` : ''}</b></Button>
+        <Button className="reading extra" aria-expanded={chronicleOpen} onClick={onChronicle}>
           <span>Chronicle</span> <b>read</b>
         </Button>
         {hasRival && (
-          <Button className="reading" aria-expanded={rivalOpen} onClick={onRival}>
+          <Button className="reading extra" aria-expanded={rivalOpen} onClick={onRival}>
             <span>Upriver</span> <b>village</b>
           </Button>
         )}
         {hasCampaign && (
-          <Button className="reading" aria-expanded={campaignOpen} onClick={onCampaign}>
+          <Button className="reading extra" aria-expanded={campaignOpen} onClick={onCampaign}>
             <span>Campaign</span> <b>settlements</b>
           </Button>
         )}
-        <Button className="reading" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
+        <Button className="reading extra" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
           <span>Laboratory</span> <b>records</b>
         </Button>
-        <Button className="reading" aria-expanded={settingsOpen} onClick={onSettings}>
+        <Button className="reading extra" aria-expanded={settingsOpen} onClick={onSettings}>
           <span>Settings</span> <b>sound</b>
         </Button>
       </div>

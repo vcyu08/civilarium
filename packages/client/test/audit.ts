@@ -68,6 +68,8 @@ export function audit(page: HTMLElement, where: string, { highContrast = false }
     }
   }
   for (const control of page.querySelectorAll('button, [role="option"], input, select, textarea')) {
+    // Phase 9 Task 6: a control not drawn at all (display: none), such as a narrow screen's hidden readings, is no target.
+    if (control.getClientRects().length === 0) continue;
     const { width, height } = control.getBoundingClientRect();
     // WCAG 2.5.8; the file field's own button is measured as the field.
     expect(Math.min(width, height), `${where}, target: ${nameOf(control)}`).toBeGreaterThanOrEqual(44);

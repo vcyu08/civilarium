@@ -45,6 +45,9 @@ test('each panel brings its overlay and its words, and takes them away when it c
   await press('{Enter}');
   await expect.poll(() => Number(page.querySelector('.reading b')?.textContent), { timeout: 30_000 }).toBeGreaterThanOrEqual(35);
   await press(' ');
+  // The test window is 414 pixels wide, a phone's: past day, food and water, the readings are behind More (Phase 9 Task 6).
+  await tabTo(/^\s*More/);
+  await press('{Enter}');
   const panels: [RegExp, string, RegExp][] = [
     [/^\s*Food/, 'tint', /^On the map, each food maker is shaded by what it made on day \d+/],
     [/^\s*Water/, 'tint', /^On the map, each home is shaded by the share of its people with no water owed/],

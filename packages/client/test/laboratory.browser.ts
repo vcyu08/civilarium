@@ -48,6 +48,9 @@ test('the Laboratory by keyboard: seven groups, Space ticks a series without pau
   await tabTo(/^Play at 20/);
   await press('{Enter}');
   await expect.poll(() => Number(page.querySelector('.reading b')?.textContent), { timeout: 30_000 }).toBeGreaterThanOrEqual(62);
+  // The test window is 414 pixels wide, a phone's: past day, food and water, the readings are behind More (Phase 9 Task 6).
+  await tabTo(/^\s*More/);
+  await press('{Enter}');
   await tabTo(/^\s*Laboratory/);
   await press('{Enter}');
   await expect.poll(() => [...page.querySelectorAll('.panel h3')].map((h) => h.textContent).slice(0, 7))
@@ -71,6 +74,9 @@ test('the Laboratory by keyboard: seven groups, Space ticks a series without pau
 });
 
 test('Space belongs to a focused checkbox, not to the clock', async () => {
+  // The test window is 414 pixels wide, a phone's: past day, food and water, the readings are behind More (Phase 9 Task 6).
+  await tabTo(/^\s*More/);
+  await press('{Enter}');
   await tabTo(/^\s*Laboratory/);
   await press('{Enter}');
   // The first month has not closed in a new game, so there are no series yet; a plain checkbox stands in.

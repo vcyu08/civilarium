@@ -38,7 +38,12 @@ export function BuildTray({ world, chosen, onChoose }: Props) {
           return (
             <li key={type}>
               {/* Still focusable when unavailable, so a keyboard or screen reader can find out why. */}
-              <Button aria-disabled={!open} aria-pressed={chosen === type} onClick={(event) => { if (open) onChoose(type, event); }}>
+              <Button
+                aria-disabled={!open} aria-pressed={chosen === type} onClick={(event) => { if (open) onChoose(type, event); }}
+                // Phase 9 Task 6: the tray scrolls sideways on a narrow screen, so a button Tab reaches is brought into
+                // sight (WCAG 2.4.11).
+                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}
+              >
                 <Icon type={type} /> <b>{workNames[type]}</b> <small>{noteOf(option)}</small>
               </Button>
             </li>

@@ -165,7 +165,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - High contrast reaches 7:1 in the audit.
 - Reduced motion follows the system.
 
-### 6. The earlier accessibility gaps
+### 6. The earlier accessibility gaps ✅
 **Done when:** 200% zoom, text spacing, every panel at 320 px and the narrow bottom sheet pass the audit.
 
 ### 7. The offline build
