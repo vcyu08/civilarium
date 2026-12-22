@@ -54,6 +54,8 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
   Checkpoint: {},
   Restore: { tick: (value) => value === undefined || count(value), replay: (value) => typeof value === 'boolean' },
   ListSaves: {},
+  // A name a person can read and the list can show in one line.
+  Bookmark: { name: (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 60 },
   RequestFullState: {},
 };
 

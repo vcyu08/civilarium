@@ -18,7 +18,7 @@ function saveAt(at: number, cursor = 0) {
 
 test('a save holds the snapshot, the content hash, the log position and a checksum', () => {
   const save = saveAt(8, 2);
-  expect(Object.keys(save).sort()).toEqual(['checksum', 'contentHash', 'logCursor', 'snapshot', 'tick']);
+  expect(Object.keys(save).sort()).toEqual(['checksum', 'contentHash', 'logCursor', 'rulesVersion', 'snapshot', 'tick']);
   expect(save).toMatchObject({ tick: 8, logCursor: 2, checksum: stateHash(save.snapshot), contentHash: save.snapshot.rulesHash });
 });
 

@@ -1,5 +1,6 @@
 import type { Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
+import type { SaveEntry } from './shelf.ts';
 
 /** On every packet (TDD section 10). From the UI, `revision` is the last one it saw; from the worker, the current one. */
 interface Packet {
@@ -22,6 +23,8 @@ type RequestBody =
   | { readonly type: 'Restore'; readonly tick?: Tick; readonly replay: boolean }
   /** Asks which saves Restore could open. Answered with Saves. */
   | { readonly type: 'ListSaves' }
+  /** Names the moment: a save kept outside the rotation (Phase 6 Task 2, GDD "Compare two futures" step 1). */
+  | { readonly type: 'Bookmark'; readonly name: string }
   /** Sent after a gap in the deltas. */
   | { readonly type: 'RequestFullState' };
 export type Request = RequestBody & Packet;
@@ -50,8 +53,8 @@ type ResponseBody =
       readonly hash?: string;
     }
   | { readonly type: 'FullState'; readonly world: World; readonly hash: string }
-  /** The ticks of the usable saves, newest first. */
-  | { readonly type: 'Saves'; readonly ticks: readonly Tick[] }
+  /** The ticks of the usable saves on the branch in play, newest first, and every save of every branch. */
+  | { readonly type: 'Saves'; readonly ticks: readonly Tick[]; readonly entries: readonly SaveEntry[] }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;

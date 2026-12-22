@@ -147,6 +147,7 @@ export class Session {
         this.#checkpoint(world);
         break;
       case 'ListSaves': this.#listSaves(); break;
+      case 'Bookmark': this.#save(makeSave(world, this.#log.length, undefined, request.name.trim())); break;
       case 'RequestFullState': this.#sendFullState(); break;
     }
   }
@@ -155,7 +156,8 @@ export class Session {
     this.#storage = this.#storage.then(async () => {
       // Storage that cannot be read holds nothing the player could open.
       const ticks = await this.#file.ticks().catch(() => []);
-      this.#post({ type: 'Saves', ticks });
+      const entries = await this.#file.catalog().catch(() => []);
+      this.#post({ type: 'Saves', ticks, entries });
     });
   }
 

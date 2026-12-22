@@ -1,19 +1,37 @@
 import type { Branch, Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { rulesHash, stateHash } from '@civilarium/sim-core';
+import { balance, HALL, rulesHash, rulesVersion, stateHash, stockLevel } from '@civilarium/sim-core';
 import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
 import { MAIN } from './shelf.ts';
-import type { Save, Shelf } from './shelf.ts';
+import type { Save, SaveCard, SaveEntry, Shelf } from './shelf.ts';
 
 /** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
 const SLOTS = [0, 1, 2] as const;
 /** Version 2 added citizens and households, version 3 the branch ID. PHASE-6: migrating older saves (Task 7); until then they are refused, untouched. */
 const SCHEMA_VERSION = 3;
 
-/** Copies the world, so play can go on while the save is written. */
-export function makeSave(world: World, logCursor: number, checksum = stateHash(world)): Save {
-  return { tick: world.tick, snapshot: structuredClone(world), contentHash: world.rulesHash, logCursor, checksum };
+/** Copies the world, so play can go on while the save is written. A name makes it a bookmark. */
+export function makeSave(world: World, logCursor: number, checksum = stateHash(world), name?: string): Save {
+  return {
+    tick: world.tick, snapshot: structuredClone(world), contentHash: world.rulesHash, logCursor, checksum, rulesVersion,
+    ...(name === undefined ? {} : { name }),
+  };
+}
+
+/** Bookmarks take slots from here up, outside the rotation, and are never dropped but by the player (decision 2). */
+export const FIRST_BOOKMARK = 100;
+const isBookmark = (slot: number): boolean => slot >= FIRST_BOOKMARK;
+
+/** The GDD's four facts, read from the snapshot. */
+export function saveCard(save: Save): SaveCard {
+  const world = save.snapshot;
+  const hall = (commodity: 'food' | 'water' | 'wood' | 'stone') => (world.accounts[HALL] ? balance(world, HALL, commodity) : 0);
+  return {
+    name: save.name ?? null, tick: save.tick, seed: world.seed, rules: save.rulesVersion ?? 'unknown',
+    stocks: { food: hall('food'), water: hall('water'), wood: hall('wood'), stone: hall('stone'), fish: stockLevel(world, 'fish'), forest: stockLevel(world, 'forest') },
+    households: world.households.filter((h) => h.memberIds.length > 0).length,
+  };
 }
 
 /** Why a save cannot be used, or null. */
@@ -84,7 +102,10 @@ export class SaveFile {
     const index = await this.#load();
     const age = (slot: number): number => index.slots.get(slot)?.tick ?? -1;
     // The active save must survive a failed write, so the oldest of the others makes way. An empty slot goes first.
-    const [slot = 0] = SLOTS.filter((s) => s !== index.active).sort((a, b) => age(a) - age(b) || a - b);
+    // A bookmark takes the next slot of its own instead.
+    const [slot = 0] = save.name !== undefined
+      ? [Math.max(FIRST_BOOKMARK - 1, ...[...index.slots.keys()].filter(isBookmark)) + 1]
+      : SLOTS.filter((s) => s !== index.active).sort((a, b) => age(a) - age(b) || a - b);
     await this.#shelf.apply({ branch, append: { from, entries }, save: { slot, save } });
     index.slots.set(slot, { tick: save.tick, logCursor: save.logCursor });
     const stored = await this.#shelf.readSave(slot, branch);
@@ -120,6 +141,19 @@ export class SaveFile {
   async ticks(): Promise<Tick[]> {
     const { saves } = await this.#shelf.read(await this.#current());
     return [...new Set(saves.filter(({ save }) => problemWith(save) === null).map(({ save }) => save.tick))].sort((a, b) => b - a);
+  }
+
+  /** Every save of every branch, main first, then forks in the order made; newest first within a branch. */
+  async catalog(): Promise<SaveEntry[]> {
+    await this.#pending;
+    const { branches } = await this.#shelf.branches();
+    const lists = await Promise.all([MAIN, ...branches.map((b) => b.id)].map(async (branchId) => {
+      const { saves } = await this.#shelf.read(branchId);
+      return saves.map(({ slot, save }): SaveEntry => ({
+        branchId, slot, tick: save.tick, name: save.name ?? null, card: saveCard(save), problem: problemWith(save),
+      })).sort((a, b) => b.tick - a.tick || b.slot - a.slot);
+    }));
+    return lists.flat();
   }
 
   /** A branch's whole log: its parent's first `commandCursor` commands, then its own, up to the first hole. */

@@ -10,6 +10,30 @@ export interface Save {
   readonly logCursor: number;
   /** SHA-256 of the snapshot's canonical bytes. */
   readonly checksum: string;
+  /** The engine's version name when it was made (Phase 6 Task 2). */
+  readonly rulesVersion: string;
+  /** A bookmark's name; autosaves have none. */
+  readonly name?: string;
+}
+
+/** GDD "Compare two futures" step 1: what a save shows. Stocks in milliunits; households with someone living. */
+export interface SaveCard {
+  readonly name: string | null;
+  readonly tick: Tick;
+  readonly seed: string;
+  readonly rules: string;
+  readonly stocks: { readonly food: number; readonly water: number; readonly wood: number; readonly stone: number; readonly fish: number; readonly forest: number };
+  readonly households: number;
+}
+
+/** One save as the list shows it: where it is kept, its card, and why it cannot be opened, if it cannot. */
+export interface SaveEntry {
+  readonly branchId: string;
+  readonly slot: number;
+  readonly tick: Tick;
+  readonly name: string | null;
+  readonly card: SaveCard;
+  readonly problem: string | null;
 }
 
 /** The root branch. A new game starts on it, and it has no Branch record. */

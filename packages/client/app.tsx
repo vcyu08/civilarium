@@ -1,5 +1,6 @@
 import type { CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import type { SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
@@ -75,6 +76,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
   const panel = useRef<HTMLElement>(null);
   const lastSpeed = useRef<Speed>(1);
   const [saves, setSaves] = useState<readonly Tick[] | null>(null);
+  const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
@@ -110,6 +112,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
           return;
         case 'Saves':
           setSaves(packet.ticks);
+          setEntries(packet.entries);
           return;
         case 'Reject':
           setRefusal(refusalText(packet.reason));
@@ -301,7 +304,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
           {panelOpen && (
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
-              {mode.kind === 'saves' && <SavesPanel ticks={saves} onOpen={goBack} />}
+              {mode.kind === 'saves' && <SavesPanel ticks={saves} entries={entries} onOpen={goBack} onBookmark={(name) => { link.current?.bookmark(name); link.current?.listSaves(); }} />}
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
               {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}
               {mode.kind === 'budget' && <BudgetPanel world={world} onCommand={send} />}

@@ -5,6 +5,8 @@ import { stateHash } from './hash.ts';
 // phase-2.2: citizens hold the jobs, the crew refills from idle adults and children come of age (Phase 2 Task 2).
 // phase-2.3: every worker walks from their own home (Task 3).
 const RULES_VERSION = 'phase-6.1';
+/** The engine's version name, shown on a save's card (Phase 6 Task 2). */
+export const rulesVersion: string = RULES_VERSION;
 
 /** State hashes refuse fractions, but rules hold some, so numbers become text. ECMAScript fixes how they are written. */
 export function describeRules(value: unknown): unknown {

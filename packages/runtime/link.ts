@@ -1,6 +1,7 @@
 import type { Command, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Request, RequestContent, Response } from './protocol.ts';
+import type { SaveEntry } from './shelf.ts';
 
 /** What the UI fills in; the link adds the number and the tick. */
 type Numbered = 'seq' | 'tick';
@@ -17,6 +18,7 @@ export class SimLink {
   #lastSeq = 0;
   #lag = 0;
   #fault: string | null = null;
+  #saves: readonly SaveEntry[] | null = null;
 
   constructor(send: (request: Request) => void, sessionId: string, close: () => void = () => undefined) {
     this.#send = send;
@@ -30,6 +32,8 @@ export class SimLink {
   get lag(): number { return this.#lag; }
   /** Why the simulation stopped, if it did. */
   get fault(): string | null { return this.#fault; }
+  /** Every save, as the last Saves listed them. */
+  get saves(): readonly SaveEntry[] | null { return this.#saves; }
 
   init(seed: string, opening?: 'greybox'): void { this.#post(opening ? { type: 'Init', seed, opening } : { type: 'Init', seed }); }
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
@@ -39,6 +43,7 @@ export class SimLink {
     this.#post({ type: 'Restore', replay, ...(tick === undefined ? {} : { tick }) });
   }
   listSaves(): void { this.#post({ type: 'ListSaves' }); }
+  bookmark(name: string): void { this.#post({ type: 'Bookmark', name }); }
   close(): void { this.#close(); }
 
   /** Sends a command and returns its number, which the Ack or Reject repeats. */
@@ -56,6 +61,8 @@ export class SimLink {
       this.#world = response.world;
       this.#waiting = false;
       this.#fault = null;
+    } else if (response.type === 'Saves') {
+      this.#saves = response.entries;
     } else if (response.type === 'Fault' && response.fatal) {
       this.#fault = response.message;
     } else if (response.type === 'Delta') {

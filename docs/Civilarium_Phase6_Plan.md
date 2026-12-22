@@ -51,7 +51,7 @@ None of these block Phase 6.
 The world gains branchId, and a Branch store holds the TDD's record. Schema version 3.
 **Done when:** forking at a save creates a branch whose parent, forkTick, snapshotHash, rulesHash and commandCursor match the save. The parent's saves and log are unchanged byte for byte. IDs continue without reuse.
 
-### 2. Bookmarks
+### 2. Bookmarks ✅
 Name a save. It is kept outside the rotation and shows seed, rule version, stocks and household count.
 **Done when:** a bookmark survives 100 autosaves, and its card shows the GDD's four facts taken from its snapshot.
 
