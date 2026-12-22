@@ -31,12 +31,12 @@ afterEach(async () => {
   await browserPage.viewport(1280, 800);
 });
 
-async function mount(database: string): Promise<HTMLElement> {
+async function mount(database: string, opening?: 'rival'): Promise<HTMLElement> {
   const page = document.createElement('div');
   page.id = 'app';
   document.body.append(page);
   root = createRoot(page);
-  root.render(createElement(App, { database }));
+  root.render(createElement(App, { database, ...(opening ? { opening } : {}) }));
   return page;
 }
 const button = (page: HTMLElement, name: RegExp): HTMLElement => {
@@ -161,4 +161,72 @@ test('a paired forecast report passes, wide and at 320 pixels', { timeout: 30_00
   await expect.poll(() => window.innerWidth).toBe(320);
   fits(page.querySelector('.panel'), 'forecast report at 320');
   audit(page, 'forecast report at 320');
+});
+
+// Phase 8 Task 11: the same audit for what Phase 8 added, wide and at 320 pixels. First in the real App in a rival game:
+// the water panel with its review section, the village upriver, and a vacant cell's zoning.
+test('the water review, the village upriver and zoning pass in a rival game, wide and at 320 pixels', { timeout: 120_000 }, async () => {
+  const page = await mount(`audit-${crypto.randomUUID()}`, 'rival');
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+  const screens: [() => Promise<void>, string, () => Promise<void>][] = [
+    [() => userEvent.click(button(page, /^\s*Water/)), 'water review', async () => { await expect.poll(() => page.querySelector('.water-review') !== null).toBe(true); }],
+    [() => userEvent.click(button(page, /^\s*Upriver/)), 'village upriver', async () => { await expect.poll(() => page.querySelector('.panel h2')?.textContent).toBe('Village upriver'); }],
+    [async () => {
+      await userEvent.click(button(page, /^List of cells$/));
+      await expect.poll(() => page.querySelector('[role="listbox"]') !== null).toBe(true);
+      const vacant = [...page.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => /grass/i.test(o.textContent));
+      if (!vacant) throw new Error('no vacant grass in the list of cells');
+      await userEvent.click(vacant);
+    }, 'zoning', async () => { await expect.poll(() => page.querySelector('.zoning') !== null).toBe(true); }],
+  ];
+  for (const [open, name, ready] of screens) {
+    await open();
+    await ready();
+    audit(page, name);
+    await browserPage.viewport(320, 640);
+    await expect.poll(() => window.innerWidth).toBe(320);
+    fits(page.querySelector('.panel'), `${name} at 320`);
+    audit(page, `${name} at 320`);
+    await browserPage.viewport(1280, 800);
+    await userEvent.click(button(page, /^Close/));
+  }
+});
+
+// Then with what only years of play would bring: reviews and a search upriver, and a proposed house waiting.
+test('the village upriver with its reviews, and a proposed house in the cell and the budget, pass, wide and at 320 pixels', { timeout: 60_000 }, async () => {
+  const [{ RivalPanel }, { ZoneControl }, { BudgetPanel }, { NEUTRAL_GENES }] = await Promise.all([
+    import('../rival-panel.tsx'), import('../zoning.tsx'), import('../budget-panel.tsx'), import('@civilarium/sim-core'),
+  ]);
+  const world = createVillage('aurel', { rival: true });
+  const rival = world.rival;
+  if (!rival) throw new Error('not a rival game');
+  rival.reviews = Array.from({ length: 6 }, (_, i) => ({
+    year: i + 1, mine: i % 2 === 0 ? 'conserve' as const : 'extract' as const, theirs: 'conserve' as const, scores: [i % 2 === 0 ? 3 : 6, i % 2 === 0 ? 3 : 1] as const, trust: { mine: 600, theirs: 500 - i * 20 },
+  }));
+  rival.searches = [{ year: 5, training: [], winner: NEUTRAL_GENES, heldOut: { winner: [{ score: 943, survival: 1000 }], incumbent: [{ score: 938, survival: 1000 }] }, adopted: false }];
+  const cell = world.map.tiles.find((t) => !world.buildings.some((b) => b.tileId === t.id))?.id;
+  if (cell === undefined) throw new Error('no vacant cell');
+  world.development = { zoned: [cell], proposals: [{ id: 77 as never, tileId: cell, chance: 240, tick: world.tick }], lastDraws: [] };
+  const screens: [string, ReturnType<typeof createElement>, string][] = [
+    ['village upriver with reviews', createElement(RivalPanel, { world }), 'table'],
+    ['a proposed house in its cell', createElement(ZoneControl, { world, tile: cell, onCommand: () => undefined }), '.zoning [role="group"]'],
+    ['a proposed house in the budget', createElement(BudgetPanel, { world, onCommand: () => undefined }), 'section[aria-label="Waiting for your answer"]'],
+  ];
+  for (const [name, node, ready] of screens) {
+    const page = document.createElement('div');
+    page.id = 'app';
+    document.body.append(page);
+    root = createRoot(page);
+    root.render(createElement('section', { className: 'panel', 'aria-label': 'Details' }, node));
+    await expect.poll(() => page.querySelector(ready) !== null).toBe(true);
+    audit(page, name);
+    await browserPage.viewport(320, 640);
+    await expect.poll(() => window.innerWidth).toBe(320);
+    fits(page.querySelector('.panel'), `${name} at 320`);
+    audit(page, `${name} at 320`);
+    await browserPage.viewport(1280, 800);
+    root.unmount();
+    root = null;
+    page.remove();
+  }
 });

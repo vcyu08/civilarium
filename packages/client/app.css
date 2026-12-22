@@ -155,6 +155,8 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
   .speeds button { flex: 1; }
   .panel { inset: auto 0 0; width: auto; max-height: 55dvh; border-radius: 12px 12px 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 1; }
   .cells [role='listbox'] { max-height: 10rem; }
+  /* Phase 8 Task 11: a long reading, such as the budget's inequality and welfare lines, wraps rather than scrolls (WCAG 1.4.10). */
+  dd { white-space: normal; min-width: 0; }
 }
 /* Phones on their side have room for a panel but not for a tall tray. */
 @media (max-height: 30rem) and (min-width: 40.01rem) {

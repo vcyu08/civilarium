@@ -175,7 +175,7 @@ None of these block Phase 8.
 - A rival game stays within the Phase 5 tick budget at 20×.
 - A review year's M12 search finishes in under a second.
 
-### 11. Accessibility of the new screens
+### 11. Accessibility of the new screens ✅
 **Done when:** the review panel, the rival panel and zoning pass the Phase 6 audit, wide and at 320 px.
 
 ### 12. Phase 8 exit run
