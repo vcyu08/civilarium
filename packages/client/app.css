@@ -158,6 +158,14 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
   /* Phase 8 Task 11: a long reading, such as the budget's inequality and welfare lines, wraps rather than scrolls (WCAG 1.4.10). */
   dd { white-space: normal; min-width: 0; }
 }
+/* Phase 9 Task 1: the new-game screen: ink choices on cream, readable at 320 pixels and scrollable when short. */
+main.start { display: block; overflow-y: auto; padding: 1.5rem 1rem; background: var(--cream); }
+.start > * { max-width: 34rem; margin-inline: auto; }
+.start h1 { margin-block: 0 0.5rem; font-size: 2rem; }
+.start > p { margin-bottom: 1rem; }
+.games { display: flex; flex-direction: column; gap: var(--gap); }
+.game { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; width: 100%; padding: 0.9rem 1rem; text-align: left; }
+.game b { font-size: 1.15rem; }
 /* Phones on their side have room for a panel but not for a tall tray. */
 @media (max-height: 30rem) and (min-width: 40.01rem) {
   .tray svg { display: none; }

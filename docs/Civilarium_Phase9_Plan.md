@@ -134,7 +134,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 
 ## Tasks
 
-### 1. The new-game screen
+### 1. The new-game screen ✅
 **Done when:**
 - A new game can be the island, the rival game or a campaign, chosen by keyboard and touch.
 - The old routes are gone.

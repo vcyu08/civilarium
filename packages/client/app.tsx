@@ -10,7 +10,7 @@ import { CitizenCard } from './citizen-card.tsx';
 import { whereIs } from './citizen.ts';
 import { announce } from './announce.ts';
 import { FoodPanel } from './food-panel.tsx';
-import { greyboxStep, isGreybox } from './greybox.ts';
+import { greyboxStep } from './greybox.ts';
 import { BudgetPanel } from './budget-panel.tsx';
 import { ChroniclePanel } from './chronicle-panel.tsx';
 import { JobBoard } from './job-board.tsx';
@@ -69,8 +69,10 @@ const selectedIn = (world: World, mode: Mode, cursor: TileId | null): TileId[] =
 const byKeyboard = (event: { readonly detail: number }): boolean => event.detail === 0;
 
 /** `database` names where saves are kept, so a test can bring its own. */
-export function App({ database, opening, recorder }: {
+export function App({ database, opening, recorder, onLeave }: {
   readonly database?: string; readonly opening?: Opening;
+  /** Phase 9 Task 1: back to the new-game screen. */
+  readonly onLeave?: () => void;
   /** Phase 6 Task 12: the playtest's session summary, kept only with consent. */
   readonly recorder?: Recorder | null;
 }) {
@@ -325,7 +327,7 @@ export function App({ database, opening, recorder }: {
     if (lines.length > 0) setSaid(lines.join(' '));
   }, [world, pauseAndSave]);
   /** The greybox build's own two commands, each sent once (PHASE-2, GDD section 08). */
-  const greybox = useRef(isGreybox(location.search) ? new Set<string>() : null);
+  const greybox = useRef(opening === 'greybox' ? new Set<string>() : null);
   useEffect(() => {
     const step = world && greybox.current && greyboxStep(world);
     if (!step || greybox.current?.has(step.type)) return;
@@ -410,6 +412,7 @@ export function App({ database, opening, recorder }: {
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}
+                  {...(onLeave ? { onLeave } : {})}
                   onBookmark={(name) => { recorder?.bookmark(); link.current?.bookmark(name); link.current?.listSaves(); }}
                   {...(recorder ? { onExportSummary: () => { download('civilarium-playtest-summary.json', JSON.stringify(recorder.summary(performance.now()), null, 2)); } } : {})}
                   onDelete={({ branchId, slot }) => {

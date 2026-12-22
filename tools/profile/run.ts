@@ -20,6 +20,8 @@ page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') 
 page.on('pageerror', (e) => { notes.push(`pageerror: ${e.message.slice(0, 200)}`); });
 page.on('crash', () => { notes.push('crash'); });
 await page.goto('http://127.0.0.1:5173/?profile');
+// Phase 9 Task 1: the new-game screen comes first.
+await page.getByRole('button', { name: /^Aurel island/ }).click({ timeout: 60_000 });
 const play = page.getByRole('button', { name: `Play at ${speed} times speed` });
 await play.click({ timeout: 60_000 });
 // The page's own code, as text: this script is typed for Node, without the browser's names.

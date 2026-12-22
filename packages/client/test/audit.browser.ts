@@ -230,3 +230,19 @@ test('the village upriver with its reviews, and a proposed house in the cell and
     page.remove();
   }
 });
+
+// Phase 9 Task 1: the new-game screen, wide and at 320 pixels.
+test('the new-game screen passes, wide and at 320 pixels', { timeout: 30_000 }, async () => {
+  const { Shell } = await import('../start-screen.tsx');
+  const page = document.createElement('div');
+  page.id = 'app';
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(Shell, { databaseFor: (name: string) => `audit-${crypto.randomUUID()}-${name}` }));
+  await expect.poll(() => page.querySelectorAll('.game').length).toBe(3);
+  audit(page, 'new-game screen');
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  fits(page.querySelector('.start'), 'new-game screen at 320');
+  audit(page, 'new-game screen at 320');
+});
