@@ -1,7 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { readSettlement } from '@civilarium/runtime/messages';
 import type { Opening } from '@civilarium/runtime/messages';
 import { App } from './app.tsx';
+import { Button } from './button.tsx';
+import { CAMPAIGN_DATABASE, CAMPAIGN_RECORD_KEY, currentSettlement, foundNext, loadCampaign, saveCampaign } from './campaign.ts';
+import type { CampaignRecord } from './campaign.ts';
 
 // Phase 9 Task 1 (decision 9): the new-game screen. Each kind of game keeps its own saves, so choosing one again
 // continues it; starting it over is the saves panel's business, as before.
@@ -18,8 +22,8 @@ export const GAMES: readonly Game[] = [
   // The island keeps the database it has always used, so every save made so far is still found.
   { kind: 'island', title: 'Aurel island', line: 'Twenty settlers, one island, three eras. A scenario of 20 to 30 minutes.', database: 'civilarium' },
   { kind: 'rival', title: 'With a rival upriver', line: 'Share the aquifer with a village that learns. Each year you both choose to conserve or extract.', database: 'civilarium-rival', opening: 'rival' },
-  // PHASE-9 Task 2: for now a campaign's first settlement is an island game in the campaign's own saves.
-  { kind: 'campaign', title: 'A campaign', line: 'Settle the island, and when a settlement ends, land again among its ruins and records.', database: 'civilarium-campaign' },
+  // Phase 9 Task 2: the campaign's first settlement; the record names the databases of those after it.
+  { kind: 'campaign', title: 'A campaign', line: 'Settle the island, and when a settlement ends, land again among its ruins and records.', database: CAMPAIGN_DATABASE },
 ];
 
 export function StartScreen({ last, onChoose }: { readonly last: number; readonly onChoose: (index: number) => void }) {
@@ -56,10 +60,44 @@ export function Shell({ databaseFor = (name: string) => name }: { readonly datab
   const [last, setLast] = useState(0);
   const game = chosen === null ? undefined : GAMES[chosen];
   if (!game) return <StartScreen last={last} onChoose={(i) => { setLast(i); setChosen(i); }} />;
+  if (game.kind === 'campaign') return <CampaignGame databaseFor={databaseFor} onLeave={() => { setChosen(null); }} />;
   return (
     <App
       key={game.kind} database={databaseFor(game.database)} {...(game.opening ? { opening: game.opening } : {})}
       onLeave={() => { setChosen(null); }}
+    />
+  );
+}
+
+/**
+ * Phase 9 Task 2 (decision 1): the campaign plays its last settlement. Founding the next one writes the record first,
+ * then opens the new settlement in its own database, which starts a new island because nothing is saved there yet.
+ */
+function CampaignGame({ databaseFor, onLeave }: { readonly databaseFor: (name: string) => string; readonly onLeave: () => void }) {
+  const key = databaseFor(CAMPAIGN_RECORD_KEY);
+  const [record, setRecord] = useState<CampaignRecord | null>(() => loadCampaign(localStorage, key));
+  if (!record) {
+    return (
+      <main className="start">
+        <h1>The campaign could not be opened</h1>
+        <p role="alert">Its record on this device is damaged, so it is left as it is. Each settlement&apos;s saves are untouched.</p>
+        <Button ref={(button) => { button?.focus(); }} onClick={onLeave}>Choose another game</Button>
+      </main>
+    );
+  }
+  const current = currentSettlement(record);
+  return (
+    <App
+      key={current.number} database={databaseFor(current.database)} onLeave={onLeave}
+      campaign={{
+        record,
+        read: (settlement) => readSettlement(databaseFor(settlement.database)),
+        onFound: (ending) => {
+          const next = foundNext(record, ending);
+          saveCampaign(localStorage, key, next);
+          setRecord(next);
+        },
+      }}
     />
   );
 }

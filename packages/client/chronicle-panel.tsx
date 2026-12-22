@@ -15,15 +15,17 @@ const SHOWN = 60;
 
 interface Props {
   readonly world: WorldView;
-  readonly onCitizen: (citizen: CitizenId) => void;
+  /** Phase 9 Task 2: an earlier settlement's chronicle is only read, so it has no citizens to show and no saves to open. */
+  readonly onCitizen?: (citizen: CitizenId) => void;
   /** Phase 6 Task 6: this history's bookmarks, newest first, and how to open one. */
   readonly bookmarks: readonly SaveEntry[];
-  readonly onOpen: (tick: Tick, place: { readonly branchId: string; readonly slot: number }) => void;
+  readonly onOpen?: (tick: Tick, place: { readonly branchId: string; readonly slot: number }) => void;
+  readonly title?: string;
 }
 
 type Row = { readonly tick: Tick; readonly entry: ChronicleEntry } | { readonly tick: Tick; readonly bookmark: SaveEntry };
 
-export function ChroniclePanel({ world, onCitizen, bookmarks, onOpen }: Props) {
+export function ChroniclePanel({ world, onCitizen, bookmarks, onOpen, title = 'Chronicle' }: Props) {
   const [system, setSystem] = useState<ChronicleSystem | null>(null);
   const [family, setFamily] = useState<HouseholdId | null>(null);
   const entries = chronicle(world, { ...(system ? { system } : {}), ...(family !== null ? { householdId: family } : {}) });
@@ -37,7 +39,7 @@ export function ChroniclePanel({ world, onCitizen, bookmarks, onOpen }: Props) {
     .map((id) => ({ id, name: `${nameOf(world.citizens.find((c) => c.householdId === id)?.id)}'s family` }));
   return (
     <>
-      <h2>Chronicle</h2>
+      <h2>{title}</h2>
       <div role="group" aria-label="Show only a system">
         <Button aria-pressed={system === null} onClick={() => { setSystem(null); }}>All systems</Button>
         {(Object.keys(systemNames) as ChronicleSystem[]).map((s) => (
@@ -59,7 +61,7 @@ export function ChroniclePanel({ world, onCitizen, bookmarks, onOpen }: Props) {
                 <li key={`bookmark:${b.branchId}:${b.slot}`} data-system="saves">
                   <p>Day {dayOfTick(b.tick)}: Bookmarked {b.name}.</p>
                   <ul className="card">{cardLines(b.card).map((line) => <li key={line}>{line}</li>)}</ul>
-                  <p><Button onClick={() => { onOpen(b.tick, { branchId: b.branchId, slot: b.slot }); }}>{`Open ${b.name ?? ''}`}</Button></p>
+                  {onOpen && <p><Button onClick={() => { onOpen(b.tick, { branchId: b.branchId, slot: b.slot }); }}>{`Open ${b.name ?? ''}`}</Button></p>}
                 </li>
               );
             }
@@ -69,7 +71,7 @@ export function ChroniclePanel({ world, onCitizen, bookmarks, onOpen }: Props) {
               <p>Day {e.day}: {entryText(e, world)}</p>
               <p>
                 {recordText(e)}
-                {e.subjectIds[0] !== undefined && <> <Button onClick={() => { onCitizen(e.subjectIds[0] as CitizenId); }}>{`See ${nameOf(e.subjectIds[0])}`}</Button></>}
+                {onCitizen && e.subjectIds[0] !== undefined && <> <Button onClick={() => { onCitizen(e.subjectIds[0] as CitizenId); }}>{`See ${nameOf(e.subjectIds[0])}`}</Button></>}
               </p>
             </li>
             );

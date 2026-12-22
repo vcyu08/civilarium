@@ -1,7 +1,7 @@
 import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
-import type { CommandContent, Opening, SimLink, Speed } from '@civilarium/runtime/messages';
+import type { CommandContent, Opening, SettlementRead, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
 import { Button } from './button.tsx';
@@ -27,6 +27,9 @@ import { LaboratoryPanel } from './laboratory-panel.tsx';
 import { overlayFor } from './overlays.ts';
 import { WaterPanel } from './water-panel.tsx';
 import { RivalPanel } from './rival-panel.tsx';
+import { CampaignPanel } from './campaign-panel.tsx';
+import { endingOf } from './campaign.ts';
+import type { CampaignRecord, Ending, Settlement } from './campaign.ts';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
@@ -48,7 +51,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory', 'rival']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory', 'rival', 'campaign']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -69,8 +72,16 @@ const selectedIn = (world: World, mode: Mode, cursor: TileId | null): TileId[] =
 const byKeyboard = (event: { readonly detail: number }): boolean => event.detail === 0;
 
 /** `database` names where saves are kept, so a test can bring its own. */
-export function App({ database, opening, recorder, onLeave }: {
+/** Phase 9 Task 2: a campaign's record, how to found its next settlement, and how to read an earlier one. */
+export interface CampaignLink {
+  readonly record: CampaignRecord;
+  readonly onFound: (ending: Ending) => void;
+  readonly read: (settlement: Settlement) => Promise<SettlementRead>;
+}
+
+export function App({ database, opening, recorder, onLeave, campaign }: {
   readonly database?: string; readonly opening?: Opening;
+  readonly campaign?: CampaignLink;
   /** Phase 9 Task 1: back to the new-game screen. */
   readonly onLeave?: () => void;
   /** Phase 6 Task 12: the playtest's session summary, kept only with consent. */
@@ -150,6 +161,10 @@ export function App({ database, opening, recorder, onLeave }: {
   const [lineage, setLineage] = useState<{ readonly branches: readonly Branch[]; readonly current: string } | null>(null);
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
+  /** Phase 9 Task 2: the settlement's last save is being written; once it is, the next settlement is founded. */
+  const founding = useRef<Ending | null>(null);
+  const foundRef = useRef(campaign?.onFound);
+  foundRef.current = campaign?.onFound;
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
   const saved = useRef(-1);
 
@@ -201,6 +216,8 @@ export function App({ database, opening, recorder, onLeave }: {
           if (packet.comparison.jobId === job.current) setComparison(packet.comparison);
           break;
         case 'Saves':
+          // Storage answers in order, so the list comes after the last save is written.
+          if (founding.current) { const ending = founding.current; founding.current = null; foundRef.current?.(ending); return; }
           setLineage(packet.branches);
           setEntries(packet.entries);
           return;
@@ -310,22 +327,25 @@ export function App({ database, opening, recorder, onLeave }: {
   useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
   // Each life event and warning is said once (GDD section 06). The first shortage of the island's life pauses it (GDD
   // section 02), and a world loaded with shortages behind it has had its first crisis already.
-  const heard = useRef<{ events: number; dry: boolean; shortages: number } | null>(null);
+  const heard = useRef<{ events: number; dry: boolean; shortages: number; ended: string | null } | null>(null);
   useEffect(() => {
     if (!world) return;
     const last = heard.current;
-    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length };
+    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length, ended: campaign ? endingOf(world)?.how ?? null : null };
     heard.current = now;
     if (!last) return;
     const lines = announce(world, last.events);
     if (now.dry && !last.dry) lines.push(dryWarning(world) ?? '');
+    // Phase 9 Task 2: a campaign's settlement that ends is told how the campaign goes on.
+    const ended = campaign ? endingOf(world) : null;
+    if (ended && ended.how !== last.ended) lines.push(`${ended.how === 'won' ? 'A victory is won' : 'The settlement has died out'}. The campaign can go on: settlement ${(campaign?.record.settlements.length ?? 0) + 1} can be founded from the Campaign panel.`);
     if (last.shortages === 0 && now.shortages > 0) {
       pauseAndSave();
       const missed = world.shortages[0]?.commodity === 'water' ? 'water' : 'food';
       lines.push(`The village has gone without ${missed} for the first time. The island is paused.`);
     }
     if (lines.length > 0) setSaid(lines.join(' '));
-  }, [world, pauseAndSave]);
+  }, [world, pauseAndSave, campaign]);
   /** The greybox build's own two commands, each sent once (PHASE-2, GDD section 08). */
   const greybox = useRef(opening === 'greybox' ? new Set<string>() : null);
   useEffect(() => {
@@ -369,6 +389,9 @@ export function App({ database, opening, recorder, onLeave }: {
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
             waterOpen={mode.kind === 'water'}
             onWater={(event) => { if (mode.kind === 'water') close(); else begin({ kind: 'water' }, event); }}
+            hasCampaign={campaign !== undefined}
+            campaignOpen={mode.kind === 'campaign'}
+            onCampaign={(event) => { if (mode.kind === 'campaign') close(); else begin({ kind: 'campaign' }, event); }}
             hasRival={world.rival !== undefined}
             rivalOpen={mode.kind === 'rival'}
             onRival={(event) => { if (mode.kind === 'rival') close(); else begin({ kind: 'rival' }, event); }}
@@ -409,6 +432,22 @@ export function App({ database, opening, recorder, onLeave }: {
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'water' && <WaterPanel world={world} onCommand={send} />}
               {mode.kind === 'rival' && <RivalPanel world={world} />}
+              {mode.kind === 'campaign' && campaign && (
+                <CampaignPanel
+                  record={campaign.record} world={world} read={campaign.read}
+                  onFound={() => {
+                    const ending = endingOf(world);
+                    const sim = link.current;
+                    if (!ending || !sim) return;
+                    // The settlement's last state is saved first, so its chronicle ends where play stopped.
+                    founding.current = ending;
+                    setSpeed(null);
+                    sim.pause();
+                    sim.checkpoint();
+                    sim.listSaves();
+                  }}
+                />
+              )}
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}

@@ -246,3 +246,38 @@ test('the new-game screen passes, wide and at 320 pixels', { timeout: 30_000 }, 
   fits(page.querySelector('.start'), 'new-game screen at 320');
   audit(page, 'new-game screen at 320');
 });
+
+test('the campaign panel, its founding question and an earlier chronicle pass, wide and at 320 pixels', { timeout: 60_000 }, async () => {
+  const { Shell } = await import('../start-screen.tsx');
+  const prefix = `audit-${crypto.randomUUID()}`;
+  // Phase 9 Task 2: a first settlement that has won, so the founding question can be asked.
+  const world = createVillage('aurel');
+  world.victory = { ...world.victory, won: { victory: 'prosperity', day: 1 } };
+  await new IndexedDbShelf(`${prefix}-civilarium-campaign`).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
+  const page = document.createElement('div');
+  page.id = 'app';
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(Shell, { databaseFor: (name: string) => `${prefix}-${name}` }));
+  const press = async (name: RegExp) => {
+    await expect.poll(() => [...page.querySelectorAll('button')].some((b) => name.test(b.textContent)), { timeout: 10_000 }).toBe(true);
+    await userEvent.click(button(page, name));
+  };
+  await press(/^A campaign/);
+  await press(/Campaign\s*settlements/);
+  await press(/^Found settlement 2…$/);
+  await expect.poll(() => page.querySelector('[aria-label="Found settlement 2?"]') !== null).toBe(true);
+  audit(page, 'campaign founding question');
+  await press(/^Found settlement 2$/);
+  await press(/Campaign\s*settlements/);
+  await press(/^Read the chronicle of settlement 1$/);
+  await expect.poll(() => page.querySelector('[aria-label="Chronicle of settlement 1"]') !== null, { timeout: 10_000 }).toBe(true);
+  audit(page, 'earlier chronicle');
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  fits(page.querySelector('.panel'), 'earlier chronicle at 320');
+  audit(page, 'earlier chronicle at 320');
+  await press(/^Back to the campaign$/);
+  fits(page.querySelector('.panel'), 'campaign panel at 320');
+  audit(page, 'campaign panel at 320');
+});

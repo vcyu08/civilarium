@@ -140,7 +140,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - The old routes are gone.
 - Every fixture and save hash is unchanged.
 
-### 2. The campaign record
+### 2. The campaign record ✅
 **Done when:**
 - A settlement that dies out or wins can be followed by a new one on the same island.
 - The campaign lists its settlements and opens each one's chronicle, read-only.

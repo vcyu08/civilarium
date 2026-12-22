@@ -38,6 +38,10 @@ interface Props {
   readonly hasRival: boolean;
   readonly rivalOpen: boolean;
   readonly onRival: (event: MouseEvent<HTMLElement>) => void;
+  /** Phase 9 Task 2: only a campaign has settlements to list. */
+  readonly hasCampaign?: boolean;
+  readonly campaignOpen?: boolean;
+  readonly onCampaign?: (event: MouseEvent<HTMLElement>) => void;
   /** Phase 7 Task 8. */
   readonly laboratoryOpen: boolean;
   readonly onLaboratory: (event: MouseEvent<HTMLElement>) => void;
@@ -59,6 +63,7 @@ const LOW_DAYS = 5;
 export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
   chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater, hasRival, rivalOpen, onRival,
+  hasCampaign = false, campaignOpen = false, onCampaign,
 }: Props) {
   // Island proposals and, in a rival game, proposed houses (Phase 8 Task 8) both wait in the budget panel.
   const waiting = world.proposals.length + (world.development?.proposals.length ?? 0);
@@ -87,6 +92,11 @@ export function TopStrip({
         {hasRival && (
           <Button className="reading" aria-expanded={rivalOpen} onClick={onRival}>
             <span>Upriver</span> <b>village</b>
+          </Button>
+        )}
+        {hasCampaign && (
+          <Button className="reading" aria-expanded={campaignOpen} onClick={onCampaign}>
+            <span>Campaign</span> <b>settlements</b>
           </Button>
         )}
         <Button className="reading" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
