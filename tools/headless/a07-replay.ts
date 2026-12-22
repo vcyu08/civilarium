@@ -34,8 +34,9 @@ function open(shelf: Shelf) {
 }
 
 /**
- * A07, the Phase 1 slice: a dock ordered on day 330 and replayed to day 450 at every speed.
- * PHASE-6: a canceled forecast must also leave its parent unchanged.
+ * A07: a dock ordered on day 330 and replayed to day 450 at every speed. "A canceled forecast leaves the parent
+ * unchanged": forecasts are Phase 7 (M11), so Phase 6 decision 7 proves it for its own cancelable job, the branch
+ * comparison. PHASE-7: check it again for the forecast.
  */
 export async function a07Replay(): Promise<void> {
   const shelf = new MemoryShelf();
@@ -43,6 +44,8 @@ export async function a07Replay(): Promise<void> {
   game.link.init('aurel');
   for (const r of [1, 2, 3, 4]) game.link.queue({ type: 'PlacePath', edge: [at(0, r), at(0, r + 1)], edgeRevision: 0 });
   game.runTo(SAVED, 20);
+  // Autosaves rotate out by day 450, so the comparison below starts from a bookmark (Phase 6 decision 2).
+  game.link.bookmark('Day 330');
   game.link.queue({ type: 'PlaceBuilding', recipe: 'dock', tileId: at(0, 5), tileRevision: 0 });
   await game.session.settled();
   if (game.world().queue.length !== 1) throw new Error('the dock was refused');
@@ -61,4 +64,32 @@ export async function a07Replay(): Promise<void> {
     const actual = stateHash(replay.world());
     if (actual !== expected) throw new Error(`replay at ${speed}x gives ${actual}, not ${expected}`);
   }
+
+  // The parent plays on to day 450 and saves there; a comparison of its day-330 and day-450 saves is canceled midway.
+  game.runTo(END, 20);
+  game.link.checkpoint();
+  await game.session.settled();
+  const parentHash = stateHash(game.world());
+  const stored = JSON.stringify([await shelf.read(), await shelf.branches()]);
+  const { saves } = await shelf.read();
+  const from = saves.find((s) => s.save.tick === SAVED && s.save.name === 'Day 330');
+  const to = saves.find((s) => s.save.tick === END);
+  if (!from || !to) throw new Error(`no saves at days 330 and 450: ${saves.map((s) => s.save.tick).join(', ')}`);
+  const job = game.link.compare({ branchId: 'main', slot: from.slot }, { branchId: 'main', slot: to.slot });
+  await until(() => game.link.progress?.jobId === job && game.link.progress.done >= 1 && !game.link.progress.canceled);
+  if (game.link.progress && game.link.progress.done >= game.link.progress.total) throw new Error('the job finished before it could be canceled');
+  game.link.cancelJob(job);
+  await until(() => game.link.progress?.canceled === true);
+  if (game.link.comparison !== null) throw new Error('a canceled comparison still answered');
+  if (stateHash(game.world()) !== parentHash) throw new Error('the canceled comparison changed the parent');
+  if (JSON.stringify([await shelf.read(), await shelf.branches()]) !== stored) throw new Error('the canceled comparison changed storage');
+}
+
+/** Waits a macrotask at a time, so the worker's job and the requests interleave as they would across postMessage. */
+async function until(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 10_000; i += 1) {
+    if (done()) return;
+    await new Promise((resolve) => { setTimeout(resolve, 0); });
+  }
+  throw new Error('waited too long');
 }

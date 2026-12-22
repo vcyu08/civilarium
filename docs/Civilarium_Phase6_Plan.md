@@ -83,7 +83,7 @@ Read-only opening and the labeled "continue under these rules" fork (decision 4)
 Decision 6. On quota failure, keep the prior save, pause autosave and offer export.
 **Done when:** A10 passes: with the newest save corrupted and quota exceeded, the prior checkpoint opens, export is available and nothing is deleted silently. An exported save imports to the same hash.
 
-### 10. A07
+### 10. A07 ✅
 Save at day 330 and replay to 450 at 1×, 5× and 20×; the comparison job canceled midway (decision 7).
 **Done when:** all hashes match, and the canceled job leaves the parent's hash unchanged.
 
