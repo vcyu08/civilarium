@@ -195,10 +195,10 @@ export function App({ database, opening }: { readonly database?: string; readonl
     link.current?.listSaves();
     begin({ kind: 'saves' }, event);
   };
-  const goBack = (tick: Tick): void => {
+  const goBack = (tick: Tick, place?: { readonly branchId: string; readonly slot: number }): void => {
     setRefusal(null);
     goingBack.current = true;
-    link.current?.restore({ tick, replay: true });
+    link.current?.restore({ tick, replay: true, ...place });
   };
 
   const draft = world && draftOf(world, mode);

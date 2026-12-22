@@ -12,6 +12,7 @@ afterEach(() => { root?.unmount(); root = null; document.body.replaceChildren();
 
 test('naming the moment sends the name, and a bookmark lists its card', async () => {
   const named: string[] = [];
+  const opened: unknown[] = [];
   const card = {
     name: 'Before the drought', tick: 1320 as never, seed: 'aurel', rules: 'phase-6.1',
     stocks: { food: 680_000, water: 412_500, wood: 31_000, stone: 12_000, fish: 800_000, forest: 400_000 }, households: 9,
@@ -20,7 +21,7 @@ test('naming the moment sends the name, and a bookmark lists its card', async ()
   document.body.append(page);
   root = createRoot(page);
   root.render(createElement(SavesPanel, {
-    ticks: [1320 as never], onOpen: () => undefined, onBookmark: (name: string) => { named.push(name); },
+    ticks: [1320 as never], onOpen: (...args: unknown[]) => { opened.push(args); }, onBookmark: (name: string) => { named.push(name); },
     entries: [{ branchId: 'main', slot: 100, tick: 1320 as never, name: 'Before the drought', card, problem: null }],
   }));
   await expect.poll(() => page.textContent).toContain('Seed aurel, rules phase-6.1');
@@ -34,4 +35,8 @@ test('naming the moment sends the name, and a bookmark lists its card', async ()
   await userEvent.click(button);
   expect(named).toEqual(['Before the flood']);
   expect(input.value).toBe('');
+  const open = [...page.querySelectorAll('button')].find((b) => b.textContent.startsWith('Before the drought'));
+  if (!open) throw new Error('no bookmark button');
+  await userEvent.click(open);
+  expect(opened).toEqual([[1320, { branchId: 'main', slot: 100 }]]);
 });

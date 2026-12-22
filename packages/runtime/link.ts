@@ -39,8 +39,10 @@ export class SimLink {
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
   pause(): void { this.#post({ type: 'Pause' }); }
   checkpoint(): void { this.#post({ type: 'Checkpoint' }); }
-  restore({ tick, replay = false }: { readonly tick?: Tick; readonly replay?: boolean } = {}): void {
-    this.#post({ type: 'Restore', replay, ...(tick === undefined ? {} : { tick }) });
+  restore({ tick, replay = false, branchId, slot }: { readonly tick?: Tick; readonly replay?: boolean; readonly branchId?: string; readonly slot?: number } = {}): void {
+    this.#post({
+      type: 'Restore', replay, ...(tick === undefined ? {} : { tick }), ...(branchId === undefined ? {} : { branchId }), ...(slot === undefined ? {} : { slot }),
+    });
   }
   listSaves(): void { this.#post({ type: 'ListSaves' }); }
   bookmark(name: string): void { this.#post({ type: 'Bookmark', name }); }

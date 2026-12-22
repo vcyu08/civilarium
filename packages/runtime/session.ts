@@ -6,7 +6,7 @@ import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
 import { AUTOSAVE_STOPPED } from './protocol.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
-import { makeSave, SaveFile } from './saves.ts';
+import { makeSave, nextBranchId, SaveFile } from './saves.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: a checkpoint every 30 days. */
@@ -14,7 +14,7 @@ const CHECKPOINT_TICKS = DAYS_PER_MONTH * TICKS_PER_DAY;
 
 /** The parts of the world a delta sends whole when they change. Listed so that a new part cannot be forgotten. */
 const deltaParts = Object.keys({
-  tick: true, nextId: true, revision: true, lastSequence: true, accounts: true, buildings: true, queue: true,
+  tick: true, branchId: true, nextId: true, revision: true, lastSequence: true, accounts: true, buildings: true, queue: true,
   tileRevisions: true, edgeRevisions: true, edges: true, topologyVersion: true,
   citizens: true, households: true, events: true, research: true, discoveries: true, policy: true, pendingPolicy: true, foodPrice: true, payroll: true,
   trust: true, lowTrustMonths: true, proposals: true, lastFired: true, extraPlaces: true, victory: true, harvestShortfalls: true, effects: true,
@@ -46,6 +46,8 @@ export class Session {
   #replaying = false;
   /** The latest save of the game being replayed. Up to there a replay makes nothing that is not already saved. */
   #savedUpTo = 0;
+  /** Forks made so far, so the next one can be named at once (Phase 6 Task 3). */
+  #forks = 0;
 
   readonly #file: SaveFile;
   /** Storage work runs one step at a time, in order, while the clock keeps going. */
@@ -121,6 +123,7 @@ export class Session {
       const world = createVillage(request.seed);
       if (request.opening === 'greybox') knownFromStart(world, GREYBOX_KNOWN);
       this.#open(world, [], []);
+      this.#forks = 0;
       this.#store(async () => {
         this.#saving = true;
         await this.#file.clear();
@@ -133,7 +136,7 @@ export class Session {
       return;
     }
     if (request.type === 'Restore') {
-      this.#restore(request.replay, request.tick);
+      this.#restore(request.replay, request.tick, request.branchId, request.slot);
       return;
     }
     const world = this.#world;
@@ -161,12 +164,15 @@ export class Session {
     });
   }
 
-  #restore(replay: boolean, tick?: Tick): void {
+  #restore(replay: boolean, tick?: Tick, branchId?: string, slot?: number): void {
     const waiting: { readonly request: Request; readonly now: number }[] = [];
     this.#waiting = waiting;
     this.#storage = this.#storage.then(async () => {
+      const before = await this.#file.branch();
       try {
-        const { save, commands } = await this.#file.load(tick);
+        if (branchId !== undefined) this.#file.use(branchId);
+        const { save, commands } = await this.#file.load(tick, slot);
+        this.#forks = await this.#file.forks();
         const [latest = save.tick] = await this.#file.ticks();
         this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay, latest);
         this.#stored = commands.length;
@@ -174,7 +180,8 @@ export class Session {
         this.#post({ type: 'Ready' });
         this.#sendFullState();
       } catch (error) {
-        // The game that was running, if any, is untouched.
+        // The game that was running, if any, is untouched, and so is the branch in play.
+        if (branchId !== undefined && branchId !== before) this.#file.use(before);
         this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
       }
       this.#waiting = null;
@@ -196,7 +203,7 @@ export class Session {
   /** The world always rests on a tick boundary here, so the command applies at once, paused or not (TDD section 02). */
   #apply(world: World, command: Command): void {
     const { tick } = world;
-    if (this.#future.length > 0 || this.#savedUpTo > tick) this.#diverge(tick);
+    if (this.#future.length > 0 || this.#savedUpTo > tick) this.#diverge(world);
     const outcome = applyCommand(world, command, citizenRules);
     this.#log.push({ tick, command });
     this.#save();
@@ -208,7 +215,7 @@ export class Session {
   }
 
   #checkpoint(world: World): void {
-    if (!this.#replaying && this.#future.length > 0) this.#diverge(world.tick);
+    if (!this.#replaying && this.#future.length > 0) this.#diverge(world);
     const hash = stateHash(world);
     this.#sendDelta(world, hash);
     // Saving a replay's old ground again would push out the save it started from.
@@ -228,14 +235,22 @@ export class Session {
     }
   }
 
-  /** Play has left the old log behind, so what followed this point goes. PHASE-6: branches keep it instead. */
-  #diverge(tick: Tick): void {
+  /**
+   * Play has left the old log behind, so a new branch begins here (Phase 6 decision 1). The state as it stands is
+   * saved as the fork point, the world moves to the new branch at once, and storage records the fork. The parent's
+   * saves and log, including what followed this point, are kept as they were.
+   */
+  #diverge(world: World): void {
     this.#future = [];
     this.#savedUpTo = 0;
-    const commands = this.#log.length;
+    const id = nextBranchId(this.#forks);
+    this.#forks += 1;
+    const point = makeSave(world, this.#log.length);
+    (world as { branchId: string }).branchId = id;
+    this.#savedRevision = world.revision;
     this.#store(async () => {
-      await this.#file.truncate(commands, tick);
-      this.#stored = commands;
+      await this.#file.fork(point, id);
+      this.#stored = point.logCursor;
     });
   }
 

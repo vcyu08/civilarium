@@ -62,8 +62,10 @@ test('commands given before the first checkpoint can be replayed from day 1', as
   expect(stateHash(worldOf(again.link))).toBe(stateHash(worldOf(first.link)));
 });
 
-test('a new command during a replay replaces the rest of the old log', async () => {
+// Phase 6 decision 1: the first new command after going back forks. The old future stays on its branch.
+test('a new command during a replay forks; the fork plays without the old log, and main keeps it', async () => {
   const { shelf } = await played();
+  const mainLog = JSON.stringify((await shelf.read()).commands);
   const second = connect({ seed: null, shelf });
   second.link.restore({ replay: true });
   await second.session.settled();
@@ -72,6 +74,8 @@ test('a new command during a replay replaces the rest of the old log', async () 
   second.runToTick(170);
   await second.session.settled();
   expect(second.session.log.map((e) => e.tick)).toEqual([expect.any(Number), 120]);
+  expect(worldOf(second.link).branchId).toBe('b2');
+  expect(JSON.stringify((await shelf.read('main')).commands)).toBe(mainLog);
   const third = connect({ seed: null, shelf });
   third.link.restore({ replay: true });
   await third.session.settled();
@@ -80,14 +84,17 @@ test('a new command during a replay replaces the rest of the old log', async () 
   expect(stateHash(worldOf(third.link))).toBe(stateHash(worldOf(second.link)));
 });
 
-test('going back does not touch the old future until something new is saved', async () => {
+test('going back and saving something new forks, and never touches the old future', async () => {
   const { session, link, shelf } = await played();
   link.restore();
   await session.settled();
   expect((await shelf.read()).commands).toHaveLength(2);
   link.checkpoint();
   await session.settled();
-  expect((await shelf.read()).commands).toHaveLength(1);
+  expect((await shelf.read('main')).commands).toHaveLength(2);
+  const { current } = await shelf.branches();
+  expect(current).toBe('b2');
+  expect((await shelf.read('b2')).commands).toHaveLength(0);
 });
 
 test('requests sent while a restore is loading wait for it', async () => {
@@ -183,13 +190,15 @@ test('a replay keeps every save, so the player can go back again, and saving res
   expect(await kept(shelf)).toEqual([360, 480, end]);
 });
 
-test('a new command after going back drops the saves of the old future, even when no old command followed', async () => {
+test('a new command after going back forks even when no old command followed, and the old saves stay', async () => {
   const { session, link, shelf, runToTick } = await playedLong();
+  const before = await kept(shelf);
   link.restore({ tick: 240 as never, replay: true });
   await session.settled();
   layPath(link, 3);
   await session.settled();
-  expect(await kept(shelf)).toEqual([240]);
+  expect(await kept(shelf)).toEqual(before);
+  expect((await shelf.read('b2')).saves.map((s) => s.save.tick)).toEqual([240]);
   link.setSpeed(20);
   runToTick(300);
   const reopened = connect({ seed: null, shelf });

@@ -18,9 +18,11 @@ type RequestBody =
   | { readonly type: 'Checkpoint' }
   /**
    * Loads the nearest save at or before `tick`, or the latest one, and pauses. With `replay`, the commands logged after
-   * that save are applied again at their recorded ticks. Without it, play starts afresh from the save.
+   * that save are applied again at their recorded ticks. Without it, play starts afresh from the save. `branchId` puts
+   * that branch in play first, and `slot` names one of its saves exactly (Phase 6 Task 3). Opening forks nothing; the
+   * first command, or a checkpoint of a future the log does not hold, forks a new branch there (decision 1).
    */
-  | { readonly type: 'Restore'; readonly tick?: Tick; readonly replay: boolean }
+  | { readonly type: 'Restore'; readonly tick?: Tick; readonly replay: boolean; readonly branchId?: string; readonly slot?: number }
   /** Asks which saves Restore could open. Answered with Saves. */
   | { readonly type: 'ListSaves' }
   /** Names the moment: a save kept outside the rotation (Phase 6 Task 2, GDD "Compare two futures" step 1). */
@@ -29,8 +31,11 @@ type RequestBody =
   | { readonly type: 'RequestFullState' };
 export type Request = RequestBody & Packet;
 
-/** Never sent in a delta: the first four never change, and the rest only grow, so their new entries are sent instead. */
-type Unsent = 'schemaVersion' | 'branchId' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
+/**
+ * Never sent in a delta: the first four never change, and the rest only grow, so their new entries are sent instead.
+ * branchId is sent: the first command after going back moves play to a new branch (Phase 6 decision 1).
+ */
+type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
 export type Changes = Partial<Omit<World, Unsent>>;
 
 type ResponseBody =

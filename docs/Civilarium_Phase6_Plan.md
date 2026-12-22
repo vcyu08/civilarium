@@ -55,7 +55,7 @@ The world gains branchId, and a Branch store holds the TDD's record. Schema vers
 Name a save. It is kept outside the rotation and shows seed, rule version, stocks and household count.
 **Done when:** a bookmark survives 100 autosaves, and its card shows the GDD's four facts taken from its snapshot.
 
-### 3. Returning and forking
+### 3. Returning and forking ✅
 Open any save; the first command forks (decision 1). Each branch keeps three autosaves.
 **Done when:** the GDD's steps 1–3 run as a script. Branch A's and Branch B's saves both survive, and replaying either from the bookmark matches its hashes.
 

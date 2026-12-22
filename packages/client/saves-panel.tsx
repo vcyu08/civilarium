@@ -17,7 +17,8 @@ interface Props {
   readonly ticks: readonly Tick[] | null;
   /** Every save, bookmarks among them; null while they are being read. */
   readonly entries: readonly SaveEntry[] | null;
-  readonly onOpen: (tick: Tick) => void;
+  /** With a place, that exact save on its own branch (Phase 6 Task 3); without, the nearest on the branch in play. */
+  readonly onOpen: (tick: Tick, place?: { readonly branchId: string; readonly slot: number }) => void;
   /** Names the moment the game is paused at (Phase 6 Task 2). */
   readonly onBookmark: (name: string) => void;
 }
@@ -42,7 +43,7 @@ export function SavesPanel({ ticks, entries, onOpen, onBookmark }: Props) {
         <ul className="bookmarks">
           {bookmarks.map((b) => (
             <li key={`${b.branchId}:${b.slot}`}>
-              <Button onClick={() => { onOpen(b.tick); }}>{b.name}, {whenText(b.tick)}</Button>
+              <Button onClick={() => { onOpen(b.tick, { branchId: b.branchId, slot: b.slot }); }}>{b.name}, {whenText(b.tick)}</Button>
               <ul>{cardLines(b.card).map((line) => <li key={line}>{line}</li>)}</ul>
             </li>
           ))}

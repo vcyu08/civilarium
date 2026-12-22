@@ -19,6 +19,12 @@ export function makeSave(world: World, logCursor: number, checksum = stateHash(w
   };
 }
 
+/** Branch IDs in the order made: main is the first, so the next after `made` forks is b<made + 2>. */
+export const nextBranchId = (made: number): string => `b${made + 2}`;
+
+/** A fork's first save, at the fork point. Like a bookmark, rotation and cutting back never take it. */
+export const ROOT = 99;
+
 /** Bookmarks take slots from here up, outside the rotation, and are never dropped but by the player (decision 2). */
 export const FIRST_BOOKMARK = 100;
 const isBookmark = (slot: number): boolean => slot >= FIRST_BOOKMARK;
@@ -75,6 +81,12 @@ export class SaveFile {
   /** The branch in play. */
   async branch(): Promise<string> {
     return this.#current();
+  }
+
+  /** How many forks have been made, so the session can name the next one before storage catches up. */
+  async forks(): Promise<number> {
+    await this.#pending;
+    return (await this.#shelf.branches()).branches.length;
   }
 
   /** Puts another branch in play; the shelf remembers it for the next opening. */
@@ -169,12 +181,12 @@ export class SaveFile {
    * Finds the nearest usable save at or before a tick, or the active one, with the branch's whole log. A save that
    * fails its checks is passed over but never deleted. If none is left, the first one's problem is the reason given.
    */
-  async load(before?: Tick): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
+  async load(before?: Tick, slot?: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
     const branch = await this.#current();
     const { saves, active } = await this.#shelf.read(branch);
     const commands = await this.#log(branch, (await this.#shelf.branches()).branches);
     const inOrder = saves
-      .filter(({ save }) => before === undefined || save.tick <= before)
+      .filter(({ save, slot: kept }) => (slot === undefined || kept === slot) && (before === undefined || save.tick <= before))
       .sort((a, b) => (before === undefined ? Number(b.slot === active) - Number(a.slot === active) : 0)
         || b.save.tick - a.save.tick || b.save.logCursor - a.save.logCursor);
     if (inOrder.length === 0) throw new Error(NO_SAVED_GAME);
@@ -193,19 +205,20 @@ export class SaveFile {
    * rules and log position; its world is the save's, on the new branch, with entity IDs continuing from it. The fork's
    * first save and the record are written together, and the fork is put in play. The parent is never written again.
    */
-  async fork(save: Save): Promise<{ readonly branch: Branch; readonly world: World }> {
+  async fork(save: Save, id?: string): Promise<{ readonly branch: Branch; readonly world: World }> {
     const parentId = await this.#current();
     const { branches } = await this.#shelf.branches();
     const branch: Branch = {
-      id: `b${branches.length + 2}`, parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: save.contentHash,
+      id: id ?? nextBranchId(branches.length), parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: save.contentHash,
       commandCursor: save.logCursor, scenario: [],
     };
     const world: World = { ...structuredClone(save.snapshot), branchId: branch.id };
+    // The fork point is the branch's root: kept outside the rotation, so the branch can always be replayed from it.
     await this.#shelf.apply({
-      addBranch: branch, current: branch.id, branch: branch.id, save: { slot: SLOTS[0], save: makeSave(world, save.logCursor) }, active: SLOTS[0],
+      addBranch: branch, current: branch.id, branch: branch.id, save: { slot: ROOT, save: makeSave(world, save.logCursor) }, active: ROOT,
     });
     this.#branch = branch.id;
-    this.#index = { slots: new Map([[SLOTS[0], { tick: save.tick, logCursor: save.logCursor }]]), active: SLOTS[0] };
+    this.#index = { slots: new Map([[ROOT, { tick: save.tick, logCursor: save.logCursor }]]), active: ROOT };
     return { branch, world: structuredClone(world) };
   }
 }

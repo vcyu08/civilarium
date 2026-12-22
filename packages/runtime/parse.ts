@@ -52,7 +52,10 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
   SetSpeed: { speed: (value) => speeds.some((speed) => speed === value) },
   Pause: {},
   Checkpoint: {},
-  Restore: { tick: (value) => value === undefined || count(value), replay: (value) => typeof value === 'boolean' },
+  Restore: {
+    tick: (value) => value === undefined || count(value), replay: (value) => typeof value === 'boolean',
+    branchId: (value) => value === undefined || (typeof value === 'string' && value.length > 0), slot: (value) => value === undefined || count(value),
+  },
   ListSaves: {},
   // A name a person can read and the list can show in one line.
   Bookmark: { name: (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 60 },
