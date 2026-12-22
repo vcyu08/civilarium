@@ -1,8 +1,9 @@
 import { dayOfTick } from '@civilarium/contracts';
-import type { ResearchId, TileId, World } from '@civilarium/contracts';
+import type { TileId, World } from '@civilarium/contracts';
 import { DEMOGRAPHY, MARKET, recipes } from '@civilarium/content';
 import { eraOpen, HALL, idleAdults, livingCitizens, population, routeBetween } from '@civilarium/sim-core';
-import { OPENINGS, playScript } from './openings.ts';
+import { SCRIPT_PLANS, THEN } from '@civilarium/lab';
+import { playScript } from './openings.ts';
 import type { Script } from './openings.ts';
 
 // Phase 5 Task 11, TDD section 11 "Balance experiments": three scripts over 100 seeds, with growth, dry-season loss and
@@ -10,15 +11,15 @@ import type { Script } from './openings.ts';
 
 /** The TDD's three scripts. School first is Phase 3's writing opening; dock first is its dock opening. */
 export const SCRIPTS = {
-  farm: { research: ['tools', 'writing', 'pottery'], builds: ['farm', 'school', 'granary'] },
-  dock: OPENINGS.dock,
-  school: OPENINGS.writing,
+  farm: SCRIPT_PLANS['farm-first'],
+  dock: SCRIPT_PLANS['dock-first'],
+  school: SCRIPT_PLANS['school-first'],
 } as const satisfies Record<string, Script>;
 export type ScriptName = keyof typeof SCRIPTS;
 export const SCRIPT_NAMES = Object.keys(SCRIPTS) as ScriptName[];
 
-/** The same research after every script's own, so that Antiquity can open: three Settlement discoveries. */
-export const THEN: readonly ResearchId[] = ['currency', 'roads', 'forestry'];
+/** The same research after every script's own, so that Antiquity can open (shared with Phase 7's plans). */
+export { THEN };
 export const DAYS = 720;
 
 /** One variable away from the defaults, or none. Drought loss is the farm's dry-season loss (yield 1 − loss). */

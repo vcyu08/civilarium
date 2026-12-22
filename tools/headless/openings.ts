@@ -1,21 +1,14 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
-import type { BuildableType, Command, PlaceBuilding, ResearchId, TileId, TilePair, World } from '@civilarium/contracts';
-import { applyCommand, createVillage, edgeModeAt, isDiscovered, judge, knownFromStart, population, runUntil, tilePair } from '@civilarium/sim-core';
-import { facilities } from '@civilarium/content';
+import type { BuildableType, ResearchId, World } from '@civilarium/contracts';
+import { createVillage, knownFromStart, population, runUntil } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
+import { OPENINGS, Player } from '@civilarium/lab';
+import type { Opening, Script } from '@civilarium/lab';
+
+export { OPENINGS };
+export type { Opening, Script };
 
 // Phase 3 Task 11: three openings over many seeds (TDD section 11 balance experiments). Reported, not tuned.
-
-export type Opening = 'writing' | 'pottery' | 'dock';
-
-/** What a script studies and builds, in order. A building waits for its discovery; research runs alongside. */
-export interface Script { readonly research: readonly ResearchId[]; readonly builds: readonly BuildableType[] }
-
-export const OPENINGS: Readonly<Record<Opening, Script>> = {
-  writing: { research: ['tools', 'writing', 'pottery'], builds: ['school', 'granary'] },
-  pottery: { research: ['pottery', 'tools', 'writing'], builds: ['granary', 'school'] },
-  dock: { research: ['tools', 'writing', 'pottery'], builds: ['dock', 'school', 'granary'] },
-};
 
 export interface OpeningReport {
   readonly seed: string;
@@ -32,88 +25,6 @@ export interface OpeningReport {
   readonly elaraTeaches: number | null;
   /** The day each building first stands, or null. */
   readonly built: Readonly<Partial<Record<BuildableType, number | null>>>;
-}
-
-const sequenced = (world: World, content: Record<string, unknown>): Command =>
-  ({ ...content, seq: world.lastSequence + 1, tick: world.tick }) as Command;
-const placing = (world: World, recipe: BuildableType, tileId: TileId): PlaceBuilding =>
-  sequenced(world, { type: 'PlaceBuilding', recipe, tileId, tileRevision: world.tileRevisions[tileId - 1] ?? 0 }) as PlaceBuilding;
-
-/** A cell where the building can go now, lowest ID first. */
-const siteNow = (world: World, recipe: BuildableType): TileId | null =>
-  world.map.tiles.find((t) => judge(world, placing(world, recipe, t.id)).ok)?.id ?? null;
-
-/**
- * The shortest new path from the village, in edges, to a cell where the building could stand once it is built:
- * nearest cells first, lowest ID first among equals, tried on a light copy of the world with the edges added.
- * Placement is judged without its cost, since the hall may only need time to gather the wood.
- */
-function pathFor(world: World, recipe: BuildableType): { edges: TilePair[]; tileId: TileId } | null {
-  const reached = [...new Set(world.edges.flatMap((e) => e.endpoints))].sort((a, b) => a - b);
-  const via = new Map<TileId, TilePair[]>(reached.map((t) => [t, []]));
-  let layer = reached;
-  for (let depth = 0; depth < 8 && layer.length > 0; depth += 1) {
-    const next: TileId[] = [];
-    for (const from of layer) {
-      for (const to of [...(world.map.tiles[from - 1]?.neighbors ?? [])].sort((a, b) => (a ?? 0) - (b ?? 0))) {
-        if (to === null || via.has(to)) continue;
-        const pair = tilePair(from, to);
-        if (!judge(world, sequenced(world, { type: 'PlacePath', edge: pair, edgeRevision: 0 })).ok) continue;
-        const edges = [...(via.get(from) ?? []), pair];
-        via.set(to, edges);
-        next.push(to);
-        const trial = {
-          ...world, topologyVersion: world.topologyVersion + 1_000_000,
-          edges: [...world.edges, ...edges.map((endpoints, i) => ({ id: -1 - i, endpoints, mode: edgeModeAt(world, endpoints), costMinutes: 10, disabledUntil: null }))],
-        } as World;
-        const verdict = judge(trial, placing(trial, recipe, to));
-        if (verdict.ok || verdict.reason.startsWith('insufficient-')) return { edges, tileId: to };
-      }
-    }
-    layer = next.sort((a, b) => a - b);
-  }
-  return null;
-}
-
-/** One player following an opening, deciding at each dawn. */
-class Player {
-  #research = 0;
-  #build = 0;
-  /** Edges still to queue, then the cell they lead to. */
-  #plan: { pending: TilePair[]; readonly all: readonly TilePair[]; readonly tileId: TileId } | null = null;
-  #placed = false;
-  readonly #script: Script;
-  readonly #then: readonly ResearchId[];
-
-  constructor(script: Script, then: readonly ResearchId[] = []) { this.#script = script; this.#then = then; }
-
-  act(world: World): void {
-    const { builds } = this.#script;
-    const research = [...this.#script.research, ...this.#then];
-    while (this.#research < research.length && isDiscovered(world, research[this.#research] as ResearchId)) this.#research += 1;
-    const next = research[this.#research];
-    if (next !== undefined && world.research !== next) applyCommand(world, sequenced(world, { type: 'SetResearch', project: next }), citizenRules);
-    const type = builds[this.#build];
-    if (type === undefined) return;
-    if (this.#placed) {
-      if (world.buildings.some((b) => b.type === type)) { this.#build += 1; this.#placed = false; }
-      return;
-    }
-    const technology = facilities[type].technology;
-    if (technology !== undefined && !isDiscovered(world, technology)) return;
-    const site = siteNow(world, type);
-    if (site !== null) {
-      if (applyCommand(world, placing(world, type, site), citizenRules).ok) { this.#placed = true; this.#plan = null; }
-      return;
-    }
-    this.#plan ??= ((found) => (found ? { pending: [...found.edges], all: found.edges, tileId: found.tileId } : null))(pathFor(world, type));
-    // Queue what the hall can pay for now; the rest waits for wood.
-    while (this.#plan && this.#plan.pending.length > 0) {
-      const [edge] = this.#plan.pending;
-      if (!edge || !applyCommand(world, sequenced(world, { type: 'PlacePath', edge, edgeRevision: world.edgeRevisions[`${edge[0]}-${edge[1]}`] ?? 0 }), citizenRules).ok) break;
-      this.#plan.pending.shift();
-    }
-  }
 }
 
 /** Phase 4 Task 11: research to continue with once the opening's own is done, and a step at each dawn after the player's. */

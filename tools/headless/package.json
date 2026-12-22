@@ -6,6 +6,7 @@
   "dependencies": {
     "@civilarium/content": "workspace:*",
     "@civilarium/contracts": "workspace:*",
+    "@civilarium/lab": "workspace:*",
     "@civilarium/runtime": "workspace:*",
     "@civilarium/sim-core": "workspace:*",
     "@civilarium/sim-systems": "workspace:*"

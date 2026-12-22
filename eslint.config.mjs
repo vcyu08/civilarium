@@ -51,7 +51,7 @@ export default tseslint.config(
   ),
   boundary(
     ['tools/headless/**'],
-    ['@civilarium/contracts', '@civilarium/content', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/runtime', 'node:.*'],
+    ['@civilarium/contracts', '@civilarium/content', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/lab', '@civilarium/runtime', 'node:.*'],
     ['client'],
   ),
   // Tests may reach for the test runner and any package they exercise.

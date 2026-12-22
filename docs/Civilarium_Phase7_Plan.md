@@ -110,7 +110,7 @@ None of these block Phase 7.
 ### 1. Trial keys and the lab package ✅
 **Done when:** the same forecast seed and trial index give identical paths on every engine. Different indices differ. A forecast leaves the live game's hash and next draws unchanged.
 
-### 2. Plans of play
+### 2. Plans of play ✅
 **Done when:** the five scripts are named and hashed, and each issues its commands only at tick boundaries. "As this branch did" reproduces the branch's own hash at its last save.
 
 ### 3. The reference runner (exact)

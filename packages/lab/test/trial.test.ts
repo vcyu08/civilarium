@@ -4,6 +4,7 @@ import type { World } from '@civilarium/contracts';
 import { createVillage, randomFraction, runUntil, stateHash, streams } from '@civilarium/sim-core';
 import { drawKey } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
+import { holdCourse } from '../plans.ts';
 import { forecastSeed, runTrial, trialSeed, trialWorld } from '../trial.ts';
 
 // Phase 7 Task 1 (decision 1, TDD M11): a trial's draws come from a trial key made from the forecast seed and the
@@ -49,10 +50,10 @@ test('draws follow the trial key, not the world seed', () => {
 test('the same seed and index give the same path; different indices give different paths', { timeout: 60_000 }, () => {
   const save = before();
   const seed = forecastSeed(stateHash(save), 1);
-  const a = stateHash(runTrial(save, seed, 0, HORIZON, citizenRules));
-  const b = stateHash(runTrial(save, seed, 0, HORIZON, citizenRules));
+  const a = stateHash(runTrial(save, seed, 0, HORIZON, holdCourse));
+  const b = stateHash(runTrial(save, seed, 0, HORIZON, holdCourse));
   expect(b).toBe(a);
-  const others = [1, 2, 3].map((index) => stateHash(runTrial(save, seed, index, HORIZON, citizenRules)));
+  const others = [1, 2, 3].map((index) => stateHash(runTrial(save, seed, index, HORIZON, holdCourse)));
   expect(new Set([a, ...others]).size).toBe(4);
 });
 
@@ -62,7 +63,7 @@ test('a forecast leaves the live game exactly as it was, now and in its next dra
   const control = createVillage('aurel');
   runUntil(control, [], tick(330 * DAY), citizenRules);
   const hash = stateHash(live);
-  for (const index of [0, 1]) runTrial(live, forecastSeed(hash, 1), index, HORIZON, citizenRules);
+  for (const index of [0, 1]) runTrial(live, forecastSeed(hash, 1), index, HORIZON, holdCourse);
   expect(stateHash(live)).toBe(hash);
   runUntil(live, [], HORIZON, citizenRules);
   runUntil(control, [], HORIZON, citizenRules);
@@ -73,7 +74,7 @@ test('a forecast leaves the live game exactly as it was, now and in its next dra
 // The hash was computed once in Node; it changes only with the rules version, like the release fixtures'.
 test('a trial ends in the same state on every engine', { timeout: 60_000 }, () => {
   const save = before();
-  const end = runTrial(save, 'forecast:engines:1', 7, HORIZON, citizenRules);
+  const end = runTrial(save, 'forecast:engines:1', 7, HORIZON, holdCourse);
   expect(stateHash(end)).toBe(PINNED);
 });
 const PINNED = 'bc7a4f62cc48162d8f8da26edaa33774b4fc924b1d2c0173309b4b9003a27801';

@@ -306,6 +306,9 @@ importers:
       '@civilarium/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@civilarium/lab':
+        specifier: workspace:*
+        version: link:../../packages/lab
       '@civilarium/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
