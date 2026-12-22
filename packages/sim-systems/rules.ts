@@ -1,6 +1,6 @@
 import { coins } from '@civilarium/contracts';
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
-import { advanceRival, searchRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
+import { advanceRival, proposeDevelopment, searchRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
 import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
 import { record } from './events.ts';
@@ -49,6 +49,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     holdWaterReview(world);
     advanceRival(world);
     searchRival(world);
+    proposeDevelopment(world);
     updateTrust(world);
     const rates = ratesNow(world);
     resolveDeaths(world, monthlyChance(rates.deathHazard));

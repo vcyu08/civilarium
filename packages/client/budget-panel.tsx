@@ -2,6 +2,8 @@ import type { WorldView } from '@civilarium/contracts';
 import { budgetView, distributionView, householdBudgets, trustWarning, happinessView, stockHistory, stockLevel } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
+import { ProposalAnswer } from './zoning.tsx';
+import { proposalLine } from './zoning-words.ts';
 import { proposalText } from './proposals.ts';
 import { happinessLine, householdLines, stockLine, trustLine, wealthLines } from './wealth.ts';
 import { amount, coinAmount, plural } from './words.ts';
@@ -46,9 +48,12 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
   return (
     <>
       <h2>Budget</h2>
-      {world.proposals.length > 0 && (
+      {(world.proposals.length > 0 || (world.development?.proposals.length ?? 0) > 0) && (
         <section aria-label="Waiting for your answer">
           <h3>Waiting for your answer</h3>
+          {world.development?.proposals.map((p) => (
+            <ProposalAnswer key={p.id} id={p.id} line={`Cell ${p.tileId}: ${proposalLine(world, p.id)}`} onCommand={onCommand} />
+          ))}
           {world.proposals.map((p) => (
             <div key={p.id} role="group" aria-label={proposalText(p, nameOf)}>
               <p>{proposalText(p, nameOf)} It lapses at the month close.</p>

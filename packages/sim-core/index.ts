@@ -19,6 +19,7 @@ export * from './ecology.ts';
 export * from './cooperation.ts';
 export * from './rival.ts';
 export * from './rival-search.ts';
+export * from './development.ts';
 export * from './history.ts';
 export * from './effects.ts';
 export * from './market.ts';

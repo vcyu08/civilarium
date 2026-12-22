@@ -160,7 +160,7 @@ None of these block Phase 8.
 ### 7. Reputation and treaty details ✅
 **Done when:** the rival panel shows both review histories, both trusts, the aquifer and the scores, by keyboard, each with a text equivalent.
 
-### 8. M06 development, the prototype form
+### 8. M06 development, the prototype form ✅
 **Done when:**
 - Zoned cells raise proposals by the TDD's formula from a frozen land array.
 - Nothing is built until you confirm it and its cost is paid.

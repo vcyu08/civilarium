@@ -106,9 +106,24 @@ export interface SetWaterChoice extends Targeted {
   readonly choice: WaterChoice;
 }
 
+/** Phase 8 decision 9: marks a vacant cell as zoned for houses, or clears it. */
+export interface ZoneCell extends Targeted {
+  readonly type: 'ZoneCell';
+  readonly tileId: TileId;
+  readonly tileRevision: number;
+  readonly zoned: boolean;
+}
+
+/** Phase 8 decision 9: builds a proposed house, paying for it as any house is paid for, or declines it. */
+export interface AnswerDevelopment extends Targeted {
+  readonly type: 'AnswerDevelopment';
+  readonly proposalId: number;
+  readonly accept: boolean;
+}
+
 export type Command =
   | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent | Demolish
-  | SetWaterChoice;
+  | SetWaterChoice | ZoneCell | AnswerDevelopment;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
@@ -124,7 +139,9 @@ export type CommandRefusal =
   /** GDD section 03: the town hall cannot be demolished. */
   | 'protected'
   /** Phase 8: a water choice in a game with no village upriver. */
-  | 'no-rival';
+  | 'no-rival'
+  /** Phase 8 decision 9: zoning outside a rival game. */
+  | 'no-development';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

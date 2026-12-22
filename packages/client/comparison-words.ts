@@ -44,6 +44,8 @@ const commandText = (command: Command): string => {
     case 'AnswerEvent': return command.accept ? 'accepted an island event' : 'declined an island event';
     case 'Demolish': return 'demolished a building';
     case 'SetWaterChoice': return `chose to ${command.choice} at the next water review`;
+    case 'ZoneCell': return command.zoned ? 'zoned a cell for houses' : 'cleared a cell\'s zoning';
+    case 'AnswerDevelopment': return command.accept ? 'built a proposed house' : 'declined a proposed house';
   }
 };
 

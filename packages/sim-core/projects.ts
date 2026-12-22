@@ -16,6 +16,7 @@ import { isDiscovered } from './known.ts';
 import { planPolicy, planSale } from './market.ts';
 import { planResearch } from './research.ts';
 import { planWaterChoice } from './cooperation.ts';
+import { planDevelopmentAnswer, planZone } from './development.ts';
 import { allSeatsAt } from './staffing.ts';
 
 const MATERIALS = ['wood', 'stone'] as const;
@@ -61,7 +62,7 @@ function hasPathAccess(world: WorldView, tileId: TileId): boolean {
 }
 
 /** Checks technology, terrain and path access; the ledger checks the cost when it posts (TDD section 01). */
-function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevision }: PlaceBuilding): Plan<CommandRefusal> {
+export function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevision }: PlaceBuilding): Plan<CommandRefusal> {
   // The type rules these out, but a command can arrive from a message or a save.
   if (!Object.hasOwn(facilities, recipe)) return refuse('unknown-recipe');
   const { technology } = facilities[recipe];
@@ -182,6 +183,8 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     // Nor demolition, which moves households (Phase 4 decision 9).
     case 'Demolish': return { ok: false, reason: 'unknown-building' };
     case 'SetWaterChoice': return planWaterChoice(world, command);
+    case 'ZoneCell': return planZone(world, command);
+    case 'AnswerDevelopment': return planDevelopmentAnswer(world, command);
   }
 }
 

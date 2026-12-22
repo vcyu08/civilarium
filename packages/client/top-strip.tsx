@@ -60,6 +60,8 @@ export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
   chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater, hasRival, rivalOpen, onRival,
 }: Props) {
+  // Island proposals and, in a rival game, proposed houses (Phase 8 Task 8) both wait in the budget panel.
+  const waiting = world.proposals.length + (world.development?.proposals.length ?? 0);
   const studying = researchView(world).find((v) => v.chosen);
   const purse = budgetView(world).treasury;
   const open = vacancies(world).reduce((total, v) => total + v.open, 0);
@@ -78,7 +80,7 @@ export function TopStrip({
         <Button className="reading" aria-expanded={researchOpen} onClick={onResearch}>
           <span>Research</span> <b>{studying ? `${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%` : 'none'}</b>
         </Button>
-        <Button className="reading" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{world.proposals.length > 0 ? `, ${world.proposals.length} waiting` : ''}</b></Button>
+        <Button className="reading" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{waiting > 0 ? `, ${waiting} waiting` : ''}</b></Button>
         <Button className="reading" aria-expanded={chronicleOpen} onClick={onChronicle}>
           <span>Chronicle</span> <b>read</b>
         </Button>

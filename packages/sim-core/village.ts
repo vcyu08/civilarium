@@ -46,6 +46,7 @@ export function createVillage(seed: string, options: { readonly rival?: boolean 
       },
       pool: [], searches: [],
     };
+    world.development = { zoned: [], proposals: [], lastDraws: [] };
   }
   for (const site of world.map.sites) {
     const { id, cursor } = allocateId<BuildingId>(world.nextId);

@@ -87,6 +87,8 @@ export interface World {
   readonly drawSeed?: string;
   /** Phase 8: present only in a rival game. Never set to undefined, which canonical hashing refuses. */
   rival?: Rival;
+  /** Phase 8 decision 9: zoning and its proposals, present only in a rival game. */
+  development?: Development;
   readonly map: IslandMap;
   /** The next tick to run. Between ticks the world sits on this tick's boundary. */
   tick: Tick;
@@ -195,6 +197,20 @@ export interface RivalState {
   /** Water it has drawn this month so far. */
   readonly waterGot: number;
   readonly genes: Genes;
+}
+
+/** Phase 8 decision 9 (TDD M06): a house the land proposes on a zoned cell, waiting for your confirmation. */
+export interface DevelopmentProposal { readonly id: number; readonly tileId: TileId; readonly chance: number; readonly tick: Tick }
+/** One zoned cell's monthly draw: its chance in thousandths and whether it came up. */
+export interface DevelopmentDraw { readonly tileId: TileId; readonly chance: number; readonly drawn: boolean }
+
+/** TDD M06's prototype form, in a rival game only (decision 9's smaller reading). */
+export interface Development {
+  /** Sorted by ID. */
+  zoned: TileId[];
+  proposals: DevelopmentProposal[];
+  /** The last month close's draws, in cell order. */
+  lastDraws: DevelopmentDraw[];
 }
 
 /** One seed's run of a variant in the rival's search: its weighted score and its survival, in thousandths. */
