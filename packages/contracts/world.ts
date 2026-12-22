@@ -134,6 +134,17 @@ export interface World {
   victory: VictoryState;
   /** Phase 5 decision 2: what a building asked of a renewable stock and could not take, day by day. */
   harvestShortfalls: HarvestShortfall[];
+  /** Phase 5 Task 6: the timed effects of events that have fired, expired at dawn (TDD section 03). */
+  effects: TimedEffect[];
+}
+
+/** An event's effect while it lasts: a share of yield in thousandths, or a factor, on one building or all of a kind. */
+export interface TimedEffect {
+  readonly event: IslandEvent;
+  readonly fromDay: number;
+  readonly untilDay: number;
+  readonly buildingId: BuildingId | null;
+  readonly permille: number;
 }
 
 /** M10's renewable stocks (Phase 5 decision 1). */

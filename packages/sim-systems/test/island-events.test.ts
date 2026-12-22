@@ -1,6 +1,6 @@
 import { allocateId, coins, DAYS_PER_MONTH, firstTickOfDay, gameDay, ISLAND_EVENTS, tick, units } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, Command, IslandEvent, TileId, World } from '@civilarium/contracts';
-import { applyCommand, balance, createVillage, HALL, knownFromStart, openTreasury, reserveOf, runUntil, TREASURY } from '@civilarium/sim-core';
+import { applyCommand, balance, createVillage, EVENTS, HALL, knownFromStart, openStocks, openTreasury, reserveOf, runUntil, TREASURY } from '@civilarium/sim-core';
 import { expect, test } from 'vitest';
 import { eligibleEvents, islandEvents } from '../island-events.ts';
 import { citizenRules } from '../rules.ts';
@@ -9,8 +9,8 @@ import { citizenRules } from '../rules.ts';
 
 /** The month close at the end of `day`. */
 const atClose = (world: World, day: number) => { world.tick = tick(firstTickOfDay(gameDay(day)) + 3); };
-const fresh = (day = 60): World => {
-  const world = createVillage('aurel');
+const fresh = (day = 60, seed = 'aurel'): World => {
+  const world = createVillage(seed);
   atClose(world, day);
   return world;
 };
@@ -39,7 +39,12 @@ const freeCell = (world: World): number => {
 
 /** For each event, a world where its trigger holds and one where it does not. */
 const cases: Readonly<Record<IslandEvent, () => [World, World]>> = {
-  drought: () => [fresh(330), fresh(300)],
+  // Phase 5 Task 6: a year-2 day 330 on a seed whose 0.15 draw passes; Aurel's benchmark year never qualifies.
+  drought: () => {
+    const yes = Array.from({ length: 60 }, (_, i) => fresh(690, `balance-${i + 1}`)).find((w) => eligible(w, 'drought'));
+    if (!yes) throw new Error('no drought in 60 seeds');
+    return [yes, fresh(330)];
+  },
   flood: () => {
     const yes = fresh();
     yes.edges = yes.edges.map((e, i) => (i === 0 ? { ...e, mode: 'bridge' } : e));
@@ -52,9 +57,11 @@ const cases: Readonly<Record<IslandEvent, () => [World, World]>> = {
     no.buildings = no.buildings.map((b) => (b.type === 'farm' ? { ...b, assignedIds: [] } : b));
     return [fresh(), no];
   },
+  // Phase 5 Task 6: low fish reads the stock, below half its capacity.
   lowFish: () => {
     const yes = fresh();
     add(yes, 'dock', freeCell(yes), 1);
+    openStocks(yes, { fish: units(400) });
     const no = fresh();
     remove(no, 'dock');
     return [yes, no];
@@ -169,12 +176,14 @@ test('a fired event waits 12 months before it can fire again', () => {
   const world = busy();
   atClose(world, 60);
   islandEvents(world);
-  const first = world.proposals[0];
+  // Phase 5 Task 6: an event that happens to the island leaves a fact and no proposal, so read what fired from the facts.
+  const fired = () => world.events.filter((e) => e.kind === 'island-event');
+  const first = fired()[0];
   if (!first) throw new Error('nothing fired');
   for (let day = 90; day <= 390; day += DAYS_PER_MONTH) {
     atClose(world, day);
     islandEvents(world);
-    const again = world.proposals.some((p) => p.event === first.event && p.tick !== first.tick);
+    const again = fired().some((e) => e.measurements['event'] === first.measurements['event'] && e.tick === world.tick);
     expect([day, again]).toEqual([day, day - 60 >= 360 ? again : false]);
   }
 });
@@ -218,6 +227,8 @@ test('accepting the trading visitor trades 5 coins from the treasury for 10 food
 test('an unanswered proposal lapses at the next month close as declined', () => {
   const world = busy();
   atClose(world, 60);
+  // Phase 5 Task 6: only offers make proposals, so the events that simply happen are cooling down here.
+  world.lastFired = Object.fromEntries(ISLAND_EVENTS.filter((e) => !EVENTS[e].answered).map((e) => [e, world.tick]));
   islandEvents(world);
   expect(world.proposals.length).toBe(1);
   atClose(world, 90);

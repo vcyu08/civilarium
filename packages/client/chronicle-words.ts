@@ -25,6 +25,22 @@ const eventTitles: Readonly<Record<IslandEvent, string>> = {
   hearing: 'A hearing', feast: 'A feast', extraPlace: 'An extra student place',
 };
 
+/** Phase 5 Task 6: what an event that happens to the island did; the offers wait for an answer instead. */
+function struck(event: IslandEvent, m: Readonly<Record<string, number>>, place: (id: number | undefined) => string): string {
+  const days = m['days'] ?? 0;
+  switch (event) {
+    case 'drought': return `: every farm yields ${m['cut'] ?? 0}% less for ${days} days.`;
+    case 'flood': return `: a bridge is closed for ${days} days.`;
+    case 'richSoil': return `: one farm yields 15% more for ${days} days.`;
+    case 'bareHillside': return `: the farm beside the camp yields 10% less for ${days} days.`;
+    case 'lowFish': return `: the docks land half their catch for ${days} days.`;
+    case 'unmetWater': return `: illness is twice as likely for ${days} days.`;
+    case 'busyWorkshop': return ': the workshop saves one wood at its next cycle.';
+    case 'forestRenewal': return `: ${amount(m['restored'] ?? 0)} trees grow back.`;
+    default: void place; return ', waiting for an answer.';
+  }
+}
+
 /** What a workplace makes, for the labor effect (decision 11: farms, docks and wells). */
 const made: Readonly<Partial<Record<BuildingType, string>>> = { farm: 'food', dock: 'food', well: 'water' };
 
@@ -60,7 +76,10 @@ export function entryText(entry: ChronicleEntry, world: WorldView): string {
       const key = POLICY_KEYS[m['policy'] ?? 0];
       return `${key ? policyNames[key] : 'A policy'} changed from ${m['was'] ?? 0} to ${m['value'] ?? 0}.`;
     }
-    case 'island-event': return `${eventTitles[ISLAND_EVENTS[m['event'] ?? 0] ?? 'hearing']}, waiting for an answer.`;
+    case 'island-event': {
+      const event = ISLAND_EVENTS[m['event'] ?? 0] ?? 'hearing';
+      return `${eventTitles[event]}${struck(event, m, place)}`;
+    }
     case 'event-answer': {
       const title = eventTitles[ISLAND_EVENTS[m['event'] ?? 0] ?? 'hearing'];
       return `${title}: ${m['lapsed'] === 1 ? 'no answer, so it lapsed' : m['accept'] === 1 ? 'accepted' : 'declined'}.`;

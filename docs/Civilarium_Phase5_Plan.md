@@ -72,7 +72,7 @@ The preview shows the fish stock's projected path before you place a dock or cha
 Fish and forest stocks over time, happiness beside trust, and the island's visible cues: fewer fish shadows and gulls as fish fall, and trees by forest stock.
 **Done when:** the panel's numbers match the ledger, the tree count follows the stock, and every control is reachable by keyboard.
 
-### 6. The eight remaining events
+### 6. The eight remaining events ✅
 Drought, flood, rich soil, low fish, bare hillside, forest renewal, unmet water and the busy workshop now fire.
 **Done when:** each fires under its trigger in a scripted island and its effect is measured. Benchmark suppression and the 12-month cooldown still hold.
 

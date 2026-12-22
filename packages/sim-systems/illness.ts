@@ -1,6 +1,6 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World, WorldView } from '@civilarium/contracts';
-import { clinicCovered, ILLNESS, livingCitizens, randomFraction, seedKey, streams } from '@civilarium/sim-core';
+import { clinicCovered, ILLNESS, livingCitizens, randomFraction, seedKey, streams, activeEffects } from '@civilarium/sim-core';
 import { die } from './death.ts';
 
 // M15 illness. Draws are keyed by seed, the illness stream, the tick, the citizen and a draw index (TDD section 03),
@@ -30,6 +30,13 @@ export function monthConditions(world: WorldView): MonthConditions {
   return { waterShort: recent.some((s) => s.commodity === 'water'), foodUnmet: recent.some((s) => s.commodity === 'food') };
 }
 
+/** The month's risk, doubled while unmet water's event lasts (GDD section 05, Phase 5 Task 6). */
+export function illnessChance(world: WorldView): number {
+  const risk = illnessRisk(monthConditions(world));
+  const unmet = activeEffects(world, 'unmetWater')[0];
+  return unmet ? Math.min(PER, Math.floor((risk * unmet.permille) / 1000)) : risk;
+}
+
 const drawn = (world: WorldView, subject: number, draw: number, chance: number): boolean =>
   randomFraction(seedKey(world.seed), streams.illness, world.tick, subject, draw) < chance / PER;
 
@@ -41,7 +48,7 @@ export const coveredRisk = (chance: number): number => ILLNESS.baseRisk + Math.f
  * those it covers, home for the next 10 days.
  */
 export function fallIll(world: World): void {
-  const chance = illnessRisk(monthConditions(world));
+  const chance = illnessChance(world);
   const covered = clinicCovered(world);
   const until = firstTickOfDay(gameDay(dayOfTick(world.tick) + 1 + ILLNESS.days));
   const falling = new Set(livingCitizens(world)

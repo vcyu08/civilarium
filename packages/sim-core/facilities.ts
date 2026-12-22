@@ -7,6 +7,7 @@ import { isDiscovered } from './known.ts';
 import { balance, post } from './ledger.ts';
 import { livingCitizens } from './people.ts';
 import { shiftsAt } from './staffing.ts';
+import { workshopSaving } from './effects.ts';
 
 // Phase 3 Task 5: what the workshop and clinic do (GDD section 03). The granary is in capacityOf; the market's
 // matching comes with Task 7.
@@ -48,14 +49,17 @@ export function runWorkshops(world: World): Map<BuildingId, number> {
   for (const w of world.buildings.filter((b) => b.type === 'workshop')) {
     const farms = workshopFarms(world, w.id).filter((id) => !boosts.has(id));
     if (farms.length === 0 || !atWork(world, w.id)) continue;
-    if (balance(world, HALL, 'wood') < wood || balance(world, HALL, 'stone') < stone) continue;
+    // Phase 5 Task 6: a busy workshop saves one wood at its next cycle, then the saving is spent.
+    const saved = Math.min(wood, workshopSaving(world, w.id));
+    if (balance(world, HALL, 'wood') < wood - saved || balance(world, HALL, 'stone') < stone) continue;
     post(world, {
       causeId: `building:${w.id}`, recipeId: 'workshop',
       transfers: [
-        { source: HALL, destination: 'external:workshop', commodity: 'wood', quantity: milliunits(wood) },
+        ...(wood - saved > 0 ? [{ source: HALL, destination: 'external:workshop', commodity: 'wood', quantity: milliunits(wood - saved) } as const] : []),
         { source: HALL, destination: 'external:workshop', commodity: 'stone', quantity: milliunits(stone) },
       ],
     });
+    if (saved > 0) world.effects = world.effects.filter((e) => !(e.event === 'busyWorkshop' && e.buildingId === w.id));
     for (const id of farms) boosts.set(id, workshop.boost);
   }
   return boosts;

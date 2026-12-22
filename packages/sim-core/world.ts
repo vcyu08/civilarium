@@ -45,6 +45,7 @@ export function createWorld(seed: string): World {
       won: null,
     },
     harvestShortfalls: [],
+    effects: [],
     households: [],
     shortages: [],
   };

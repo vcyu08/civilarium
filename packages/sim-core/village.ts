@@ -8,6 +8,7 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
+import { expireEffects, yieldShare } from './effects.ts';
 import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel } from './ecology.ts';
 import { STOCK_NAMES } from '@civilarium/content';
 import { applyPolicies, marketDay } from './market.ts';
@@ -90,9 +91,13 @@ function produce(world: World): void {
     const bonus = bonusAt(world, building.type, recipe, building.tileId) + (watered.has(building.id) ? EFFECTS.irrigationBonus : 0);
     if (recipe.seam && labor > 0) openSeams(world, building);
     const seam = recipe.seam ? seamLeft(world, building.id) : null;
+    // A workshop's boost and an event's share both scale A (Phase 5 Task 6).
+    const share = yieldShare(world, building);
+    const boost = boosts.get(building.id);
     const made = dailyOutput(
       recipe, shiftsAt(world, building).length, day, building.remainder, labor,
-      bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1, boosts.get(building.id),
+      bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1,
+      share === 1000 ? boost : Math.floor(((boost ?? 1000) * share) / 1000),
     );
     return { building, recipe, seam, made };
   });
@@ -202,6 +207,7 @@ function arrive(world: World): void {
 
 /** Dawn's work on the land: routes reopen and finished construction opens (TDD section 03). */
 export function dawnWorks(world: World): void {
+  expireEffects(world);
   applyPolicies(world);
   reopenEdges(world);
   updateConstruction(world);
