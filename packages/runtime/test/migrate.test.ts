@@ -20,9 +20,8 @@ const played = (until: number): World => {
 
 /** A version-2 save as Phase 5 wrote it: no branchId, schema '2', its checksum over those bytes. */
 export function versionTwo(world: World): Save {
-  const copy: Partial<World> = structuredClone(world);
-  delete copy.branchId;
-  const snapshot = { ...copy, schemaVersion: '2' } as unknown as World;
+  const snapshot = Object.fromEntries(Object.entries(structuredClone(world)).filter(([key]) => key !== 'branchId')) as unknown as World;
+  Object.assign(snapshot, { schemaVersion: '2' });
   return { ...makeSave(world, 0), snapshot, checksum: stateHash(snapshot) };
 }
 
