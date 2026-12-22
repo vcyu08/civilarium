@@ -3,7 +3,10 @@
 // section 02 keeps out of saves, so the UI never needs rules of its own.
 export { SimLink } from './link.ts';
 export type { CommandContent } from './link.ts';
-export { openSimulation } from './open.ts';
+export { openLab, openSimulation } from './open.ts';
+export type { LabLink } from './open.ts';
+export type { ForecastRun, LabRequest, LabResponse } from './lab-protocol.ts';
+export type { PlanName, TrialOutcome } from '@civilarium/lab';
 export { speeds } from './pacer.ts';
 export type { Speed } from './pacer.ts';
 export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';

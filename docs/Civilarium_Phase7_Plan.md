@@ -113,7 +113,7 @@ None of these block Phase 7.
 ### 2. Plans of play ✅
 **Done when:** the five scripts are named and hashed, and each issues its commands only at tick boundaries. "As this branch did" reproduces the branch's own hash at its last save.
 
-### 3. The reference runner (exact)
+### 3. The reference runner (exact) ✅
 **Done when:**
 - 100 paths over ten years run in the lab worker while play continues.
 - Progress arrives after each chunk.

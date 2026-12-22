@@ -1,7 +1,7 @@
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { TileId, World } from '@civilarium/contracts';
-import { MemoryShelf, Session, SimLink } from '@civilarium/runtime';
-import type { Shelf, Speed } from '@civilarium/runtime';
+import { MemoryShelf, runForecastJob, SaveFile, Session, SimLink } from '@civilarium/runtime';
+import type { LabResponse, Shelf, Speed } from '@civilarium/runtime';
 import { createVillage, runUntil, stateHash, tileIdAt } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 
@@ -35,8 +35,7 @@ function open(shelf: Shelf) {
 
 /**
  * A07: a dock ordered on day 330 and replayed to day 450 at every speed. "A canceled forecast leaves the parent
- * unchanged": forecasts are Phase 7 (M11), so Phase 6 decision 7 proves it for its own cancelable job, the branch
- * comparison. PHASE-7: check it again for the forecast.
+ * unchanged": checked for the branch comparison (Phase 6 decision 7) and for the forecast itself (Phase 7 decision 10).
  */
 export async function a07Replay(): Promise<void> {
   const shelf = new MemoryShelf();
@@ -83,6 +82,18 @@ export async function a07Replay(): Promise<void> {
   if (game.link.comparison !== null) throw new Error('a canceled comparison still answered');
   if (stateHash(game.world()) !== parentHash) throw new Error('the canceled comparison changed the parent');
   if (JSON.stringify([await shelf.read(), await shelf.branches()]) !== stored) throw new Error('the canceled comparison changed storage');
+
+  // Phase 7 decision 10: a forecast from the day-330 save, paired, canceled after its first chunk.
+  const seen: LabResponse[] = [];
+  let canceled = false;
+  await runForecastJob(new SaveFile(shelf), {
+    type: 'Forecast', jobId: 1, place: { branchId: 'main', slot: from.slot }, plans: ['hold-course', 'as-branch'], paths: 100, years: 1, forecastNumber: 1,
+  }, (response) => { seen.push(response); if (response.type === 'Progress') canceled = true; }, () => canceled, () => 0);
+  const last = seen.at(-1);
+  if (last?.type !== 'Forecast') throw new Error(`the forecast did not answer: ${last?.type === 'Fault' ? last.message : 'nothing'}`);
+  if (last.run.done !== 10 || last.run.canceledTrials !== 180) throw new Error(`the canceled forecast kept ${last.run.done} pairs`);
+  if (stateHash(game.world()) !== parentHash) throw new Error('the canceled forecast changed the parent');
+  if (JSON.stringify([await shelf.read(), await shelf.branches()]) !== stored) throw new Error('the canceled forecast changed storage');
 }
 
 /** Waits a macrotask at a time, so the worker's job and the requests interleave as they would across postMessage. */

@@ -1,3 +1,4 @@
+import type { LabRequest, LabResponse } from './lab-protocol.ts';
 import { SimLink } from './link.ts';
 import type { Response } from './protocol.ts';
 
@@ -20,4 +21,17 @@ export function openSimulation(onPacket: (response: Response) => void, database 
     take({ type: 'Fault', sessionId, revision: 0, message: event.message || 'the simulation worker failed to start', fatal: true });
   };
   return link;
+}
+
+/** Phase 7 Task 3 (decision 4): the lab worker, reading saves from the same database as the game. */
+export interface LabLink {
+  readonly send: (request: LabRequest) => void;
+  readonly close: () => void;
+}
+
+export function openLab(onPacket: (response: LabResponse) => void, database = 'civilarium'): LabLink {
+  const worker = new Worker(new URL('./lab-worker.ts', import.meta.url), { type: 'module', name: database });
+  worker.onmessage = (event: MessageEvent<LabResponse>) => { onPacket(event.data); };
+  worker.onerror = (event) => { onPacket({ type: 'Fault', jobId: -1, message: event.message || 'the lab worker failed to start' }); };
+  return { send: (request) => { worker.postMessage(request); }, close: () => { worker.terminate(); } };
 }

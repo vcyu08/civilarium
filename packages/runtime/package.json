@@ -5,5 +5,5 @@
   "type": "module",
   "exports": { ".": "./index.ts", "./messages": "./messages.ts" },
   "scripts": { "typecheck": "tsc --noEmit" },
-  "dependencies": { "@civilarium/contracts": "workspace:*", "@civilarium/sim-core": "workspace:*", "@civilarium/sim-systems": "workspace:*" }
+  "dependencies": { "@civilarium/contracts": "workspace:*", "@civilarium/lab": "workspace:*", "@civilarium/sim-core": "workspace:*", "@civilarium/sim-systems": "workspace:*" }
 }

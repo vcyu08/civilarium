@@ -269,6 +269,9 @@ importers:
       '@civilarium/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@civilarium/lab':
+        specifier: workspace:*
+        version: link:../lab
       '@civilarium/sim-core':
         specifier: workspace:*
         version: link:../sim-core

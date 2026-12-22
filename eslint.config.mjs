@@ -44,7 +44,7 @@ export default tseslint.config(
   boundary(['packages/sim-systems/**'], ['@civilarium/contracts', '@civilarium/sim-core']),
   // Phase 7 decision 4: the lab runs the headless engine and nothing else.
   boundary(['packages/lab/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
-  boundary(['packages/runtime/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
+  boundary(['packages/runtime/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/lab']),
   boundary(
     ['packages/client/**'],
     ['@civilarium/contracts', '@civilarium/runtime/messages', 'react', 'react-dom/client', 'three'],
