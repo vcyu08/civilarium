@@ -21,3 +21,5 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - run: xvfb-run --auto-servernum pnpm test:browsers
+      # Phase 9 Task 7: the built game loads and plays offline, and a new build replaces the cached one.
+      - run: xvfb-run --auto-servernum pnpm test:offline

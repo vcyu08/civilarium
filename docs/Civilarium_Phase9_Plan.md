@@ -168,7 +168,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 ### 6. The earlier accessibility gaps ✅
 **Done when:** 200% zoom, text spacing, every panel at 320 px and the narrow bottom sheet pass the audit.
 
-### 7. The offline build
+### 7. The offline build ✅
 **Done when:** after one visit, the game loads and plays with the network off in three engines, and a new build replaces the cached one.
 
 ### 8. Prior-version saves (A12)

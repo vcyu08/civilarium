@@ -7,12 +7,13 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "vite packages/client",
-    "build": "vite build packages/client",
+    "dev": "vite",
+    "build": "vite build",
     "typecheck": "tsc --noEmit && pnpm -r run typecheck",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:browsers": "vitest run --config vitest.browser.config.ts",
+    "test:offline": "node tools/offline/run.ts",
     "check:safari": "vite tools/browser-check --host 127.0.0.1",
     "fixtures": "node tools/headless/run.ts",
     "sweep": "for i in 0 1 2 3 4 5 6; do node tools/headless/sweep-run.ts $i & done; wait; node tools/headless/sweep-report.ts",
