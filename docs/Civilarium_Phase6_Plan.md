@@ -124,4 +124,4 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 - [x] Older-schema saves migrate one step at a time; other rules and future versions are never silently changed
 - [ ] Accessibility audit written and passed, reviewed by you
 - [ ] Newcomer test run by you on touch and desktop
-- [ ] Phase 7 plan written
+- [x] Phase 7 plan written
