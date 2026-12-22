@@ -27,7 +27,7 @@ type RequestBody =
 export type Request = RequestBody & Packet;
 
 /** Never sent in a delta: the first four never change, and the rest only grow, so their new entries are sent instead. */
-type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
+type Unsent = 'schemaVersion' | 'branchId' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
 export type Changes = Partial<Omit<World, Unsent>>;
 
 type ResponseBody =

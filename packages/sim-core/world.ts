@@ -9,7 +9,8 @@ export function createWorld(seed: string): World {
   const map = createIsland(seed);
   return {
     // Version 2 added citizens and households (Phase 2).
-    schemaVersion: '2',
+    schemaVersion: '3',
+    branchId: 'main',
     rulesHash,
     seed,
     map,

@@ -47,7 +47,7 @@ None of these block Phase 6.
 
 ## Tasks
 
-### 1. Branch lineage
+### 1. Branch lineage ✅
 The world gains branchId, and a Branch store holds the TDD's record. Schema version 3.
 **Done when:** forking at a save creates a branch whose parent, forkTick, snapshotHash, rulesHash and commandCursor match the save. The parent's saves and log are unchanged byte for byte. IDs continue without reuse.
 

@@ -72,10 +72,11 @@ export interface Shortage {
 
 /**
  * The authoritative state (TDD section 02). Only sim-core changes it, and only through the clock and ledger.
- * PHASE-6: branchId joins it with branches.
  */
 export interface World {
   readonly schemaVersion: string;
+  /** The branch this world belongs to: 'main' for a new game, and a fork's own ID after it (Phase 6 Task 1). */
+  readonly branchId: string;
   /** The engine and balance tables this world runs on. */
   readonly rulesHash: string;
   readonly seed: string;
@@ -203,3 +204,19 @@ export type WorldView = Readonly<Omit<World, 'accounts' | 'ledger' | 'buildings'
   readonly discoveries: readonly Discovery[];
   readonly pendingPolicy: Readonly<Partial<Policy>>;
 };
+
+/**
+ * TDD section 02's Branch record: a fork of the game at a save, never changed after it is made (Phase 6 decision 1).
+ * Its log is the parent's first `commandCursor` commands, then its own.
+ */
+export interface Branch {
+  readonly id: string;
+  /** Null only for a root; 'main' has no record of its own. */
+  readonly parentId: string | null;
+  readonly forkTick: Tick;
+  /** The checksum of the parent's save it was forked from. */
+  readonly snapshotHash: string;
+  readonly rulesHash: string;
+  readonly commandCursor: number;
+  readonly scenario: readonly string[];
+}

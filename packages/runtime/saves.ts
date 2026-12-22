@@ -1,14 +1,15 @@
-import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 import { rulesHash, stateHash } from '@civilarium/sim-core';
 import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
+import { MAIN } from './shelf.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
 const SLOTS = [0, 1, 2] as const;
-/** Version 2 added citizens and households. PHASE-6: migrating older saves; until then they are refused, untouched. */
-const SCHEMA_VERSION = 2;
+/** Version 2 added citizens and households, version 3 the branch ID. PHASE-6: migrating older saves (Task 7); until then they are refused, untouched. */
+const SCHEMA_VERSION = 3;
 
 /** Copies the world, so play can go on while the save is written. */
 export function makeSave(world: World, logCursor: number, checksum = stateHash(world)): Save {
@@ -31,43 +32,70 @@ function problemWith(save: Save): string | null {
 
 type Summary = Pick<Save, 'tick' | 'logCursor'>;
 
-/** Decides which save goes where (TDD section 10). Calls must not overlap. */
+/**
+ * Decides which save goes where (TDD section 10), on the branch in play. Calls must not overlap. Other branches are
+ * only read, for the commands a fork shares with its parent (Phase 6 Task 1).
+ */
 export class SaveFile {
   readonly #shelf: Shelf;
-  /** What the shelf holds, so writing a save does not read three others. */
+  /** The branch in play, once read from the shelf, and what it holds, so writing a save does not read three others. */
+  #branch: string | null = null;
   #index: { readonly slots: Map<number, Summary>; active: number | null } | null = null;
+  /** A change of branch still being stored. */
+  #pending: Promise<void> = Promise.resolve();
 
   constructor(shelf: Shelf) {
     this.#shelf = shelf;
   }
 
+  async #current(): Promise<string> {
+    await this.#pending;
+    this.#branch ??= (await this.#shelf.branches()).current;
+    return this.#branch;
+  }
+
+  /** The branch in play. */
+  async branch(): Promise<string> {
+    return this.#current();
+  }
+
+  /** Puts another branch in play; the shelf remembers it for the next opening. */
+  use(branch: string): void {
+    this.#branch = branch;
+    this.#index = null;
+    this.#pending = this.#pending.then(() => this.#shelf.apply({ current: branch }));
+  }
+
   async #load(): Promise<{ readonly slots: Map<number, Summary>; active: number | null }> {
+    const branch = await this.#current();
     if (this.#index) return this.#index;
-    const { saves, active } = await this.#shelf.read();
+    const { saves, active } = await this.#shelf.read(branch);
     this.#index = { slots: new Map(saves.map(({ slot, save }) => [slot, { tick: save.tick, logCursor: save.logCursor }])), active };
     return this.#index;
   }
 
   /** Writes new log entries and perhaps a save in one transaction. The save is read back before it becomes active. */
   async write(from: number, entries: readonly LoggedCommand<Command>[], save?: Save): Promise<void> {
+    const branch = await this.#current();
     if (!save) {
-      if (entries.length > 0) await this.#shelf.apply({ append: { from, entries } });
+      if (entries.length > 0) await this.#shelf.apply({ branch, append: { from, entries } });
       return;
     }
     const index = await this.#load();
     const age = (slot: number): number => index.slots.get(slot)?.tick ?? -1;
     // The active save must survive a failed write, so the oldest of the others makes way. An empty slot goes first.
     const [slot = 0] = SLOTS.filter((s) => s !== index.active).sort((a, b) => age(a) - age(b) || a - b);
-    await this.#shelf.apply({ append: { from, entries }, save: { slot, save } });
+    await this.#shelf.apply({ branch, append: { from, entries }, save: { slot, save } });
     index.slots.set(slot, { tick: save.tick, logCursor: save.logCursor });
-    const stored = await this.#shelf.readSave(slot);
+    const stored = await this.#shelf.readSave(slot, branch);
     if (!stored || problemWith(stored) !== null) throw new Error('the save could not be read back');
-    await this.#shelf.apply({ active: slot });
+    await this.#shelf.apply({ branch, active: slot });
     index.active = slot;
   }
 
-  /** Drops what came after a point in the game: the commands from a position on, and every save made later. */
+  /** Drops what came after a point in the game on this branch: its own commands from a position on, and later saves. */
   async truncate(commands: number, after: Tick): Promise<void> {
+    const branch = await this.#current();
     const index = await this.#load();
     const dropSlots = SLOTS.filter((slot) => {
       const save = index.slots.get(slot);
@@ -76,27 +104,41 @@ export class SaveFile {
     for (const slot of dropSlots) index.slots.delete(slot);
     const [latest = null] = [...index.slots].sort(([, a], [, b]) => b.tick - a.tick).map(([slot]) => slot);
     const active = index.active !== null && index.slots.has(index.active) ? index.active : latest;
-    await this.#shelf.apply({ keepCommands: commands, dropSlots, active });
+    await this.#shelf.apply({ branch, keepCommands: commands, dropSlots, active });
     index.active = active;
   }
 
+  /** A new game: every branch goes, and play starts on main. */
   async clear(): Promise<void> {
+    await this.#pending;
     await this.#shelf.apply({ clear: true });
+    this.#branch = MAIN;
     this.#index = { slots: new Map(), active: null };
   }
 
-  /** The ticks of the usable saves, newest first. */
+  /** The ticks of the usable saves on this branch, newest first. */
   async ticks(): Promise<Tick[]> {
-    const { saves } = await this.#shelf.read();
+    const { saves } = await this.#shelf.read(await this.#current());
     return [...new Set(saves.filter(({ save }) => problemWith(save) === null).map(({ save }) => save.tick))].sort((a, b) => b - a);
   }
 
+  /** A branch's whole log: its parent's first `commandCursor` commands, then its own, up to the first hole. */
+  async #log(branch: string, branches: readonly Branch[]): Promise<LoggedCommand<Command>[]> {
+    const { commands, commandsFrom } = await this.#shelf.read(branch);
+    const record = branches.find((b) => b.id === branch);
+    const prefix = record?.parentId == null ? [] : (await this.#log(record.parentId, branches)).slice(0, record.commandCursor);
+    // A parent cut short cannot lend the commands the fork was made with.
+    return prefix.length === commandsFrom ? [...prefix, ...commands] : prefix;
+  }
+
   /**
-   * Finds the nearest usable save at or before a tick, or the active one. A save that fails its checks is passed over
-   * but never deleted. If none is left, the first one's problem is the reason given.
+   * Finds the nearest usable save at or before a tick, or the active one, with the branch's whole log. A save that
+   * fails its checks is passed over but never deleted. If none is left, the first one's problem is the reason given.
    */
   async load(before?: Tick): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
-    const { saves, active, commands } = await this.#shelf.read();
+    const branch = await this.#current();
+    const { saves, active } = await this.#shelf.read(branch);
+    const commands = await this.#log(branch, (await this.#shelf.branches()).branches);
     const inOrder = saves
       .filter(({ save }) => before === undefined || save.tick <= before)
       .sort((a, b) => (before === undefined ? Number(b.slot === active) - Number(a.slot === active) : 0)
@@ -110,5 +152,26 @@ export class SaveFile {
       reason ??= problem;
     }
     throw new Error(reason ?? NO_SAVED_GAME);
+  }
+
+  /**
+   * Phase 6 Task 1: forks the game at a save of the branch in play. The new branch records the save's tick, checksum,
+   * rules and log position; its world is the save's, on the new branch, with entity IDs continuing from it. The fork's
+   * first save and the record are written together, and the fork is put in play. The parent is never written again.
+   */
+  async fork(save: Save): Promise<{ readonly branch: Branch; readonly world: World }> {
+    const parentId = await this.#current();
+    const { branches } = await this.#shelf.branches();
+    const branch: Branch = {
+      id: `b${branches.length + 2}`, parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: save.contentHash,
+      commandCursor: save.logCursor, scenario: [],
+    };
+    const world: World = { ...structuredClone(save.snapshot), branchId: branch.id };
+    await this.#shelf.apply({
+      addBranch: branch, current: branch.id, branch: branch.id, save: { slot: SLOTS[0], save: makeSave(world, save.logCursor) }, active: SLOTS[0],
+    });
+    this.#branch = branch.id;
+    this.#index = { slots: new Map([[SLOTS[0], { tick: save.tick, logCursor: save.logCursor }]]), active: SLOTS[0] };
+    return { branch, world: structuredClone(world) };
   }
 }

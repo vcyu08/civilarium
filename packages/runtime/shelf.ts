@@ -1,4 +1,4 @@
-import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 
 /** TDD section 10. */
 export interface Save {
@@ -12,17 +12,29 @@ export interface Save {
   readonly checksum: string;
 }
 
+/** The root branch. A new game starts on it, and it has no Branch record. */
+export const MAIN = 'main';
+
+/** One branch's saves and its own commands. */
 export interface Stored {
   readonly saves: readonly { readonly slot: number; readonly save: Save }[];
   readonly active: number | null;
+  /** The branch's own commands, from position `commandsFrom` on; before that they are its parent's. */
   readonly commands: readonly LoggedCommand<Command>[];
+  readonly commandsFrom: number;
 }
 
 /** Parts are applied in this order, and all of them or none. */
 export interface Change {
-  /** Empties everything first. */
+  /** Empties everything first: every branch, its record and its saves. */
   readonly clear?: boolean;
-  /** Drops the commands from this position on. */
+  /** Records a new branch (Phase 6 Task 1). Records are never changed afterwards. */
+  readonly addBranch?: Branch;
+  /** The branch in play when the game is next opened. */
+  readonly current?: string;
+  /** The branch the parts below change; MAIN when absent. */
+  readonly branch?: string;
+  /** Drops the branch's own commands from this position on. */
   readonly keepCommands?: number;
   readonly dropSlots?: readonly number[];
   readonly append?: { readonly from: number; readonly entries: readonly LoggedCommand<Command>[] };
@@ -32,42 +44,84 @@ export interface Change {
 
 /** Where saves are kept. It only stores; SaveFile decides what to store. */
 export interface Shelf {
-  read(): Promise<Stored>;
-  readSave(slot: number): Promise<Save | null>;
+  read(branch?: string): Promise<Stored>;
+  readSave(slot: number, branch?: string): Promise<Save | null>;
   apply(change: Change): Promise<void>;
+  /** Every branch record, in the order made, and the branch in play. */
+  branches(): Promise<{ readonly branches: readonly Branch[]; readonly current: string }>;
 }
+
+/** The position a branch's own commands start from: its fork's log position, 0 for main. */
+export const commandsFromOf = (branches: readonly Branch[], branch: string): number =>
+  branches.find((b) => b.id === branch)?.commandCursor ?? 0;
+
+/** Commands kept from `from`, up to the first hole: a hole would shift every later command. */
+export function contiguous<T>(from: number, entries: readonly (readonly [number, T])[]): T[] {
+  const sorted = [...entries].sort(([a], [b]) => a - b);
+  const hole = sorted.findIndex(([position], i) => position !== from + i);
+  return (hole === -1 ? sorted : sorted.slice(0, hole)).map(([, entry]) => entry);
+}
+
+interface Lane {
+  readonly saves: Map<number, Save>;
+  readonly commands: Map<number, LoggedCommand<Command>>;
+  active: number | null;
+}
+const lane = (): Lane => ({ saves: new Map(), commands: new Map(), active: null });
 
 /** For headless runs and tests. */
 export class MemoryShelf implements Shelf {
-  #saves = new Map<number, Save>();
-  #commands: LoggedCommand<Command>[] = [];
-  #active: number | null = null;
+  #lanes = new Map<string, Lane>();
+  #branches: Branch[] = [];
+  #current = MAIN;
 
-  read(): Promise<Stored> {
-    const saves = [...this.#saves].sort(([a], [b]) => a - b).map(([slot, save]) => ({ slot, save }));
-    return Promise.resolve(structuredClone({ saves, active: this.#active, commands: this.#commands }));
+  #lane(branch: string): Lane {
+    let found = this.#lanes.get(branch);
+    if (!found) {
+      found = lane();
+      this.#lanes.set(branch, found);
+    }
+    return found;
   }
 
-  readSave(slot: number): Promise<Save | null> {
-    return Promise.resolve(structuredClone(this.#saves.get(slot) ?? null));
+  read(branch = MAIN): Promise<Stored> {
+    const { saves, commands, active } = this.#lanes.get(branch) ?? lane();
+    const from = commandsFromOf(this.#branches, branch);
+    return Promise.resolve(structuredClone({
+      saves: [...saves].sort(([a], [b]) => a - b).map(([slot, save]) => ({ slot, save })),
+      active,
+      commands: contiguous(from, [...commands]),
+      commandsFrom: from,
+    }));
+  }
+
+  readSave(slot: number, branch = MAIN): Promise<Save | null> {
+    return Promise.resolve(structuredClone(this.#lanes.get(branch)?.saves.get(slot) ?? null));
   }
 
   apply(change: Change): Promise<void> {
-    const { clear, keepCommands, dropSlots = [], append, save, active } = structuredClone(change);
-    if (clear) { this.#saves.clear(); this.#commands = []; this.#active = null; }
-    if (keepCommands !== undefined) this.#commands = this.#commands.slice(0, keepCommands);
-    for (const slot of dropSlots) this.#saves.delete(slot);
-    append?.entries.forEach((entry, i) => { this.#commands[append.from + i] = entry; });
-    if (save) this.#saves.set(save.slot, save.save);
-    if (active !== undefined) this.#active = active;
+    const { clear, addBranch, current, branch = MAIN, keepCommands, dropSlots = [], append, save, active } = structuredClone(change);
+    if (clear) { this.#lanes.clear(); this.#branches = []; this.#current = MAIN; }
+    if (addBranch) this.#branches.push(addBranch);
+    if (current !== undefined) this.#current = current;
+    const target = this.#lane(branch);
+    if (keepCommands !== undefined) for (const position of [...target.commands.keys()]) if (position >= keepCommands) target.commands.delete(position);
+    for (const slot of dropSlots) target.saves.delete(slot);
+    append?.entries.forEach((entry, i) => { target.commands.set(append.from + i, entry); });
+    if (save) target.saves.set(save.slot, save.save);
+    if (active !== undefined) target.active = active;
     return Promise.resolve();
+  }
+
+  branches(): Promise<{ readonly branches: readonly Branch[]; readonly current: string }> {
+    return Promise.resolve(structuredClone({ branches: this.#branches, current: this.#current }));
   }
 
   copy(): MemoryShelf {
     const copy = new MemoryShelf();
-    copy.#saves = structuredClone(this.#saves);
-    copy.#commands = structuredClone(this.#commands);
-    copy.#active = this.#active;
+    copy.#lanes = structuredClone(this.#lanes);
+    copy.#branches = structuredClone(this.#branches);
+    copy.#current = this.#current;
     return copy;
   }
 }

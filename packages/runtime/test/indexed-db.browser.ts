@@ -3,7 +3,7 @@ import { tick } from '@civilarium/contracts';
 import { createVillage, stateHash } from '@civilarium/sim-core';
 import { IndexedDbShelf } from '../indexed-db.ts';
 import { openSimulation } from '../messages.ts';
-import { makeSave } from '../saves.ts';
+import { makeSave, SaveFile } from '../saves.ts';
 import type { Shelf } from '../shelf.ts';
 import { at, connect, worldOf } from './connect.ts';
 
@@ -59,4 +59,21 @@ test('the real worker keeps its saves after it is closed', { timeout: 30_000 }, 
     link.restore({ replay: true });
   });
   expect(built).toBe(1);
+});
+
+// Phase 6 Task 1: a fork lives beside main in the same stores and never touches main's records.
+test('a fork in IndexedDB leaves main byte for byte, and trimming main never reaches the fork', async () => {
+  const shelf = new IndexedDbShelf(`test-${crypto.randomUUID()}`);
+  const file = new SaveFile(shelf);
+  const entry = (seq: number) => ({ tick: tick(seq), command: { type: 'CancelProject', seq, tick: tick(seq), queueId: 5, targetRevision: 0 } }) as never;
+  await file.write(0, [entry(1), entry(2)], makeSave(createVillage('aurel'), 2));
+  const before = JSON.stringify(await shelf.read());
+  const { branch } = await file.fork((await file.load()).save);
+  await file.write(2, [entry(3)]);
+  expect(JSON.stringify(await shelf.read())).toBe(before);
+  expect(await shelf.branches()).toEqual({ branches: [branch], current: branch.id });
+  expect((await file.load()).commands.map((c) => c.command.seq)).toEqual([1, 2, 3]);
+  // Main's own keys are numbers; cutting its log from position 0 leaves the fork's commands where they are.
+  await shelf.apply({ keepCommands: 0 });
+  expect((await shelf.read(branch.id)).commands).toHaveLength(1);
 });
