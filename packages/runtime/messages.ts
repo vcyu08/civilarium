@@ -19,6 +19,9 @@ export { ROOT } from './saves.ts';
 export type { Comparison, Place } from './compare.ts';
 export type { DayPoint } from '@civilarium/sim-core';
 export { dailySeries, DRY_SEASON, LAB_GROUPS, laboratorySeries } from '@civilarium/sim-core';
+// Phase 8 Task 7: the treaty details read the public view and score the reviews as M07 does.
+export { discountedReturn, publicView, RULES as STOCK_RULES } from '@civilarium/sim-core';
+export type { PublicView } from '@civilarium/sim-core';
 export type { LabGroup, LabSeries } from '@civilarium/sim-core';
 export {
   ageInYears, budgetView, canonicalText, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,

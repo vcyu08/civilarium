@@ -157,7 +157,7 @@ None of these block Phase 8.
 ### 6. Public information only (RV2) ✅
 **Done when:** RV2 passes. Changing every private input leaves the rival's choices and genes unchanged.
 
-### 7. Reputation and treaty details
+### 7. Reputation and treaty details ✅
 **Done when:** the rival panel shows both review histories, both trusts, the aquifer and the scores, by keyboard, each with a text equivalent.
 
 ### 8. M06 development, the prototype form

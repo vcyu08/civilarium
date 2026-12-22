@@ -34,6 +34,10 @@ interface Props {
   /** Phase 7 Task 9: the Water reading opens the water panel and its overlay. */
   readonly waterOpen: boolean;
   readonly onWater: (event: MouseEvent<HTMLElement>) => void;
+  /** Phase 8 Task 7: only a rival game has a village upriver to open. */
+  readonly hasRival: boolean;
+  readonly rivalOpen: boolean;
+  readonly onRival: (event: MouseEvent<HTMLElement>) => void;
   /** Phase 7 Task 8. */
   readonly laboratoryOpen: boolean;
   readonly onLaboratory: (event: MouseEvent<HTMLElement>) => void;
@@ -54,7 +58,7 @@ const LOW_DAYS = 5;
 
 export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
-  chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater,
+  chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater, hasRival, rivalOpen, onRival,
 }: Props) {
   const studying = researchView(world).find((v) => v.chosen);
   const purse = budgetView(world).treasury;
@@ -78,6 +82,11 @@ export function TopStrip({
         <Button className="reading" aria-expanded={chronicleOpen} onClick={onChronicle}>
           <span>Chronicle</span> <b>read</b>
         </Button>
+        {hasRival && (
+          <Button className="reading" aria-expanded={rivalOpen} onClick={onRival}>
+            <span>Upriver</span> <b>village</b>
+          </Button>
+        )}
         <Button className="reading" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
           <span>Laboratory</span> <b>records</b>
         </Button>

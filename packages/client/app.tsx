@@ -26,6 +26,7 @@ import { ForecastView } from './forecast-view.tsx';
 import { LaboratoryPanel } from './laboratory-panel.tsx';
 import { overlayFor } from './overlays.ts';
 import { WaterPanel } from './water-panel.tsx';
+import { RivalPanel } from './rival-panel.tsx';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
@@ -47,7 +48,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory', 'rival']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -366,6 +367,9 @@ export function App({ database, opening, recorder }: {
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
             waterOpen={mode.kind === 'water'}
             onWater={(event) => { if (mode.kind === 'water') close(); else begin({ kind: 'water' }, event); }}
+            hasRival={world.rival !== undefined}
+            rivalOpen={mode.kind === 'rival'}
+            onRival={(event) => { if (mode.kind === 'rival') close(); else begin({ kind: 'rival' }, event); }}
             laboratoryOpen={mode.kind === 'laboratory'}
             onLaboratory={(event) => { if (mode.kind === 'laboratory') close(); else begin({ kind: 'laboratory' }, event); }}
             chronicleOpen={mode.kind === 'chronicle'}
@@ -402,6 +406,7 @@ export function App({ database, opening, recorder }: {
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'water' && <WaterPanel world={world} onCommand={send} />}
+              {mode.kind === 'rival' && <RivalPanel world={world} />}
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}
