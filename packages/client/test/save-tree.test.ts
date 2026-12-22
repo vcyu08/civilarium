@@ -21,3 +21,16 @@ test('branches nest under their parents, with labels a listener can follow', () 
   expect(tree.children[0]?.children.map((c) => [c.label, c.playing])).toEqual([['Branch 3, from Day 351', true]]);
   expect(tree.children[0]?.saves.map((s) => s.label)).toEqual(['Start, Day 331']);
 });
+
+// Phase 6 Task 6: the chronicle shows the bookmarks of the history in play: this branch up to today, and each
+// ancestor up to where this line left it.
+test("a history's bookmarks: this branch's and its ancestors' before each fork, none from other futures or later", async () => {
+  const { historyBookmarks } = await import('../save-tree.ts');
+  const entries = [
+    entry('main', 100, 1000, 'Early'), entry('main', 101, 1320, 'Before the drought'), entry('main', 102, 1600, 'Main later'),
+    entry('b2', 100, 1500, 'On two'), entry('b2', 101, 2000, 'Tomorrow'), entry('b4', 100, 1500, 'Other future'), entry('b2', 0, 1400),
+  ];
+  const lineage = [branch('b2', 'main', 1320), branch('b4', 'main', 1320)];
+  expect(historyBookmarks(lineage, entries, 'b2', 1800 as never).map((e) => e.name)).toEqual(['On two', 'Before the drought', 'Early']);
+  expect(historyBookmarks(lineage, entries, 'main', 1800 as never).map((e) => e.name)).toEqual(['Main later', 'Before the drought', 'Early']);
+});

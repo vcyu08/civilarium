@@ -10,6 +10,7 @@ import { dockedStart } from '../../../tools/headless/a02-drought.ts';
 import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
 import { makeSave } from '../../runtime/saves.ts';
 import { App } from '../app.tsx';
+import { whenText } from '../saves-panel.tsx';
 import { amount } from '../words.ts';
 
 let root: Root | null = null;
@@ -137,7 +138,8 @@ test('going back opens an earlier save, and playing on from it gives the same fo
   await expect.poll(() => page.querySelector('.panel')?.textContent).toContain(stored);
 
   press(page, /^Day/);
-  await expect.poll(() => [...page.querySelectorAll('.saves .open')].map((b) => b.textContent)).toEqual([expect.stringMatching(/^Day 36[6-9]/), 'Day 361']);
+  // The newest save is the one the pause made, wherever the pause landed; it is named exactly as stored.
+  await expect.poll(() => [...page.querySelectorAll('.saves .open')].map((b) => b.textContent)).toEqual([whenText(end as World['tick']), 'Day 361']);
   [...page.querySelectorAll<HTMLElement>('.saves .open')].at(-1)?.click();
   await expect.poll(() => day(page)).toBe(361);
   expect(page.querySelector('.panel')).toBeNull();

@@ -14,7 +14,7 @@ test('Tab and Enter filter the chronicle to one system, then one family', async 
   const page = document.createElement('div');
   document.body.append(page);
   const root = createRoot(page);
-  await act(async () => { root.render(createElement(ChroniclePanel, { world, onCitizen: () => undefined })); });
+  await act(async () => { root.render(createElement(ChroniclePanel, { world, onCitizen: () => undefined, bookmarks: [], onOpen: () => undefined })); });
   const items = () => [...page.querySelectorAll('ol.chronicle > li')];
   const before = items().length;
   expect(before).toBeGreaterThan(0);

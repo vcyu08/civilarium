@@ -67,7 +67,7 @@ Branches, bookmarks and autosaves are shown by lineage, keyboard and screen-read
 Aligned two-branch charts and the delta table (decision 3), as a cancelable worker job.
 **Done when:** Before the drought, then a single farm against a dock, aligned at day 450, shows the deltas in coverage, timber, population and knowledge, each matching a headless computation. Changed settings lists the dock. Canceling the job leaves both saves unchanged.
 
-### 6. The chronicle and branches
+### 6. The chronicle and branches ✅
 Bookmark entries; "jump to a saved branch" from an entry.
 **Done when:** a bookmark appears in the chronicle with its record, and jumping opens that save.
 

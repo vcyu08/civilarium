@@ -34,6 +34,23 @@ const leafLabel = (entry: SaveEntry): string => {
   return entry.slot === ROOT ? `Start, ${when}` : when;
 };
 
+/**
+ * Phase 6 Task 6: the bookmarks of the history in play, newest first: this branch's up to `now`, and each ancestor's
+ * up to the fork this line took from it. Bookmarks of other futures belong to their own chronicles.
+ */
+export function historyBookmarks(branches: readonly Branch[], entries: readonly SaveEntry[], current: string, now: Tick): SaveEntry[] {
+  const limits = new Map<string, number>([[current, now]]);
+  for (let id = current; ;) {
+    const record = branches.find((b) => b.id === id);
+    if (!record?.parentId) break;
+    limits.set(record.parentId, Math.min(record.forkTick, limits.get(id) ?? now));
+    id = record.parentId;
+  }
+  return entries
+    .filter((e) => e.name !== null && e.problem === null && e.tick <= (limits.get(e.branchId) ?? -1))
+    .sort((a, b) => b.tick - a.tick || b.slot - a.slot);
+}
+
 /** What a branch is called everywhere. */
 export const branchName = (id: string): string => (id === 'main' ? 'First line' : `Branch ${id.slice(1)}`);
 
