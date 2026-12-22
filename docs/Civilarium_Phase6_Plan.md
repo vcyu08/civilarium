@@ -1,6 +1,6 @@
 # Civilarium — Phase 6 Build Plan: Branches
 
-**Draft, for your approval.** Plan for TDD section 12, Phase 6 only. Write the Phase 7 plan when every item in the exit checklist below passes.
+**Approved, with every recommended decision.** Plan for TDD section 12, Phase 6 only. Write the Phase 7 plan when every item in the exit checklist below passes.
 
 **Phase 6 goal:** the GDD's "Compare two futures" works end to end. You pause on day 330, name the save *Before the drought*, play one future, return and play another, and see both aligned at day 450 with the differences and their causes. Saves form an immutable lineage of branches. Old saves are migrated or kept untouched, never silently changed. A damaged save or a full disk never loses a game, and you can export one. The interface passes an accessibility audit, and the build is ready for the newcomer test.
 
@@ -10,7 +10,7 @@
 
 ## Before writing code
 
-The documents do not settle these. Each has a recommendation for you to approve or change.
+The documents do not settle these. Each recommendation below is approved.
 
 1. **When a branch begins.** The TDD's Branch record has id, parentId, forkTick, snapshotHash, rulesHash, commandCursor and scenario flags. It does not say when a fork happens.
    *Recommended:* opening an earlier save does not fork by itself, so looking back is free. The first command issued after it forks: a new branch with that save as its parent and its tick as forkTick. The parent's saves and log are never written again. Entity IDs continue from the save, so they never recycle within a branch (TDD section 02).
