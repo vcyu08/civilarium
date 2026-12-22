@@ -180,11 +180,11 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 
 ## Exit checklist
 
-- [ ] A08 passes
-- [ ] A07's forecast half passes: a canceled forecast leaves its parent unchanged
-- [ ] A forecast never reads the live future: the live hash and next draws are unchanged
+- [x] A08 passes
+- [x] A07's forecast half passes: a canceled forecast leaves its parent unchanged
+- [x] A forecast never reads the live future: the live hash and next draws are unchanged
 - [ ] Calibration passes on ten held-out worlds before any large batch is enabled; failed presets are disabled
 - [ ] "Compare two futures" step 5 runs end to end, in a script and by hand
-- [ ] The Laboratory exports series that match a headless computation
-- [ ] New screens pass the accessibility checklist
+- [x] The Laboratory exports series that match a headless computation
+- [x] New screens pass the accessibility checklist
 - [ ] Phase 8 plan written
