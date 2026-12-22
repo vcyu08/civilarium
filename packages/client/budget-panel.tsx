@@ -1,5 +1,5 @@
 import type { WorldView } from '@civilarium/contracts';
-import { budgetView, distributionView, householdBudgets, trustWarning } from '@civilarium/runtime/messages';
+import { budgetView, distributionView, householdBudgets, trustWarning, stockLevel } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { proposalText } from './proposals.ts';
@@ -26,8 +26,9 @@ export function taxEffect(wages: number, percent: number): string {
   return `${percent}% of each wage goes to the treasury: about ${coinAmount(Math.floor((wages * percent) / 100))} of yesterday's ${coinAmount(wages)} coins. The 20% band needs Ledgers.`;
 }
 
-/** Phase 4 decision 6: the forest controls are kept but act only once forest stock exists. PHASE-5. */
-const FOREST_LATER = 'It is saved now and takes effect when forest stocks arrive in a later version.';
+/** Phase 5 Task 3: the forest floor as a sentence, from the forest's habitat capacity of 500. */
+export const floorText = (floor: number, forest: number): string =>
+  `The share of the forest kept from felling: camps stop at ${amount((500_000 * floor) / 100)} of 500. The forest now stands at ${amount(forest)}.`;
 
 export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; readonly onCommand: (command: CommandContent) => void }) {
   const b = budgetView(world);
@@ -106,7 +107,7 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
       </section>
       <section aria-label="Forest floor">
         <h3>Forest floor{later(b.policy.forestFloorPercent, floor)}</h3>
-        <p>The share of the forest kept from felling. {FOREST_LATER}</p>
+        <p>{floorText(floor, stockLevel(world, 'forest'))}</p>
         <div role="group" aria-label="Share of forest kept">
           {[0, 20, 40].map((value) => (
             <Button key={value} aria-pressed={floor === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'forestFloor', value }); }}>{value}%</Button>
@@ -116,7 +117,7 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
       {forestry && (
         <section aria-label="Extraction permits">
           <h3>Extraction permits{later(b.policy.extractionPermits, permits)}</h3>
-          <p>How many lumber camps may work. {FOREST_LATER}</p>
+          <p>How many lumber camps may work. Camps beyond this stand idle, the newest first.</p>
           <div role="group" aria-label="Lumber camps allowed">
             {[1, 2].map((value) => (
               <Button key={value} aria-pressed={permits === value} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'extractionPermits', value }); }}>{plural(value, 'camp')}</Button>

@@ -29,8 +29,8 @@ export const KNOWLEDGE = { hallPerDay: units(0.25), schoolPerDay: units(2), perG
 
 /**
  * What each discovery changes (GDD section 04), apart from the buildings it unlocks. Bonuses are thousandths of M02's
- * A and add to terrain's, as the TDD's farm formula adds river and irrigation. Forestry, Ledgers and Archives act on
- * systems of later phases and change nothing yet (Phase 3 decision 9).
+ * A and add to terrain's, as the TDD's farm formula adds river and irrigation. Ledgers and Archives act through
+ * policies and later phases (Phase 3 decision 9).
  */
 export const EFFECTS = {
   /** Tools: 10% faster quarry output. */
@@ -46,6 +46,8 @@ export const EFFECTS = {
   irrigationWater: units(4),
   /** Academy: school knowledge +50%, in thousandths of the base rate. */
   academySchool: 1500,
+  /** Forestry: forest regrowth +20%, in thousandths of a (GDD section 04; Phase 5 Task 3). */
+  forestryRegrowth: 1200,
   /** Crop rotation: the dry-season penalty falls from 40% to 20%, so farms keep 0.8. */
   cropRotationDryYield: 800,
 } as const;

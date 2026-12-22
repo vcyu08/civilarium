@@ -56,7 +56,7 @@ Fish and forest stocks as ledger accounts, regrowth after settlement from the op
 Harvest limited to the stock above the floor, shared by request when short, with the shortfall recorded per building.
 **Done when:** a dock on a stock of 10 delivers 10, the shortfall is recorded, and no stock goes below its floor or below 0.
 
-### 3. The forest controls act
+### 3. The forest controls act ✅
 The forest floor, extraction permits and Forestry's +20% regrowth. Nets' +20% dock yield (Phase 3) stays, and a Nets dock's 18 now counts against the fish stock.
 **Done when:**
 - At a 40% floor, camps stop at 200 of 500.

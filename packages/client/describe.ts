@@ -1,5 +1,5 @@
 import type { BuildingId, BuildingProject, TileId, WorldView } from '@civilarium/contracts';
-import { isCoastal, isDrySeason, isFertile, jobsAt, seamLeft } from '@civilarium/runtime/messages';
+import { campsAllowed, isCoastal, isDrySeason, isFertile, jobsAt, seamLeft } from '@civilarium/runtime/messages';
 import { tileOf } from './layout.ts';
 import { amount, buildingNames } from './words.ts';
 
@@ -34,6 +34,7 @@ export function describeTile(world: WorldView, id: TileId): Description {
         ...(jobs > 0 ? [`${building.assignedIds.length} of ${jobs} workers`] : []),
         ...(building.type === 'farm' && isDrySeason(world) ? ['Dry season: smaller harvest'] : []),
         ...(building.type === 'quarry' ? [seamText(world, building.id)] : []),
+        ...(building.type === 'lumberCamp' && !campsAllowed(world).has(building.id) ? ['Idle: no extraction permit for this camp'] : []),
         ground, ...coast,
       ],
     };

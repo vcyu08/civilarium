@@ -8,7 +8,7 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
-import { openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel } from './ecology.ts';
+import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel } from './ecology.ts';
 import { STOCK_NAMES } from '@civilarium/content';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
@@ -98,10 +98,13 @@ function produce(world: World): void {
   });
   const granted = new Map<number, number>();
   for (const stock of STOCK_NAMES) {
-    const asking = days.flatMap((d) => (d?.recipe.stock === stock && d.made.quantity > 0 ? [{ id: d.building.id, quantity: d.made.quantity }] : []));
+    // A camp without a permit asks for nothing (Phase 5 decision 6).
+    const permitted = campsAllowed(world);
+    const asking = days.flatMap((d) => (d?.recipe.stock === stock && d.made.quantity > 0 && (d.building.type !== 'lumberCamp' || permitted.has(d.building.id))
+      ? [{ id: d.building.id, quantity: d.made.quantity }] : []));
     if (asking.length === 0) continue;
     // Phase 5 decision 2: the stock above its floor, as it stood when the day's settlement opened.
-    const shares = shareStock(Math.max(0, stockLevel(world, stock) - stockFloor()), asking);
+    const shares = shareStock(Math.max(0, stockLevel(world, stock) - stockFloor(world, stock)), asking);
     for (const ask of asking) {
       const got = shares.get(ask.id) ?? 0;
       granted.set(ask.id, got);
@@ -114,7 +117,8 @@ function produce(world: World): void {
     const { recipe, seam, made } = today;
     // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
     // A stock that cannot meet a building's whole request limits it the same way.
-    const share = granted.get(building.id);
+    const unpermitted = building.type === 'lumberCamp' && !granted.has(building.id) && made.quantity > 0;
+    const share = unpermitted ? 0 : granted.get(building.id);
     const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 }
       : share !== undefined && share < made.quantity ? { quantity: milliunits(share), remainder: 0 } : made;
     const destination = deliveryStore(world, building);

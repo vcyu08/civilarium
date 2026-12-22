@@ -1,4 +1,5 @@
-import { STOCK_NAMES, STOCKS } from '@civilarium/content';
+import { EFFECTS, STOCK_NAMES, STOCKS } from '@civilarium/content';
+import { isDiscovered } from './research.ts';
 import type { Stock } from '@civilarium/content';
 import { milliunits } from '@civilarium/contracts';
 import type { StoreAccount, Transfer, World, WorldView } from '@civilarium/contracts';
@@ -40,8 +41,22 @@ export function shareStock(available: number, requests: readonly { readonly id: 
   return granted;
 }
 
-/** The protected floor below which a stock is never harvested. PHASE-5 Task 3: the forest floor policy sets the forest's. */
-export const stockFloor = (): number => 0;
+/**
+ * The protected floor below which a stock is never harvested (Phase 5 decision 4): the forest floor policy's share of
+ * the forest's habitat capacity B, so 20% keeps 100 of 500. Fish has no floor.
+ */
+export const stockFloor = (world: WorldView, stock: Stock): number =>
+  stock === 'forest' ? Math.floor((STOCKS.forest.capacity * world.policy.forestFloorPercent) / 100) : 0;
+
+/** a in thousandths: Forestry adds 20% to the forest's (GDD section 04). */
+export const regrowthRate = (world: WorldView, stock: Stock): number =>
+  stock === 'forest' && isDiscovered(world, 'forestry') ? (STOCKS.forest.regrowth * EFFECTS.forestryRegrowth) / 1000 : STOCKS[stock].regrowth;
+
+/** The lumber camps the extraction permits allow, lowest IDs first; the rest stand idle (Phase 5 decision 6). */
+export function campsAllowed(world: WorldView): Set<number> {
+  const camps = world.buildings.filter((b) => b.type === 'lumberCamp').map((b) => b.id).sort((a, b) => a - b);
+  return new Set(camps.slice(0, Math.max(0, world.policy.extractionPermits)));
+}
 
 /** Opens any stock not yet open, at its opening level or the one given (a fixture's start). */
 export function openStocks(world: World, levels: Partial<Record<Stock, number>> = {}): void {
@@ -67,8 +82,8 @@ export function openingLevels(world: World): Record<Stock, number> {
 /** After settlement: each stock grows by aR(1 − R/B) on its opening R, never past B (R′ = clamp(R + g − h, 0, B)). */
 export function regrow(world: World, opening: Readonly<Record<Stock, number>>): void {
   const transfers = STOCK_NAMES.flatMap((s): Transfer[] => {
-    const { capacity, regrowth: rate, commodity } = STOCKS[s];
-    const quantity = Math.min(regrowth(opening[s], capacity, rate), capacity - stockLevel(world, s));
+    const { capacity, commodity } = STOCKS[s];
+    const quantity = Math.min(regrowth(opening[s], capacity, regrowthRate(world, s)), capacity - stockLevel(world, s));
     return quantity > 0 ? [{ source: 'external:regrowth', destination: stockAccount(s), commodity, quantity: milliunits(quantity) }] : [];
   });
   if (transfers.length > 0) post(world, { causeId: 'regrowth', transfers });

@@ -65,13 +65,25 @@ test('Tools, Pottery, Writing, Currency and Sanitation each open their building,
   expect(place(site)).toEqual({ ok: false, reason: 'needs-technology' });
 });
 
-test('Forestry, Ledgers and Archives change nothing yet (Phase 3 decision 9)', () => {
+test('Ledgers and Archives change nothing in the ledger (Phase 3 decision 9; Ledgers acts through the tax band)', () => {
   const plain = createVillage('aurel');
   const learned = createVillage('aurel');
-  learn(learned, 'forestry', 'ledgers', 'archives');
+  learn(learned, 'ledgers', 'archives');
   runDay(plain, 1);
   runDay(learned, 1);
   expect(learned.ledger).toEqual(plain.ledger);
+});
+
+test('Forestry changes only the forest\'s regrowth: 0.048 × 400 × 0.2 = 3.84 wood on day 1 instead of 3.2 (Phase 5 Task 3)', () => {
+  const plain = createVillage('aurel');
+  const learned = createVillage('aurel');
+  learn(learned, 'forestry');
+  runDay(plain, 1);
+  runDay(learned, 1);
+  const forest = (e: { destination: string }) => e.destination === 'store:stock:forest' && 'causeId' in e && (e as { causeId: string }).causeId === 'regrowth';
+  expect(plain.ledger.filter(forest).map((e) => e.quantity)).toEqual([units(3) + 200]);
+  expect(learned.ledger.filter(forest).map((e) => e.quantity)).toEqual([units(3) + 840]);
+  expect(learned.ledger.filter((e) => !forest(e))).toEqual(plain.ledger.filter((e) => !forest(e)));
 });
 
 test('Cisterns: the hall stores 720 water instead of 480', () => {
