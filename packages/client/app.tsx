@@ -1,4 +1,4 @@
-import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
+import type { Branch, CitizenId, Founding, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, Opening, SettlementRead, SimLink, Speed } from '@civilarium/runtime/messages';
@@ -29,7 +29,7 @@ import { WaterPanel } from './water-panel.tsx';
 import { RivalPanel } from './rival-panel.tsx';
 import { CampaignPanel } from './campaign-panel.tsx';
 import { endingOf } from './campaign.ts';
-import type { CampaignRecord, Ending, Settlement } from './campaign.ts';
+import type { CampaignRecord, Settlement } from './campaign.ts';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
@@ -75,13 +75,16 @@ const byKeyboard = (event: { readonly detail: number }): boolean => event.detail
 /** Phase 9 Task 2: a campaign's record, how to found its next settlement, and how to read an earlier one. */
 export interface CampaignLink {
   readonly record: CampaignRecord;
-  readonly onFound: (ending: Ending) => void;
+  /** Founds the next settlement from this one as it ended. */
+  readonly onFound: (world: World) => void;
   readonly read: (settlement: Settlement) => Promise<SettlementRead>;
 }
 
-export function App({ database, opening, recorder, onLeave, campaign }: {
+export function App({ database, opening, recorder, onLeave, campaign, founding }: {
   readonly database?: string; readonly opening?: Opening;
   readonly campaign?: CampaignLink;
+  /** Phase 9 Task 3: a campaign's later settlement starts among the ruins of the one before. */
+  readonly founding?: Founding;
   /** Phase 9 Task 1: back to the new-game screen. */
   readonly onLeave?: () => void;
   /** Phase 6 Task 12: the playtest's session summary, kept only with consent. */
@@ -162,7 +165,7 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
   /** Phase 9 Task 2: the settlement's last save is being written; once it is, the next settlement is founded. */
-  const founding = useRef<Ending | null>(null);
+  const foundingNext = useRef(false);
   const foundRef = useRef(campaign?.onFound);
   foundRef.current = campaign?.onFound;
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
@@ -174,7 +177,7 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
         case 'Fault':
           if (packet.message.startsWith(AUTOSAVE_STOPPED)) setUnsaved(true);
           // A first visit has nothing to restore.
-          else if (!sim.world && packet.message === NO_SAVED_GAME) sim.init(SEED, opening);
+          else if (!sim.world && packet.message === NO_SAVED_GAME) sim.init(SEED, opening, founding);
           else if (goingBack.current && !packet.fatal) {
             goingBack.current = false;
             setRefusal(`That save could not be opened: ${packet.message}.`);
@@ -217,7 +220,7 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
           break;
         case 'Saves':
           // Storage answers in order, so the list comes after the last save is written.
-          if (founding.current) { const ending = founding.current; founding.current = null; foundRef.current?.(ending); return; }
+          if (foundingNext.current && sim.world) { foundingNext.current = false; foundRef.current?.(sim.world); return; }
           setLineage(packet.branches);
           setEntries(packet.entries);
           return;
@@ -240,7 +243,7 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
     link.current = sim;
     sim.restore({ replay: true });
     return () => { sim.close(); };
-  }, [database, opening]);
+  }, [database, opening, founding]);
 
   const pauseAndSave = useCallback(() => {
     const sim = link.current;
@@ -436,11 +439,10 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
                 <CampaignPanel
                   record={campaign.record} world={world} read={campaign.read}
                   onFound={() => {
-                    const ending = endingOf(world);
                     const sim = link.current;
-                    if (!ending || !sim) return;
+                    if (!endingOf(world) || !sim) return;
                     // The settlement's last state is saved first, so its chronicle ends where play stopped.
-                    founding.current = ending;
+                    foundingNext.current = true;
                     setSpeed(null);
                     sim.pause();
                     sim.checkpoint();
@@ -549,7 +551,7 @@ export function App({ database, opening, recorder, onLeave, campaign }: {
             // Phase 6 Task 4: removing saves always asks first, and starting over removes every one.
             <div className="confirm" role="group" aria-label="Start a new island?">
               <p>Every branch, bookmark and save of this island will be deleted. They cannot be got back.</p>
-              <Button className="danger" onClick={() => { setStartingOver(false); link.current?.init(SEED, opening); }}>Delete them and start</Button>
+              <Button className="danger" onClick={() => { setStartingOver(false); link.current?.init(SEED, opening, founding); }}>Delete them and start</Button>
               <Button ref={(button) => { button?.focus(); }} onClick={() => { setStartingOver(false); }}>Keep them</Button>
             </div>
           ) : <>

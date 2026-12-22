@@ -9,7 +9,7 @@ import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
-import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, tree } from './models.ts';
+import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, ruin, tree } from './models.ts';
 import { mix, palette } from './palette.ts';
 import type { Overlay } from './overlays.ts';
 import { askew, boulderSites, bridgeAt, crossesRiver, fishCues, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
@@ -238,7 +238,7 @@ export class MapScene {
     }
     const pieces = JSON.stringify([
       dry, world.topologyVersion, world.buildings.map((b) => [b.type, b.tileId, b.assignedIds.length]), world.queue.map((p) => [p.id, p.state]),
-      sickHomes(world),
+      sickHomes(world), world.campaign?.ruins.map((r) => r.tileId) ?? [],
     ]);
     if (island || pieces !== this.#drawn.pieces) this.#placePieces(world, dry);
     // Who is out changes with jobs, courses, illness, births and the crew's work, so the walks are compared whole.
@@ -266,6 +266,8 @@ export class MapScene {
         add('boat', { ...at, y: 0 });
       } else add(type, standing(tile, type === 'hall' ? 0 : askew(tile)));
     }
+    // Phase 9 Task 3: an earlier settlement's ruins, all alike.
+    for (const { tileId } of world.campaign?.ruins ?? []) { const tile = tileOf(world, tileId); add('ruin', standing(tile, askew(tile))); }
     for (const { endpoints } of world.edges) if (crossesRiver(world, endpoints)) add('bridge', bridgeAt(world, endpoints));
     for (const [piece, batch] of this.#buildings) if (!sites.has(piece)) batch.set([]);
     for (const [piece, at] of sites) this.#batchOf(piece).set(at);
@@ -335,7 +337,7 @@ export class MapScene {
     const known = this.#buildings.get(piece);
     if (known) return known;
     const special: Readonly<Record<string, () => Face[]>> = {
-      farmDry: () => farmBed(true), crop: () => cropRow(false), cropDry: () => cropRow(true), boat, bridge, cloth,
+      farmDry: () => farmBed(true), crop: () => cropRow(false), cropDry: () => cropRow(true), boat, bridge, cloth, ruin,
     };
     const make = special[piece] ?? models[piece as BuildingType];
     const most = piece.startsWith('crop') ? CELLS * CROP_ROWS : piece === 'bridge' ? CELLS * 3 : CELLS;

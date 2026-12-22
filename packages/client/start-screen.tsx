@@ -88,12 +88,12 @@ function CampaignGame({ databaseFor, onLeave }: { readonly databaseFor: (name: s
   const current = currentSettlement(record);
   return (
     <App
-      key={current.number} database={databaseFor(current.database)} onLeave={onLeave}
+      key={current.number} database={databaseFor(current.database)} onLeave={onLeave} {...(current.founding ? { founding: current.founding } : {})}
       campaign={{
         record,
         read: (settlement) => readSettlement(databaseFor(settlement.database)),
-        onFound: (ending) => {
-          const next = foundNext(record, ending);
+        onFound: (world) => {
+          const next = foundNext(record, world);
           saveCampaign(localStorage, key, next);
           setRecord(next);
         },

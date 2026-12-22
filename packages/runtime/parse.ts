@@ -1,4 +1,6 @@
+import { RESEARCH_IDS } from '@civilarium/contracts';
 import type { Command } from '@civilarium/contracts';
+import { facilities } from '@civilarium/sim-core';
 import { speeds } from './pacer.ts';
 import type { Request } from './protocol.ts';
 
@@ -50,8 +52,22 @@ export const isLoggedCommand = (entry: unknown): boolean => {
   }
 };
 
+const exactly = (value: unknown, names: readonly string[]): value is Fields =>
+  isFields(value) && Object.keys(value).length === names.length && names.every((name) => Object.hasOwn(value, name));
+const isRuin: Check = (value) => exactly(value, ['type', 'tileId']) && typeof value['type'] === 'string'
+  && Object.hasOwn(facilities, value['type']) && entityId(value['tileId']);
+/** Phase 9 Task 3: a later settlement's founding. The rules decide what of it lands; here only its shape is checked. */
+const isFounding: Check = (value) => exactly(value, ['settlement', 'ruins', 'discoveries'])
+  && Number.isSafeInteger(value['settlement']) && Number(value['settlement']) >= 2
+  && Array.isArray(value['ruins']) && value['ruins'].every(isRuin)
+  && Array.isArray(value['discoveries']) && value['discoveries'].every((d) => (RESEARCH_IDS as readonly unknown[]).includes(d))
+  && new Set(value['discoveries']).size === value['discoveries'].length;
+
 const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Check>>>> = {
-  Init: { seed: text, opening: (value) => value === undefined || value === 'greybox' || value === 'rival' },
+  Init: {
+    seed: text, opening: (value) => value === undefined || value === 'greybox' || value === 'rival',
+    founding: (value) => value === undefined || isFounding(value),
+  },
   Queue: { command: isCommand },
   SetSpeed: { speed: (value) => speeds.some((speed) => speed === value) },
   Pause: {},
@@ -81,6 +97,8 @@ export function parseRequest(data: unknown): Request {
   }
   const type = data['type'] as Request['type'];
   has(data, { sessionId: text, revision: count, ...requestFields[type] }, type);
+  // A campaign's settlements are island games; the rival game has none.
+  if (type === 'Init' && data['founding'] !== undefined && data['opening'] !== undefined) throw new TypeError('Init has a founding and an opening');
   // Every field of this request type has just been checked.
   return data as unknown as Request;
 }

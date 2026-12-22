@@ -1,4 +1,4 @@
-import type { Branch, Command, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, Founding, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Opening, Request, RequestContent, Response } from './protocol.ts';
 import type { Comparison, Place } from './compare.ts';
@@ -51,7 +51,9 @@ export class SimLink {
   /** Every fork and the branch in play, as the last Saves listed them. */
   get branches(): { readonly branches: readonly Branch[]; readonly current: string } | null { return this.#branches; }
 
-  init(seed: string, opening?: Opening): void { this.#post(opening ? { type: 'Init', seed, opening } : { type: 'Init', seed }); }
+  init(seed: string, opening?: Opening, founding?: Founding): void {
+    this.#post({ type: 'Init', seed, ...(opening ? { opening } : {}), ...(founding ? { founding } : {}) });
+  }
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
   pause(): void { this.#post({ type: 'Pause' }); }
   checkpoint(): void { this.#post({ type: 'Checkpoint' }); }

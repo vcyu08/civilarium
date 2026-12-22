@@ -39,6 +39,9 @@ export function describeTile(world: WorldView, id: TileId): Description {
       ],
     };
   }
+  // Phase 9 Task 3: an earlier settlement's building, standing empty until it is cleared.
+  const ruin = world.campaign?.ruins.find((r) => r.tileId === id);
+  if (ruin) return { title: `Ruin of a ${buildingNames[ruin.type].toLowerCase()}`, lines: ['Left by an earlier settlement, standing empty', ground, ...coast] };
   const project = plannedAt(world, id);
   if (project) {
     return {

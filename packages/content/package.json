@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./index.ts", "./rival": "./rival.ts" },
+  "exports": { ".": "./index.ts", "./rival": "./rival.ts", "./campaign": "./campaign.ts" },
   "scripts": { "typecheck": "tsc --noEmit" },
   "dependencies": { "@civilarium/contracts": "workspace:*" }
 }

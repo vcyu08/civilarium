@@ -1,5 +1,6 @@
 import * as content from '@civilarium/content';
 import * as rival from '@civilarium/content/rival';
+import * as campaign from '@civilarium/content/campaign';
 import { stateHash } from './hash.ts';
 
 /** Raise this when the engine itself starts to play the same commands differently. Content changes show by themselves. */
@@ -33,5 +34,9 @@ export const rulesHash: string = stateHash(describeRules({ version: RULES_VERSIO
  */
 export const rivalRulesHash: string = stateHash(describeRules({ version: RULES_VERSION, tables, rival }));
 
+/** Phase 9 decision 1: a campaign's later settlement plays by the island's rules and the campaign tables. */
+export const campaignRulesHash: string = stateHash(describeRules({ version: RULES_VERSION, tables, campaign }));
+
 /** The hash a world's own kind of game runs on now. */
-export const currentRulesFor = (world: { readonly rival?: unknown }): string => (world.rival ? rivalRulesHash : rulesHash);
+export const currentRulesFor = (world: { readonly rival?: unknown; readonly campaign?: unknown }): string =>
+  (world.rival ? rivalRulesHash : world.campaign ? campaignRulesHash : rulesHash);

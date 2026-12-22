@@ -4,7 +4,8 @@ import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { tick } from '@civilarium/contracts';
-import { createVillage } from '@civilarium/sim-core';
+import type { BuildingId, TileId, World } from '@civilarium/contracts';
+import { createVillage, knownFromStart } from '@civilarium/sim-core';
 import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
 import { makeSave } from '../../runtime/saves.ts';
 import { Shell } from '../start-screen.tsx';
@@ -33,17 +34,23 @@ const click = async (shown: HTMLElement, name: RegExp) => {
 };
 const dump = async (database: string) => JSON.stringify(await new IndexedDbShelf(database).read());
 
-/** The first settlement, saved on day 401 having won Stewardship on day 400. */
-async function wonSettlement(prefix: string): Promise<void> {
+/** The first settlement, saved on day 401 having won Stewardship on day 400, with a quarry it built and Archives known. */
+async function wonSettlement(prefix: string): Promise<TileId> {
   const world = createVillage('aurel');
+  const free = world.map.tiles.find((t) => t.terrain === 'grass' && !world.buildings.some((b) => b.tileId === t.id));
+  if (!free) throw new Error('no free grass');
+  world.buildings.push({ id: world.nextId as unknown as BuildingId, type: 'quarry', tileId: free.id, assignedIds: [], remainder: 0 });
+  world.nextId = (world.nextId + 1) as World['nextId'];
+  knownFromStart(world, ['writing', 'academy', 'archives']);
   world.tick = tick(400 * 4);
   world.victory = { ...world.victory, won: { victory: 'stewardship', day: 400 } };
   await new IndexedDbShelf(`${prefix}-civilarium-campaign`).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
+  return free.id;
 }
 
 test('a won settlement is followed by a new one, and the first is listed and read, unchanged', { timeout: 60_000 }, async () => {
   const prefix = `campaign-${crypto.randomUUID()}`;
-  await wonSettlement(prefix);
+  const quarry = await wonSettlement(prefix);
   let shown = mount(prefix);
   await click(shown, /^A campaign/);
   await click(shown, /Campaign\s*settlements/);
@@ -59,6 +66,10 @@ test('a won settlement is followed by a new one, and the first is listed and rea
   // The new settlement starts on day 1 in its own saves; the first one's last save is its day 401.
   await expect.poll(() => shown.querySelector('.strip')?.textContent ?? '', { timeout: 10_000 }).toMatch(/^Day\s*1(?!\d)/);
   await expect.poll(async () => (await new IndexedDbShelf(`${prefix}-civilarium-campaign-2`).read()).saves.length, { timeout: 10_000 }).toBeGreaterThan(0);
+  // Phase 9 Task 3: it lands among the quarry's ruin, and with Archives known, with every discovery.
+  const [opened] = (await new IndexedDbShelf(`${prefix}-civilarium-campaign-2`).read()).saves;
+  expect(opened?.save.snapshot.campaign?.ruins.map((r) => [r.type, r.tileId])).toEqual([['quarry', quarry]]);
+  expect(opened?.save.snapshot.discoveries.map((d) => d.project)).toEqual(['writing', 'academy', 'archives']);
   const first = await new IndexedDbShelf(`${prefix}-civilarium-campaign`).read();
   expect(Math.max(...first.saves.map((s) => s.save.tick))).toBe(400 * 4);
   const before = await dump(`${prefix}-civilarium-campaign`);

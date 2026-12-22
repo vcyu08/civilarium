@@ -20,7 +20,7 @@ const deltaParts = Object.keys({
   tileRevisions: true, edgeRevisions: true, edges: true, topologyVersion: true,
   citizens: true, households: true, events: true, research: true, discoveries: true, policy: true, pendingPolicy: true, foodPrice: true, payroll: true,
   trust: true, lowTrustMonths: true, proposals: true, lastFired: true, extraPlaces: true, victory: true, harvestShortfalls: true, effects: true,
-  rival: true, development: true,
+  rival: true, development: true, campaign: true,
 } satisfies Record<keyof Changes, true>) as (keyof Changes)[];
 
 interface Sent {
@@ -137,7 +137,7 @@ export class Session {
 
   #handle(request: Request, now: number): void {
     if (request.type === 'Init') {
-      const world = createVillage(request.seed, { rival: request.opening === 'rival' });
+      const world = createVillage(request.seed, { rival: request.opening === 'rival', ...(request.founding ? { founding: request.founding } : {}) });
       if (request.opening === 'greybox') knownFromStart(world, GREYBOX_KNOWN);
       this.#open(world, [], []);
       this.#nextBranch = 2;

@@ -18,6 +18,7 @@ export type { SaveCard, SaveEntry } from './shelf.ts';
 export { ROOT } from './saves.ts';
 // Phase 9 Task 2: an earlier settlement's chronicle, read from its saves.
 export { readSettlement } from './settlement.ts';
+export { foundingOf } from '@civilarium/sim-core';
 export type { SettlementRead } from './settlement.ts';
 export type { Comparison, Place } from './compare.ts';
 export type { DayPoint } from '@civilarium/sim-core';

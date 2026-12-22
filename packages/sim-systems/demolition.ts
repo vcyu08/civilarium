@@ -2,11 +2,12 @@ import { milliunits } from '@civilarium/contracts';
 import type {
   BuildingId, CitizenId, CommandRefusal, Demolish, HouseholdId, Milliunits, Transfer, World, WorldView,
 } from '@civilarium/contracts';
-import { facilities, freeBeds, HALL } from '@civilarium/sim-core';
+import { facilities, freeBeds, HALL, ruinOf, salvageOf } from '@civilarium/sim-core';
 import type { Plan } from '@civilarium/sim-core';
 import { depart } from './migration.ts';
 
 // Phase 4 Task 9, decision 9: demolition returns one quarter of the materials and previews displacement (GDD section 03).
+// Phase 9 decision 2: clearing a ruin is a demolition too, paying back its DRAFT share; no one lives or works in a ruin.
 
 export interface DemolitionPreview {
   /** The materials that come back to the hall. */
@@ -59,7 +60,17 @@ function pullDown(world: World, buildingId: BuildingId): Omit<DemolitionPreview,
   return { jobs, students, moves, leaves };
 }
 
+/** Clears a ruin: its cell is free again, and its revision moves. */
+function clearRuin(world: World, buildingId: BuildingId): void {
+  const ruin = ruinOf(world, buildingId);
+  if (!ruin || !world.campaign) throw new Error(`ruin ${buildingId} is not standing`);
+  world.campaign.ruins = world.campaign.ruins.filter((r) => r.id !== buildingId);
+  world.tileRevisions[ruin.tileId - 1] = (world.tileRevisions[ruin.tileId - 1] ?? 0) + 1;
+}
+
 const refundOf = (world: WorldView, buildingId: BuildingId) => {
+  const ruin = ruinOf(world, buildingId);
+  if (ruin) return salvageOf(ruin.type);
   const type = world.buildings.find((b) => b.id === buildingId)?.type;
   const cost = type === undefined || type === 'hall' ? null : facilities[type];
   return { wood: cost ? quarter(cost.wood) : 0, stone: cost ? quarter(cost.stone) : 0 };
@@ -67,6 +78,7 @@ const refundOf = (world: WorldView, buildingId: BuildingId) => {
 
 /** What demolishing would do, worked out on a copy of the world, or null for the hall or a building not standing. */
 export function demolitionPreview(world: WorldView, buildingId: BuildingId): DemolitionPreview | null {
+  if (ruinOf(world, buildingId)) return { back: refundOf(world, buildingId), jobs: [], students: [], moves: [], leaves: [] };
   const building = world.buildings.find((b) => b.id === buildingId);
   if (!building || building.type === 'hall') return null;
   // The world is plain data (TDD section 02), so a JSON copy is exact; this runs only when the player asks.
@@ -75,15 +87,16 @@ export function demolitionPreview(world: WorldView, buildingId: BuildingId): Dem
 }
 
 export function planDemolish(world: WorldView, { seq, buildingId, tileRevision }: Demolish): Plan<CommandRefusal> {
-  const building = world.buildings.find((b) => b.id === buildingId);
+  const building = world.buildings.find((b) => b.id === buildingId) ?? ruinOf(world, buildingId);
   if (!building) return { ok: false, reason: 'unknown-building' };
   if (building.type === 'hall') return { ok: false, reason: 'protected' };
+  const ruin = ruinOf(world, buildingId) !== undefined;
   if ((world.tileRevisions[building.tileId - 1] ?? 0) !== tileRevision) return { ok: false, reason: 'stale-tile' };
   const back = refundOf(world, buildingId);
   const transfers = (['wood', 'stone'] as const).flatMap((commodity): Transfer[] =>
     back[commodity] > 0 ? [{ source: 'external:demolition', destination: HALL, commodity, quantity: milliunits(back[commodity]) }] : []);
   return {
     ok: true, causeId: `command:${seq}`, transfers,
-    commit: (next) => { pullDown(next, buildingId); return undefined; },
+    commit: (next) => { if (ruin) clearRuin(next, buildingId); else pullDown(next, buildingId); return undefined; },
   };
 }

@@ -29,3 +29,32 @@ test('pressing Demolish shows the preview and sends nothing; confirming sends th
   root.unmount();
   page.remove();
 });
+
+test('a ruin is described, and clearing it shows half the cost back first, then sends the demolition', async () => {
+  const plain = createVillage('aurel');
+  const free = plain.map.tiles.find((t) => t.terrain === 'grass' && !plain.buildings.some((b) => b.tileId === t.id));
+  if (!free) throw new Error('no free grass');
+  // Phase 9 Task 3: a later settlement of a campaign, with an earlier settlement's farm in ruins.
+  const world = createVillage('aurel', { founding: { settlement: 2, ruins: [{ type: 'farm', tileId: free.id }], discoveries: [] } });
+  const ruin = world.campaign?.ruins[0];
+  if (!ruin) throw new Error('no ruin');
+  const sent: CommandContent[] = [];
+  const page = document.createElement('div');
+  document.body.append(page);
+  const root = createRoot(page);
+  await act(async () => {
+    root.render(createElement(TilePanel, { world, tile: ruin.tileId, onCommand: (c: CommandContent) => { sent.push(c); }, onCitizen: () => undefined, onBoard: () => undefined }));
+  });
+  const button = (name: string) => [...page.querySelectorAll('button')].find((b) => b.textContent === name);
+  expect(page.querySelector('h2')?.textContent).toBe('Ruin of a farm');
+  expect(page.textContent).toContain('Left by an earlier settlement, standing empty');
+  expect(button('Demolish…')).toBeUndefined();
+  await act(async () => { button('Clear the ruin…')?.click(); });
+  // A farm costs 12 wood and 2 stone; half is 6 and 1 (DRAFT).
+  expect(page.textContent).toContain('6 wood and 1 stone come back, half the cost of the building it was.');
+  expect(sent).toEqual([]);
+  await act(async () => { button('Clear it')?.click(); });
+  expect(sent).toEqual([{ type: 'Demolish', buildingId: ruin.id, tileRevision: 0 }]);
+  root.unmount();
+  page.remove();
+});

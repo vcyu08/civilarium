@@ -1,6 +1,6 @@
 import { dayOfTick, VICTORIES } from '@civilarium/contracts';
-import type { Victory, WorldView } from '@civilarium/contracts';
-import { population } from '@civilarium/runtime/messages';
+import type { Founding, Victory, WorldView } from '@civilarium/contracts';
+import { foundingOf, population } from '@civilarium/runtime/messages';
 import { victoryNames } from './victories.ts';
 
 // Phase 9 Task 2 (decision 1): a campaign is a chain of settlements on one island. Each settlement is an ordinary game
@@ -17,6 +17,11 @@ export interface Settlement {
   readonly database: string;
   /** Null while it is being played: only the last settlement is. */
   readonly ended: Ending | null;
+  /**
+   * Phase 9 Task 3: what every settlement after the first lands with, taken from the one before as it ended. Kept here
+   * so that the settlement starts with it however long after founding it is first opened.
+   */
+  readonly founding?: Founding;
 }
 
 export interface CampaignRecord {
@@ -45,13 +50,19 @@ export function endingOf(world: WorldView): Ending | null {
   return won ? { how: 'won', victory: won.victory, day: won.day } : null;
 }
 
-/** Closes the settlement being played with its ending, and opens the next in a database of its own. */
-export function foundNext(record: CampaignRecord, ending: Ending): CampaignRecord {
+/**
+ * Closes the settlement being played with its ending, and opens the next in a database of its own, to land among
+ * what the one before left (Phase 9 Task 3).
+ */
+export function foundNext(record: CampaignRecord, world: WorldView): CampaignRecord {
+  const ending = endingOf(world);
+  if (!ending) throw new Error('a settlement still going cannot be followed');
   const last = currentSettlement(record);
   const number = last.number + 1;
+  const founding = foundingOf(world, number);
   return {
     version: 1,
-    settlements: [...record.settlements.slice(0, -1), { ...last, ended: ending }, { number, database: databaseOf(number), ended: null }],
+    settlements: [...record.settlements.slice(0, -1), { ...last, ended: ending }, { number, database: databaseOf(number), ended: null, founding }],
   };
 }
 
@@ -76,8 +87,10 @@ export function parseRecord(text: string | null): CampaignRecord | null {
   try { value = JSON.parse(text); } catch { return null; }
   if (!isRecord(value) || value['version'] !== 1 || !Array.isArray(value['settlements']) || value['settlements'].length === 0) return null;
   const settlements: unknown[] = value['settlements'];
+  // The founding's shape is checked again where the settlement starts, at the worker boundary.
   const fine = settlements.every((s, i) => isRecord(s) && s['number'] === i + 1 && s['database'] === databaseOf(i + 1)
-    && (i === settlements.length - 1 ? s['ended'] === null : isEnding(s['ended'])));
+    && (i === settlements.length - 1 ? s['ended'] === null : isEnding(s['ended']))
+    && (i === 0 ? s['founding'] === undefined : isRecord(s['founding']) && s['founding']['settlement'] === i + 1));
   return fine ? (value as unknown as CampaignRecord) : null;
 }
 

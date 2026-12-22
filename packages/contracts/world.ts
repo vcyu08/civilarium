@@ -89,6 +89,8 @@ export interface World {
   rival?: Rival;
   /** Phase 8 decision 9: zoning and its proposals, present only in a rival game. */
   development?: Development;
+  /** Phase 9 decision 1: a campaign's later settlement and its ruins. A first settlement is an island game, without it. */
+  campaign?: CampaignState;
   readonly map: IslandMap;
   /** The next tick to run. Between ticks the world sits on this tick's boundary. */
   tick: Tick;
@@ -347,4 +349,28 @@ export interface Branch {
   readonly rulesHash: string;
   readonly commandCursor: number;
   readonly scenario: readonly string[];
+}
+
+/** Phase 9 decisions 1 and 2: an earlier settlement's building, standing empty on its cell until it is cleared. */
+export interface Ruin {
+  readonly id: BuildingId;
+  readonly type: BuildableType;
+  readonly tileId: TileId;
+}
+
+/** A campaign's later settlement: which one it is, and the ruins still standing, sorted by ID. */
+export interface CampaignState {
+  readonly settlement: number;
+  ruins: Ruin[];
+}
+
+/**
+ * What a new settlement of a campaign lands with (decision 1): the earlier one's buildings and ruins by cell, sorted by
+ * cell, and its discoveries in the order made. Which of those discoveries carry over is the rules' business (decision 2).
+ */
+export interface Founding {
+  /** 2 for the settlement after the first. */
+  readonly settlement: number;
+  readonly ruins: readonly { readonly type: BuildableType; readonly tileId: TileId }[];
+  readonly discoveries: readonly ResearchId[];
 }

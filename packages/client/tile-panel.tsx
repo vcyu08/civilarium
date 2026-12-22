@@ -3,7 +3,7 @@ import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { peopleAt } from './citizen.ts';
 import { describeTile, plannedAt } from './describe.ts';
-import { DemolishControl } from './demolish.tsx';
+import { ClearRuinControl, DemolishControl } from './demolish.tsx';
 import { ZoneControl } from './zoning.tsx';
 import { PlacesControl } from './job-board.tsx';
 import { reasonText, vacancyAt } from './jobs.ts';
@@ -22,6 +22,7 @@ export function TilePanel({ world, tile, onCommand, onCitizen, onBoard }: Props)
   const people = peopleAt(world, tile);
   const building = world.buildings.find((b) => b.tileId === tile);
   const vacancy = building && vacancyAt(world, building);
+  const ruin = world.campaign?.ruins.find((r) => r.tileId === tile);
   return (
     <>
       <h2>{title}</h2>
@@ -34,6 +35,7 @@ export function TilePanel({ world, tile, onCommand, onCitizen, onBoard }: Props)
       )}
       {building && <PlacesControl world={world} building={building} onCommand={onCommand} />}
       {building && <DemolishControl key={building.id} world={world} building={building} onCommand={onCommand} />}
+      {ruin && <ClearRuinControl key={ruin.id} world={world} ruin={ruin} onCommand={onCommand} />}
       <ZoneControl world={world} tile={tile} onCommand={onCommand} />
       {people.length > 0 && (
         <ul className="people" aria-label="People here">

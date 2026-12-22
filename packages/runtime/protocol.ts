@@ -1,4 +1,4 @@
-import type { Branch, Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, CommandRefusal, Founding, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Comparison, Place } from './compare.ts';
 import type { SaveEntry } from './shelf.ts';
@@ -16,7 +16,8 @@ type RequestBody =
    * `opening: 'greybox'` starts with the greybox's discoveries (GDD section 08); `'rival'` starts a rival game, with the
    * village upriver sharing the aquifer (Phase 8 decision 1).
    */
-  | { readonly type: 'Init'; readonly seed: string; readonly opening?: Opening }
+  /** `founding` starts a campaign's later settlement among the earlier one's ruins (Phase 9 decision 1). */
+  | { readonly type: 'Init'; readonly seed: string; readonly opening?: Opening; readonly founding?: Founding }
   | { readonly type: 'Queue'; readonly command: Command }
   /** Also starts the clock when it is paused. */
   | { readonly type: 'SetSpeed'; readonly speed: Speed }

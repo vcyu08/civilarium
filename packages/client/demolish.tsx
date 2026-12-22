@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Building, World } from '@civilarium/contracts';
+import type { Building, Ruin, World } from '@civilarium/contracts';
 import { demolitionPreview } from '@civilarium/runtime/messages';
 import type { CommandContent, DemolitionPreview } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
@@ -38,6 +38,28 @@ export function DemolishControl({ world, building, onCommand }: {
       <div className="actions">
         <Button onClick={() => { onCommand({ type: 'Demolish', buildingId: building.id, tileRevision: world.tileRevisions[building.tileId - 1] ?? 0 }); setAsked(false); }}>Demolish</Button>
         <Button onClick={() => { setAsked(false); }}>Keep it</Button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Phase 9 Task 3 (decision 2): clearing a ruin is a demolition that pays back half its materials. No one lives or works
+ * there, so the preview has only the materials.
+ */
+export function ClearRuinControl({ world, ruin, onCommand }: {
+  readonly world: World; readonly ruin: Ruin; readonly onCommand: (command: CommandContent) => void;
+}) {
+  const [asked, setAsked] = useState(false);
+  const preview = asked ? demolitionPreview(world, ruin.id) : null;
+  if (!preview) return <div className="actions"><Button onClick={() => { setAsked(true); }}>Clear the ruin…</Button></div>;
+  return (
+    <section aria-label="Clear the ruin">
+      <h3>Clear this ruin?</h3>
+      <p>{`${amount(preview.back.wood)} wood and ${amount(preview.back.stone)} stone come back, half the cost of the building it was.`}</p>
+      <div className="actions">
+        <Button onClick={() => { onCommand({ type: 'Demolish', buildingId: ruin.id, tileRevision: world.tileRevisions[ruin.tileId - 1] ?? 0 }); setAsked(false); }}>Clear it</Button>
+        <Button onClick={() => { setAsked(false); }}>Leave it</Button>
       </div>
     </section>
   );

@@ -70,7 +70,8 @@ export function planPlacement(world: WorldView, { seq, recipe, tileId, tileRevis
   const tile = world.map.tiles[tileId - 1];
   if (!tile) return refuse('unknown-tile');
   if (world.tileRevisions[tileId - 1] !== tileRevision) return refuse('stale-tile');
-  if ([...world.buildings, ...world.queue].some((b) => 'tileId' in b && b.tileId === tileId)) return refuse('occupied');
+  // Phase 9 decision 2: a ruin occupies its cell until it is cleared.
+  if ([...world.buildings, ...world.queue, ...(world.campaign?.ruins ?? [])].some((b) => 'tileId' in b && b.tileId === tileId)) return refuse('occupied');
   if (!placementRules(world.map.tiles, world.map.river)[recipe](tile)) return refuse('wrong-terrain');
   if (!hasPathAccess(world, tileId)) return refuse('no-path-access');
   return {

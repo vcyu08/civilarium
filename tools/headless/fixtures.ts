@@ -10,6 +10,7 @@ import { a08Rival } from './a08-rival.ts';
 import { a09Ecology } from './a09-ecology.ts';
 import { a10Recovery } from './a10-recovery.ts';
 import { a11Money } from './a11-money.ts';
+import { c1Campaign } from './c1-campaign.ts';
 import { liabilities } from './liabilities.ts';
 import { rv1Payoff } from './rv1-payoff.ts';
 import { rv2Private } from './rv2-private.ts';
@@ -43,4 +44,6 @@ export const fixtures: readonly Fixture[] = [
   // Phase 8 decision 11: the rival fixtures.
   { id: 'RV1', run: rv1Payoff },
   { id: 'RV2', run: rv2Private },
+  // Phase 9 Task 3: a two-settlement campaign.
+  { id: 'C1', run: c1Campaign },
 ];

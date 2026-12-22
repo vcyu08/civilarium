@@ -1,6 +1,6 @@
 import { BEDS_PER_HOUSE, dailyNeed, driftwood, EFFECTS, recipeOf, startingStock } from '@civilarium/content';
 import { allocateId, dayOfTick, milliunits, multiply } from '@civilarium/contracts';
-import type { Building, BuildingId, Command, CommandRefusal, Good, StoreAccount, Transfer, WaterChoice, World, WorldView } from '@civilarium/contracts';
+import type { Building, BuildingId, Command, CommandRefusal, Founding, Good, StoreAccount, Transfer, WaterChoice, World, WorldView } from '@civilarium/contracts';
 import { HALL, RESERVED } from './accounts.ts';
 import type { Rules } from './clock.ts';
 import { updateConstruction, workOnProject } from './construction.ts';
@@ -11,7 +11,8 @@ import { runWorkshops } from './facilities.ts';
 import { expireEffects, yieldShare } from './effects.ts';
 import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel, stocksIn } from './ecology.ts';
 import { AQUIFER, COOPERATION, EXTRACT_SHARE, NEUTRAL_GENES, RIVAL_START } from '@civilarium/content/rival';
-import { rivalRulesHash, rulesHash } from './rules.ts';
+import { campaignRulesHash, rivalRulesHash, rulesHash } from './rules.ts';
+import { land } from './campaign.ts';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
 import { dailyOutput } from './production.ts';
@@ -33,9 +34,12 @@ export const beds = (world: WorldView): number => world.buildings.filter((b) => 
 /** The share key of the village upriver; every building's ID is 1 or more. */
 const RIVAL_ASK = 0;
 
-/** `rival` starts a rival game (Phase 8 decision 1): the same island, with the village upriver sharing the aquifer. */
-export function createVillage(seed: string, options: { readonly rival?: boolean } = {}): World {
-  const world = createWorld(seed, options.rival ? rivalRulesHash : rulesHash);
+/**
+ * `rival` starts a rival game (Phase 8 decision 1): the same island, with the village upriver sharing the aquifer.
+ * `founding` starts a campaign's later settlement among the earlier one's ruins (Phase 9 decision 1).
+ */
+export function createVillage(seed: string, options: { readonly rival?: boolean; readonly founding?: Founding } = {}): World {
+  const world = createWorld(seed, options.rival ? rivalRulesHash : options.founding ? campaignRulesHash : rulesHash);
   if (options.rival) {
     world.rival = {
       waterRequest: RIVAL_START.waterRequest, choice: 'conserve', inForce: { mine: 'conserve', theirs: 'conserve' }, reviews: [],
@@ -63,6 +67,8 @@ export function createVillage(seed: string, options: { readonly rival?: boolean 
     transfers: startingStock.map((item) => ({ ...item, source: 'external:founding', destination: HALL }) as Transfer),
   });
   settleFounders(world);
+  // After the founders, so a later settlement's starting village is the first's, ID for ID.
+  if (options.founding) land(world, options.founding);
   return world;
 }
 

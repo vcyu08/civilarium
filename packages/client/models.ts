@@ -137,3 +137,9 @@ export const cloth = (): Face[] => box(0.06, 0.1, 0.272, 0.12, 0.14, 0.015, c.re
 export const figures: readonly (() => Face[])[] = [
   () => figure(c.tunicB, c.skinA), () => figure(c.tunicA, c.skinB), () => figure(c.tunicC, c.skinC),
 ];
+
+/** Phase 9 Task 3: an earlier settlement's building, fallen to low broken walls of grey stone. */
+export const ruin = (): Face[] => [
+  ...box(-0.18, 0, -0.32, 0.56, 0.2, 0.08, c.stone), ...box(-0.42, 0, 0, 0.08, 0.13, 0.5, c.boulder),
+  ...box(0.3, 0, 0.12, 0.08, 0.09, 0.4, c.stone), ...box(0.05, 0, 0.34, 0.3, 0.06, 0.08, c.boulder),
+];

@@ -146,7 +146,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - The campaign lists its settlements and opens each one's chronicle, read-only.
 - Each settlement's saves are ordinary saves.
 
-### 3. Ruins and Archives
+### 3. Ruins and Archives ✅
 **Done when:**
 - A new settlement starts among the previous one's ruins.
 - Clearing a ruin pays back its DRAFT share through the ledger.

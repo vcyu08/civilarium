@@ -37,7 +37,7 @@ export const plannedBuildings = (queue: readonly Project[]) => queue.filter(isBu
 export const plannedEdges = (queue: readonly Project[]) => queue.flatMap((p) => ('edge' in p ? [p] : []));
 
 const sitesInUse = (world: WorldView): Set<TileId> =>
-  new Set([...world.buildings.map((b) => b.tileId), ...plannedBuildings(world.queue).map((p) => p.tileId)]);
+  new Set([...world.buildings.map((b) => b.tileId), ...plannedBuildings(world.queue).map((p) => p.tileId), ...(world.campaign?.ruins ?? []).map((r) => r.tileId)]);
 
 /**
  * Trees stand on free cells, clear of any path across them, as many as the forest stock allows (Phase 5 Task 5): a
