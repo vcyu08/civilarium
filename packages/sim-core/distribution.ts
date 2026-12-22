@@ -2,7 +2,7 @@ import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { WorldView } from '@civilarium/contracts';
 import { balance } from './ledger.ts';
 import { WAGE_POOL } from './money.ts';
-import { livingCitizens } from './people.ts';
+import { isAdult, livingCitizens } from './people.ts';
 
 // Phase 4 Task 1: M04 distribution and solvency (TDD section 06). Liquid wealth is the citizens' wallets, the treasury
 // left out. Sums are BigInt, so they stay exact past a double's range, and the one sort is O(n log n).
@@ -108,4 +108,29 @@ export function rollingCoverage(world: WorldView, commodity: 'food' | 'water', d
     .reduce((s, e) => s + e.quantity, 0);
   const missed = world.shortages.filter((s) => s.commodity === commodity && s.tick >= from && s.tick < world.tick).reduce((s, x) => s + x.quantity, 0);
   return eaten + missed === 0 ? 1000 : Math.floor((eaten * 1000) / (eaten + missed));
+}
+
+/**
+ * Phase 5 decision 7: M10's happiness, "the mean share of food, water, bed and work-or-study needs met over 30 days",
+ * in thousandths. Food and water are their rolling 30-day coverage. Beds and work are read as they stand today, since
+ * no record keeps them by day: residents with a home, and adults working or studying. A read-only indicator; no rule
+ * reads it.
+ */
+export interface HappinessView {
+  readonly value: number;
+  readonly food: number;
+  readonly water: number;
+  readonly beds: number;
+  readonly occupied: number;
+}
+
+export function happinessView(world: WorldView): HappinessView {
+  const living = livingCitizens(world);
+  const adults = living.filter((c) => isAdult(c, dayOfTick(world.tick)));
+  const share = (part: number, whole: number) => (whole === 0 ? 1000 : Math.floor((part * 1000) / whole));
+  const food = rollingCoverage(world, 'food');
+  const water = rollingCoverage(world, 'water');
+  const beds = share(living.filter((c) => c.homeId !== null).length, living.length);
+  const occupied = share(adults.filter((c) => c.workplaceId !== null || c.study !== null).length, adults.length);
+  return { value: Math.floor((food + water + beds + occupied) / 4), food, water, beds, occupied };
 }

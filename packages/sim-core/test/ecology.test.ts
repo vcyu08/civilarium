@@ -1,7 +1,7 @@
 import { firstTickOfDay, gameDay, units } from '@civilarium/contracts';
 import { expect, test } from 'vitest';
 import {
-  auditLedger, balance, createVillage, openStocks, projectStock, recoveryThreshold, regrowth, runUntil, shareStock, stockAccount, villageRules,
+  auditLedger, balance, createVillage, happinessView, openStocks, projectStock, stockHistory, recoveryThreshold, regrowth, runUntil, shareStock, stockAccount, villageRules,
 } from '../index.ts';
 
 // Phase 5 Task 1: M10's renewable stocks (TDD section 08). R′ = clamp(R + aR(1 − R/B) − harvest, 0, B).
@@ -69,4 +69,36 @@ test('the projection steps the stock as the day close does: catch first, then re
   expect(projectStock(world, 'fish', units(30), 1)).toEqual([units(490)]);
   // From 800 with 30 asked: 800 − 30 + 12.8.
   expect(projectStock(createVillage('aurel'), 'fish', units(30), 2)[0]).toBe(units(782) + 800);
+});
+
+// Phase 5 Task 5: the ecology panel reads the stocks' history from the ledger, and happiness (decision 7).
+test('the stock history is the ledger replayed: each day\'s change is that day\'s regrowth less its catch', () => {
+  const world = createVillage('aurel');
+  runUntil(world, [], firstTickOfDay(gameDay(41)), villageRules);
+  for (const stock of ['fish', 'forest'] as const) {
+    const history = stockHistory(world, stock, 30);
+    expect(history.map((h) => h.day)).toEqual(Array.from({ length: 30 }, (_, i) => 11 + i));
+    expect(history.at(-1)?.level).toBe(balance(world, stockAccount(stock), stock === 'fish' ? 'food' : 'wood'));
+    for (let i = 1; i < history.length; i += 1) {
+      const day = history[i]?.day ?? 0;
+      const moved = world.ledger.filter((e) => Math.floor(e.tick / 4) + 1 === day)
+        .reduce((s, e) => s + (e.destination === stockAccount(stock) ? e.quantity : 0) - (e.source === stockAccount(stock) ? e.quantity : 0), 0);
+      expect((history[i]?.level ?? 0) - (history[i - 1]?.level ?? 0)).toBe(moved);
+    }
+  }
+  // Before the island's first day there is only the opening level.
+  expect(stockHistory(createVillage('aurel'), 'fish', 3)).toEqual([]);
+});
+
+test('happiness is the mean share of food, water, bed and work-or-study needs met', () => {
+  const world = createVillage('aurel');
+  runUntil(world, [], firstTickOfDay(gameDay(31)), villageRules);
+  const h = happinessView(world);
+  expect(h.value).toBe(Math.floor((h.food + h.water + h.beds + h.occupied) / 4));
+  for (const share of [h.food, h.water, h.beds, h.occupied]) {
+    expect(share).toBeGreaterThanOrEqual(0);
+    expect(share).toBeLessThanOrEqual(1000);
+  }
+  // Everyone on Aurel has a bed at the start.
+  expect(h.beds).toBe(1000);
 });

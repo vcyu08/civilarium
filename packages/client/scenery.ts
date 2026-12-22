@@ -1,4 +1,5 @@
 import type { Edge, Project, Tile, TileId, TilePair, WorldView } from '@civilarium/contracts';
+import { stockLevel } from '@civilarium/runtime/messages';
 import { centerOf, groundOf, pairKey, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 
@@ -38,8 +39,45 @@ export const plannedEdges = (queue: readonly Project[]) => queue.flatMap((p) => 
 const sitesInUse = (world: WorldView): Set<TileId> =>
   new Set([...world.buildings.map((b) => b.tileId), ...plannedBuildings(world.queue).map((p) => p.tileId)]);
 
-/** Trees stand on free cells, clear of any path across them. PHASE-5: the forest stock sets how many. */
+/**
+ * Trees stand on free cells, clear of any path across them, as many as the forest stock allows (Phase 5 Task 5): a
+ * share of the spots equal to the stock over its capacity of 500. They go in a fixed scattered order, so felling thins
+ * the woods evenly and the trees left are always among those that stood before.
+ */
 export function trees(world: WorldView): Placement[] {
+  const spots = treeSpots(world);
+  const shown = Math.floor((spots.length * stockLevel(world, 'forest')) / FOREST_CAPACITY);
+  const order = (p: Placement, i: number) => (((p.tile ?? 0) * 7919 + i * 104_729) % 1009);
+  return spots.map((p, i) => ({ p, key: order(p, i), i })).sort((a, b) => a.key - b.key || a.i - b.i).slice(0, shown)
+    .sort((a, b) => a.i - b.i).map(({ p }) => p);
+}
+
+const FOREST_CAPACITY = 500_000;
+const FISH_CAPACITY = 1_000_000;
+
+/**
+ * Phase 5 Task 5 (GDD section 07, "falling fish stock"): beside each dock, out to sea, up to four fish shadows and two
+ * gulls, fewer as the fish stock falls.
+ */
+export function fishCues(world: WorldView): { shadows: Placement[]; gulls: Placement[] } {
+  const fish = stockLevel(world, 'fish');
+  const shadowCount = Math.floor((4 * fish) / FISH_CAPACITY);
+  const gullCount = Math.floor((2 * fish) / FISH_CAPACITY);
+  const docks = world.buildings.filter((b) => b.type === 'dock').sort((a, b) => a.id - b.id);
+  const out = (tileId: TileId, angle: number, reach: number, lift: number, turn: number): Placement => {
+    const tile = tileOf(world, tileId);
+    const center = centerOf(tile);
+    return { x: center.x + Math.cos(angle) * reach, y: groundOf(tile) + lift, z: center.z + Math.sin(angle) * reach, turn, tile: tile.id };
+  };
+  return {
+    shadows: docks.flatMap((d) => Array.from({ length: shadowCount }, (_, i) =>
+      out(d.tileId, seaward(tileOf(world, d.tileId)) + (i - 1.5) * 0.35, 1.1 + (i % 2) * 0.25, -0.08, i))),
+    gulls: docks.flatMap((d) => Array.from({ length: gullCount }, (_, i) =>
+      out(d.tileId, seaward(tileOf(world, d.tileId)) + (i === 0 ? -0.3 : 0.4), 0.8, 1.3 + i * 0.2, i * 2))),
+  };
+}
+
+function treeSpots(world: WorldView): Placement[] {
   const used = sitesInUse(world);
   const ways = new Map<TileId, { readonly x: number; readonly z: number }[]>();
   for (const [a, b] of [...world.edges.map((e: Edge) => e.endpoints), ...plannedEdges(world.queue).map((p) => p.edge)]) {

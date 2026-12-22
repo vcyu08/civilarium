@@ -68,7 +68,7 @@ The forest floor, extraction permits and Forestry's +20% regrowth. Nets' +20% do
 The preview shows the fish stock's projected path before you place a dock or change its places, with the recovery threshold.
 **Done when:** from 800, a second staffed dock's preview shows the stock falling at least 10 a day, and the path matches the simulation day for day.
 
-### 5. The ecology panel
+### 5. The ecology panel ✅
 Fish and forest stocks over time, happiness beside trust, and the island's visible cues: fewer fish shadows and gulls as fish fall, and trees by forest stock.
 **Done when:** the panel's numbers match the ledger, the tree count follows the stock, and every control is reachable by keyboard.
 

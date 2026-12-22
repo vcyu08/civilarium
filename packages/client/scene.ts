@@ -9,9 +9,9 @@ import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
-import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, models, posts, tree } from './models.ts';
+import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, tree } from './models.ts';
 import { palette } from './palette.ts';
-import { askew, boulderSites, bridgeAt, crossesRiver, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
+import { askew, boulderSites, bridgeAt, crossesRiver, fishCues, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
 import type { Placement } from './scenery.ts';
 import { ground, hexagon, tilesOfTriangles, toGeometry } from './shapes.ts';
 import type { Face, Vec } from './shapes.ts';
@@ -104,6 +104,8 @@ export class MapScene {
   readonly #planned = new Map<BuildingType | 'bridge', Batch>();
   readonly #trees = this.#piece(tree(), CELLS * TREES_PER_CELL);
   readonly #boulders = this.#piece(boulders(), CELLS);
+  readonly #fishShadows = this.#piece(fishShadow(), CELLS * 4);
+  readonly #gulls = this.#piece(gull(), CELLS * 2);
   readonly #posts = this.#piece(posts(), CELLS);
   readonly #figures = figures.map((make) => this.#piece(make(), MOST_PEOPLE));
 
@@ -260,6 +262,9 @@ export class MapScene {
     this.#plannedPaths.set(pathFaces(world, edges.map((p) => p.edge), palette.cream));
     this.#placeTrees(world);
     this.#boulders.set(boulderSites(world));
+    const cues = fishCues(world);
+    this.#fishShadows.set(cues.shadows);
+    this.#gulls.set(cues.gulls);
   }
 
   /** Trees make way for what is being previewed, as they would if it were built. */

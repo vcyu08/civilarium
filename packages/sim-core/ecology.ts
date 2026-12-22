@@ -3,7 +3,7 @@ import { bonusAt, recipeIn } from './discoveries.ts';
 import { dailyOutput } from './production.ts';
 import { isDiscovered } from './research.ts';
 import type { Stock } from '@civilarium/content';
-import { dayOfTick, milliunits } from '@civilarium/contracts';
+import { dayOfTick, milliunits, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { StoreAccount, TileId, Transfer, World, WorldView } from '@civilarium/contracts';
 import { balance, openStore, post } from './ledger.ts';
 
@@ -164,4 +164,28 @@ export function fishOutlook(world: WorldView, request: number): FishOutlook {
   const level = stockLevel(world, 'fish');
   const path = projectStock(world, 'fish', request, 90);
   return { level, request, falling: level - (path[0] ?? level), in90: path.at(-1) ?? level, threshold: recoveryThreshold(world, 'fish', request) };
+}
+
+// Phase 5 Task 5: the ecology panel's numbers, read from the ledger so they cannot drift from it.
+
+/** A stock's level at the close of each of the last `days` closed days, oldest first, replayed from the ledger. */
+export function stockHistory(world: WorldView, stock: Stock, days = 30): { readonly day: number; readonly level: number }[] {
+  const closed = Math.floor(world.tick / TICKS_PER_DAY);
+  if (closed < 1) return [];
+  const account = stockAccount(stock);
+  const change = new Map<number, number>();
+  let opened = false;
+  for (const e of world.ledger) {
+    if (e.destination !== account && e.source !== account) continue;
+    opened = true;
+    const day = dayOfTick(e.tick);
+    change.set(day, (change.get(day) ?? 0) + (e.destination === account ? e.quantity : -e.quantity));
+  }
+  const levels: { day: number; level: number }[] = [];
+  let level = opened ? 0 : STOCKS[stock].opening;
+  for (let day = 1; day <= closed; day += 1) {
+    level += change.get(day) ?? 0;
+    levels.push({ day, level });
+  }
+  return levels.slice(-days);
 }

@@ -106,6 +106,12 @@ export const tree = (): Face[] => [
   ...drum(0, 0, 0, 6, 0.05, 0.05, 0.14, c.trunk), ...drum(0, 0.12, 0, 7, 0.23, 0, 0.34, c.tree), ...drum(0, 0.3, 0, 7, 0.17, 0, 0.3, c.tree),
 ];
 
+// Phase 5 Task 5, DRAFT (not yet on the style sheet): the fish stock's cues beside a dock.
+export const fishShadow = (): Face[] => [...drum(0, 0, 0, 6, 0.16, 0.16, 0.02, c.fishShadow, 0.5)];
+export const gull = (): Face[] => [
+  ...box(-0.05, 0, -0.04, 0.1, 0.06, 0.08, c.gull), ...box(-0.2, 0.04, -0.02, 0.4, 0.015, 0.06, c.gullWing),
+];
+
 export const boulders = (): Face[] => [
   ...drum(-0.25, 0, -0.15, 6, 0.36, 0.2, 0.4, c.boulder, 0.4), ...drum(0.3, 0, 0.05, 5, 0.27, 0.12, 0.28, c.stone, 0.9),
   ...drum(-0.1, 0, 0.4, 5, 0.18, 0.1, 0.16, c.boulder, 0.2),

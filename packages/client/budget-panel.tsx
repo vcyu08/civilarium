@@ -1,9 +1,9 @@
 import type { WorldView } from '@civilarium/contracts';
-import { budgetView, distributionView, householdBudgets, trustWarning, stockLevel } from '@civilarium/runtime/messages';
+import { budgetView, distributionView, householdBudgets, trustWarning, happinessView, stockHistory, stockLevel } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { proposalText } from './proposals.ts';
-import { householdLines, trustLine, wealthLines } from './wealth.ts';
+import { happinessLine, householdLines, stockLine, trustLine, wealthLines } from './wealth.ts';
 import { amount, coinAmount, plural } from './words.ts';
 
 // Phase 3 Task 10: the budget panel (GDD sections 05 and 06): wages, treasury and prices, and the reserve and ration
@@ -82,7 +82,7 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
       <section aria-label="Wealth">
         <h3>Wealth</h3>
         <dl>
-          {[...wealthLines(distributionView(world)), trustLine(world.trust, world.lowTrustMonths, trustWarning(world))]
+          {[...wealthLines(distributionView(world)), trustLine(world.trust, world.lowTrustMonths, trustWarning(world)), happinessLine(happinessView(world))]
             .map(([term, value]) => <div key={term}><dt>{term}</dt> <dd>{value}</dd></div>)}
         </dl>
       </section>
@@ -104,6 +104,15 @@ export function BudgetPanel({ world, onCommand }: { readonly world: WorldView; r
             <Button key={percent} aria-pressed={ration === percent} onClick={() => { onCommand({ type: 'SetPolicy', policy: 'ration', value: percent }); }}>{percent}%</Button>
           ))}
         </div>
+      </section>
+      <section aria-label="Ecology">
+        <h3>Fish and forest</h3>
+        <dl>
+          {[stockLine('Fish', 1_000_000, stockHistory(world, 'fish', 30), stockLevel(world, 'fish')),
+            stockLine('Forest', 500_000, stockHistory(world, 'forest', 30), stockLevel(world, 'forest'))].map(([term, value]) => (
+            <div key={term}><dt>{term}</dt> <dd>{value}</dd></div>
+          ))}
+        </dl>
       </section>
       <section aria-label="Forest floor">
         <h3>Forest floor{later(b.policy.forestFloorPercent, floor)}</h3>

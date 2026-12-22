@@ -1,5 +1,5 @@
 import type { DistributionView, HouseholdBudget } from '@civilarium/runtime/messages';
-import { coinAmount } from './words.ts';
+import { amount, coinAmount } from './words.ts';
 
 // Phase 4 Task 1: the wealth lines of the treasury panel. TDD M04 says to show food coverage and mobility next to G,
 // and to keep income apart from wealth.
@@ -37,4 +37,17 @@ export function householdLines(rows: readonly HouseholdBudget[], nameOf: (citize
 export function trustLine(trust: number, lowMonths: number, warning: boolean): [string, string] {
   const value = (trust / 1000).toFixed(3);
   return ['Trust', warning ? `${value}. Below 0.35 for ${lowMonths} months: households may leave` : value];
+}
+
+/** Phase 5 decision 7: happiness beside trust, with its four shares, in thousandths shown as decimals. */
+export function happinessLine(h: { value: number; food: number; water: number; beds: number; occupied: number }): [string, string] {
+  const d = (n: number) => (n / 1000).toFixed(3);
+  return ['Happiness', `${d(h.value)}: food ${d(h.food)}, water ${d(h.water)}, beds ${d(h.beds)}, work or study ${d(h.occupied)}`];
+}
+
+/** Phase 5 Task 5: a stock's last 30 days as three readings: now, 30 days ago and the lowest between. */
+export function stockLine(name: string, capacity: number, history: readonly { readonly day: number; readonly level: number }[], now: number): [string, string] {
+  const first = history[0];
+  const low = history.reduce((m, h) => Math.min(m, h.level), now);
+  return [name, first ? `${amount(now)} of ${amount(capacity)}; ${amount(first.level)} on day ${first.day}; lowest ${amount(low)}` : `${amount(now)} of ${amount(capacity)}`];
 }
