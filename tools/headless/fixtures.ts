@@ -10,6 +10,7 @@ import { a08Rival } from './a08-rival.ts';
 import { a09Ecology } from './a09-ecology.ts';
 import { a10Recovery } from './a10-recovery.ts';
 import { a11Money } from './a11-money.ts';
+import { a12Saves } from './a12-saves.ts';
 import { c1Campaign } from './c1-campaign.ts';
 import { liabilities } from './liabilities.ts';
 import { rv1Payoff } from './rv1-payoff.ts';
@@ -40,6 +41,7 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A10', run: async () => { await a10Recovery(); } },
   { id: 'A11', run: () => { a11Money(); } },
   { id: 'A11 20% tax', run: () => { a11Money(20); } },
+  { id: 'A12', run: a12Saves },
   { id: 'Liabilities', run: liabilities },
   // Phase 8 decision 11: the rival fixtures.
   { id: 'RV1', run: rv1Payoff },

@@ -171,7 +171,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 ### 7. The offline build ✅
 **Done when:** after one visit, the game loads and plays with the network off in three engines, and a new build replaces the cached one.
 
-### 8. Prior-version saves (A12)
+### 8. Prior-version saves (A12) ✅
 **Done when:** A12 restores a real save from each earlier rules version as decision 8 describes.
 
 ### 9. Profiling
