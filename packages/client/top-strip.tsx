@@ -13,6 +13,8 @@ interface Props {
   readonly speed: Speed | null;
   readonly lag: number;
   readonly warning: string | null;
+  /** Phase 6 Task 9 (TDD section 10): with saving stopped, the last good save can be exported. */
+  readonly onExport?: () => void;
   readonly savesOpen: boolean;
   readonly onSaves: (event: MouseEvent<HTMLElement>) => void;
   readonly foodOpen: boolean;
@@ -45,7 +47,7 @@ const VISIBLE_LAG = 8;
 const LOW_DAYS = 5;
 
 export function TopStrip({
-  world, speed, lag, warning, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
+  world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
   chronicleOpen, onChronicle,
 }: Props) {
   const studying = researchView(world).find((v) => v.chosen);
@@ -85,7 +87,12 @@ export function TopStrip({
         </div>
       )}
       {lag > VISIBLE_LAG && <p className="notice">Catching up</p>}
-      {warning !== null && <p className="notice" role="alert">{warning}</p>}
+      {warning !== null && (
+        <p className="notice" role="alert">
+          {warning}
+          {onExport && <> <Button onClick={onExport}>Export the last good save</Button></>}
+        </p>
+      )}
       {dry !== null && <p className="notice dry">{dry}</p>}
     </header>
   );

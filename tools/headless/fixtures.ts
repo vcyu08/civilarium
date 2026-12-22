@@ -6,6 +6,7 @@ import { a05Mobility } from './a05-mobility.ts';
 import { a06Terrain } from './a06-terrain.ts';
 import { a07Replay } from './a07-replay.ts';
 import { a09Ecology } from './a09-ecology.ts';
+import { a10Recovery } from './a10-recovery.ts';
 import { a11Money } from './a11-money.ts';
 import { liabilities } from './liabilities.ts';
 
@@ -29,6 +30,7 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A06', run: a06Terrain },
   { id: 'A07', run: a07Replay },
   { id: 'A09', run: a09Ecology },
+  { id: 'A10', run: async () => { await a10Recovery(); } },
   { id: 'A11', run: () => { a11Money(); } },
   { id: 'A11 20% tax', run: () => { a11Money(20); } },
   { id: 'Liabilities', run: liabilities },

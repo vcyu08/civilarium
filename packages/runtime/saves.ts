@@ -1,8 +1,10 @@
+import { dayOfTick } from '@civilarium/contracts';
 import type { Branch, Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
 import { balance, HALL, rulesHash, rulesVersion, stateHash, stockLevel } from '@civilarium/sim-core';
 import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
+import { exportText, parseExport } from './export.ts';
 import { migrated } from './migrate.ts';
 import type { Migrated } from './migrate.ts';
 import { MAIN } from './shelf.ts';
@@ -20,8 +22,10 @@ export function makeSave(world: World, logCursor: number, checksum = stateHash(w
   };
 }
 
-/** Branch IDs in the order made: main is the first, so the next after `made` forks is b<made + 2>. */
-export const nextBranchId = (made: number): string => `b${made + 2}`;
+/** Branches are numbered: main is 1, b2 the next, and so on. An imported branch keeps its number (Phase 6 Task 9). */
+const branchNumber = (id: string): number => (id === MAIN ? 1 : Number(id.slice(1)) || 1);
+/** The number the next branch takes: one past the highest in use, so none is ever reused. */
+export const nextBranchNumber = (branches: readonly Branch[]): number => Math.max(1, ...branches.map((b) => branchNumber(b.id))) + 1;
 
 /** A fork's first save, at the fork point. Like a bookmark, rotation and cutting back never take it. */
 export const ROOT = 99;
@@ -127,9 +131,56 @@ export class SaveFile {
   }
 
   /** How many forks have been made, so the session can name the next one before storage catches up. */
-  async forks(): Promise<number> {
+  async nextBranch(): Promise<number> {
     await this.#pending;
-    return (await this.#shelf.branches()).branches.length;
+    return nextBranchNumber((await this.#shelf.branches()).branches);
+  }
+
+  /** Phase 6 Task 9 (decision 6): one save with its branch's whole log and record, as canonical JSON. */
+  async exportSave(place?: { readonly branchId: string; readonly slot: number }): Promise<{ readonly fileName: string; readonly text: string }> {
+    await this.#pending;
+    const branchId = place?.branchId ?? await this.#current();
+    const { branches } = await this.#shelf.branches();
+    const { saves, active } = await this.#shelf.read(branchId);
+    // Without a place, the save that would open: the active one, else the newest that can be read.
+    const ordered = [...saves].sort((a, b) => Number(b.slot === active) - Number(a.slot === active) || b.save.tick - a.save.tick);
+    const found = place ? saves.find((s) => s.slot === place.slot) : ordered.find((s) => readable(s.save, { otherRules: true }).ok);
+    if (!found) throw new Error(`no such save: ${branchId}${place ? ` slot ${place.slot}` : ''}`);
+    const commands = (await this.#log(branchId, branches)).slice(0, found.save.logCursor);
+    const text = exportText({ save: found.save, commands, branch: branches.find((b) => b.id === branchId) ?? null });
+    return { fileName: `civilarium-${found.save.snapshot.seed}-${branchId}-day-${dayOfTick(found.save.tick)}.json`, text };
+  }
+
+  /**
+   * Phase 6 Task 9: stores an exported save as a branch of its own and puts it in play. It keeps its id when that is
+   * free here, so its world is byte for byte the one exported; otherwise it takes the next number. Nothing is replaced.
+   */
+  async importSave(text: string): Promise<string> {
+    await this.#pending;
+    const { save, commands, branch: record } = parseExport(text);
+    const readableSave = readable(save, { otherRules: true });
+    if (!readableSave.ok) throw new Error(readableSave.problem);
+    const { branches } = await this.#shelf.branches();
+    const own = save.snapshot.branchId;
+    const taken = own === MAIN
+      ? (await this.#shelf.read(MAIN)).saves.length > 0 || (await this.#shelf.read(MAIN)).commands.length > 0
+      : branches.some((b) => b.id === own) || !/^b\d+$/.test(own);
+    const id = taken ? `b${nextBranchNumber(branches)}` : own;
+    const world: World = id === own ? save.snapshot : { ...structuredClone(save.snapshot), branchId: id };
+    const stored = id === own ? save : { ...makeSave(world, save.logCursor), ...(save.name === undefined ? {} : { name: save.name }) };
+    const slot = id === MAIN ? SLOTS[0] : ROOT;
+    await this.#shelf.apply({
+      ...(id === MAIN ? {} : {
+        addBranch: {
+          id, parentId: null, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: save.contentHash, commandCursor: 0,
+          scenario: [`imported:${record?.id ?? own}`],
+        },
+      }),
+      current: id, branch: id, append: { from: 0, entries: commands }, save: { slot, save: stored }, active: slot,
+    });
+    this.#branch = id;
+    this.#index = null;
+    return id;
   }
 
   /** Puts another branch in play; the shelf remembers it for the next opening. */
@@ -262,7 +313,7 @@ export class SaveFile {
     const parentId = await this.#current();
     const { branches } = await this.#shelf.branches();
     const branch: Branch = {
-      id: id ?? nextBranchId(branches.length), parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: under?.rulesHash ?? save.contentHash,
+      id: id ?? `b${nextBranchNumber(branches)}`, parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: under?.rulesHash ?? save.contentHash,
       commandCursor: save.logCursor, scenario: under?.scenario ?? [],
     };
     const world: World = { ...structuredClone(save.snapshot), branchId: branch.id, ...(under ? { rulesHash: under.rulesHash } : {}) };

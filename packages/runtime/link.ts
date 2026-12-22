@@ -21,6 +21,7 @@ export class SimLink {
   #fault: string | null = null;
   #saves: readonly SaveEntry[] | null = null;
   #jobs = 0;
+  #exported: { readonly fileName: string; readonly text: string } | null = null;
   #readOnly: { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null = null;
   #progress: { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null = null;
   #comparison: Comparison | null = null;
@@ -43,6 +44,8 @@ export class SimLink {
   /** The last job's progress, and the last comparison finished. */
   get progress(): { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null { return this.#progress; }
   get comparison(): Comparison | null { return this.#comparison; }
+  /** The last file exported. */
+  get exported(): { readonly fileName: string; readonly text: string } | null { return this.#exported; }
   /** Set while a save from other rules is open: look and compare only. */
   get readOnly(): { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null { return this.#readOnly; }
   /** Every fork and the branch in play, as the last Saves listed them. */
@@ -68,6 +71,8 @@ export class SimLink {
     return this.#jobs;
   }
   cancelJob(jobId: number): void { this.#post({ type: 'CancelJob', jobId }); }
+  exportSave(place?: Place): void { this.#post({ type: 'Export', ...place }); }
+  importSave(text: string): void { this.#post({ type: 'Import', text }); }
   continueUnderRules({ branchId, slot }: Place): void { this.#post({ type: 'ContinueUnderRules', branchId, slot }); }
   deleteSave(branchId: string, slot: number): void { this.#post({ type: 'DeleteSave', branchId, slot }); }
   close(): void { this.#close(); }
@@ -87,6 +92,8 @@ export class SimLink {
       this.#world = response.world;
       this.#waiting = false;
       this.#fault = null;
+    } else if (response.type === 'Exported') {
+      this.#exported = { fileName: response.fileName, text: response.text };
     } else if (response.type === 'Ready') {
       this.#readOnly = response.readOnly ?? null;
     } else if (response.type === 'Progress') {

@@ -22,6 +22,7 @@ import { ResearchPanel } from './research-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Place } from './saves-panel.tsx';
 import { ComparisonView } from './comparison-view.tsx';
+import { download } from './download.ts';
 import { historyBookmarks } from './save-tree.ts';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
@@ -123,6 +124,10 @@ export function App({ database, opening }: { readonly database?: string; readonl
           return;
         case 'Progress':
           if (packet.jobId === job.current) setProgress(packet);
+          break;
+        case 'Exported':
+          download(packet.fileName, packet.text);
+          setSaid(`Exported ${packet.fileName}.`);
           break;
         case 'Comparison':
           if (packet.comparison.jobId === job.current) setComparison(packet.comparison);
@@ -285,6 +290,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
             world={world} speed={speed} lag={link.current?.lag ?? 0} foodOpen={mode.kind === 'food'}
             savesOpen={mode.kind === 'saves'} onSaves={openSaves}
             warning={unsaved ? 'Saving has stopped. Progress since the last save may be lost. Pause to try again.' : null}
+            onExport={() => { link.current?.exportSave(); }}
             onFood={(event) => { if (mode.kind === 'food') close(); else begin({ kind: 'food' }, event); }} onSpeed={changeSpeed}
             pinned={pinnedName}
             jobsOpen={mode.kind === 'jobs'}
@@ -334,6 +340,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
                     link.current?.deleteSave(branchId, slot);
                   }}
                   picked={picked}
+                  onExport={(place) => { link.current?.exportSave(place); }}
+                  onImport={(text) => { link.current?.importSave(text); }}
                   onPick={(place) => {
                     setPicked((now) => (now.some((p) => p.branchId === place.branchId && p.slot === place.slot)
                       ? now.filter((p) => p.branchId !== place.branchId || p.slot !== place.slot)

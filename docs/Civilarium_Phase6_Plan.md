@@ -79,7 +79,7 @@ One step at a time, on a copy, validated again; future versions untouched (decis
 Read-only opening and the labeled "continue under these rules" fork (decision 4).
 **Done when:** a save from an earlier rules version opens read-only and can be compared. Continuing forks a labeled branch and leaves the original untouched.
 
-### 9. Export, import and quota (A10)
+### 9. Export, import and quota (A10) ✅
 Decision 6. On quota failure, keep the prior save, pause autosave and offer export.
 **Done when:** A10 passes: with the newest save corrupted and quota exceeded, the prior checkpoint opens, export is available and nothing is deleted silently. An exported save imports to the same hash.
 

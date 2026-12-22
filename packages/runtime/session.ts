@@ -8,7 +8,7 @@ import { AUTOSAVE_STOPPED } from './protocol.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
 import { alignedDay, changedSettings, partingTick, seriesFor, startDay } from './compare.ts';
 import type { Place } from './compare.ts';
-import { makeSave, nextBranchId, SaveFile } from './saves.ts';
+import { makeSave, SaveFile } from './saves.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: a checkpoint every 30 days. */
@@ -48,8 +48,8 @@ export class Session {
   #replaying = false;
   /** The latest save of the game being replayed. Up to there a replay makes nothing that is not already saved. */
   #savedUpTo = 0;
-  /** Forks made so far, so the next one can be named at once (Phase 6 Task 3). */
-  #forks = 0;
+  /** The number the next fork takes, so it can be named at once (Phase 6 Tasks 3 and 9). */
+  #nextBranch = 2;
   /** Jobs the UI has canceled and that have not yet stopped. */
   readonly #canceled = new Set<number>();
   /** Set while a save from other rules is open (Phase 6 Task 8). */
@@ -102,7 +102,7 @@ export class Session {
       return;
     }
     // Either of these can be a session's first request.
-    if (request.type === 'Init' || request.type === 'Restore') this.#sessionId = request.sessionId;
+    if (request.type === 'Init' || request.type === 'Restore' || request.type === 'Import') this.#sessionId = request.sessionId;
     else if (request.sessionId !== this.#sessionId) return;
     this.#guard(() => { this.#handle(request, now); });
   }
@@ -129,7 +129,7 @@ export class Session {
       const world = createVillage(request.seed);
       if (request.opening === 'greybox') knownFromStart(world, GREYBOX_KNOWN);
       this.#open(world, [], []);
-      this.#forks = 0;
+      this.#nextBranch = 2;
       this.#store(async () => {
         this.#saving = true;
         await this.#file.clear();
@@ -143,6 +143,10 @@ export class Session {
     }
     if (request.type === 'Restore') {
       this.#restore(request.replay, request.tick, request.branchId, request.slot);
+      return;
+    }
+    if (request.type === 'Import') {
+      this.#import(request.text);
       return;
     }
     const world = this.#world;
@@ -166,6 +170,14 @@ export class Session {
       case 'ListSaves': this.#listSaves(); break;
       case 'Compare': this.#compare(request.jobId, request.a, request.b, request.day); break;
       case 'CancelJob': this.#canceled.add(request.jobId); break;
+      case 'Export':
+        this.#storage = this.#storage
+          .then(async () => {
+            const file = await this.#file.exportSave(request.branchId === undefined || request.slot === undefined ? undefined : { branchId: request.branchId, slot: request.slot });
+            this.#post({ type: 'Exported', ...file });
+          })
+          .catch((error: unknown) => { this.#post({ type: 'Fault', message: messageOf(error), fatal: false }); });
+        break;
       case 'ContinueUnderRules': this.#continueUnderRules(request.branchId, request.slot); break;
       case 'DeleteSave': this.#deleteSave(request.branchId, request.slot); break;
       case 'Bookmark': this.#save(makeSave(world, this.#log.length, undefined, request.name.trim())); break;
@@ -241,7 +253,7 @@ export class Session {
         if (otherRules === null) throw new Error('this save was made with these rules already');
         this.#file.use(branchId);
         const { world } = await this.#file.fork(save, undefined, { rulesHash, scenario: [`rules-from:${otherRules}`, `rules-to:${rulesVersion}`] });
-        this.#forks = await this.#file.forks();
+        this.#nextBranch = await this.#file.nextBranch();
         this.#open(world, commands.slice(0, save.logCursor), [], false, 0);
         this.#stored = save.logCursor;
         this.#saving = true;
@@ -263,15 +275,40 @@ export class Session {
     this.#listSaves();
   }
 
+  /** Phase 6 Task 9: stores the file as a branch of its own, then opens it as Restore would. Nothing is replaced. */
+  #import(text: string): void {
+    const waiting: { readonly request: Request; readonly now: number }[] = [];
+    this.#waiting = waiting;
+    this.#storage = this.#storage.then(async () => {
+      try {
+        const id = await this.#file.importSave(text);
+        await this.#openSaved(true, undefined, id);
+      } catch (error) {
+        this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
+      }
+      this.#waiting = null;
+      for (const { request, now } of waiting) this.receive(request, now);
+    });
+  }
+
   #restore(replay: boolean, tick?: Tick, branchId?: string, slot?: number): void {
     const waiting: { readonly request: Request; readonly now: number }[] = [];
     this.#waiting = waiting;
     this.#storage = this.#storage.then(async () => {
+      await this.#openSaved(replay, tick, branchId, slot);
+      this.#waiting = null;
+      for (const { request, now } of waiting) this.receive(request, now);
+    });
+  }
+
+  /** Loads a save of a branch and opens it, paused; on a failure the game running, if any, is left as it was. */
+  async #openSaved(replay: boolean, tick?: Tick, branchId?: string, slot?: number): Promise<void> {
+    {
       const before = await this.#file.branch();
       try {
         if (branchId !== undefined) this.#file.use(branchId);
         const { save, commands, otherRules, slot: opened } = await this.#file.load(tick, slot);
-        this.#forks = await this.#file.forks();
+        this.#nextBranch = await this.#file.nextBranch();
         if (otherRules !== null) {
           // Phase 6 Task 8: looked at as it was. Nothing is replayed under these rules, and nothing is saved.
           this.#open(save.snapshot, [], [], false, 0);
@@ -290,9 +327,7 @@ export class Session {
         if (branchId !== undefined && branchId !== before) this.#file.use(before);
         this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
       }
-      this.#waiting = null;
-      for (const { request, now } of waiting) this.receive(request, now);
-    });
+    }
   }
 
   #open(world: World, log: LoggedCommand<Command>[], future: readonly LoggedCommand<Command>[], replay = false, savedUpTo = 0): void {
@@ -350,8 +385,8 @@ export class Session {
   #diverge(world: World): void {
     this.#future = [];
     this.#savedUpTo = 0;
-    const id = nextBranchId(this.#forks);
-    this.#forks += 1;
+    const id = `b${this.#nextBranch}`;
+    this.#nextBranch += 1;
     const point = makeSave(world, this.#log.length);
     (world as { branchId: string }).branchId = id;
     this.#savedRevision = world.revision;

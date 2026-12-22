@@ -34,6 +34,10 @@ type RequestBody =
    */
   | { readonly type: 'Compare'; readonly jobId: number; readonly a: Place; readonly b: Place; readonly day?: number }
   | { readonly type: 'CancelJob'; readonly jobId: number }
+  /** Phase 6 Task 9: the file of one save, or without a place the save that would open. Answered with Exported. */
+  | { readonly type: 'Export'; readonly branchId?: string; readonly slot?: number }
+  /** Stores an exported save as a branch of its own and opens it, paused. May be a session's first request. */
+  | { readonly type: 'Import'; readonly text: string }
   /** Forks a save made under other rules into a branch played under these, tagged with both (Phase 6 Task 8). */
   | { readonly type: 'ContinueUnderRules'; readonly branchId: string; readonly slot: number }
   /** Removes one save the player chose and confirmed: the only way a save goes (Phase 6 Task 4). Answered with Saves. */
@@ -78,6 +82,7 @@ type ResponseBody =
     }
   | { readonly type: 'Progress'; readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true }
   | { readonly type: 'Comparison'; readonly comparison: Comparison }
+  | { readonly type: 'Exported'; readonly fileName: string; readonly text: string }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;

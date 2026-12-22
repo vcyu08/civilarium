@@ -21,7 +21,7 @@ test('naming the moment sends the name, and a bookmark lists its card', async ()
   document.body.append(page);
   root = createRoot(page);
   root.render(createElement(SavesPanel, {
-    lineage: { branches: [], current: 'main' }, onDelete: () => undefined, picked: [], onPick: () => undefined, onCompare: () => undefined,
+    lineage: { branches: [], current: 'main' }, onDelete: () => undefined, picked: [], onPick: () => undefined, onCompare: () => undefined, onExport: () => undefined, onImport: () => undefined,
     onOpen: (...args: unknown[]) => { opened.push(args); }, onBookmark: (name: string) => { named.push(name); },
     entries: [{ branchId: 'main', slot: 100, tick: 1320 as never, name: 'Before the drought', card, problem: null, otherRules: null }],
   }));

@@ -26,13 +26,16 @@ interface Props {
   readonly picked: readonly Place[];
   readonly onPick: (place: Place) => void;
   readonly onCompare: () => void;
+  /** Phase 6 Task 9: a save to a file, and a file back to a save. */
+  readonly onExport: (place: Place) => void;
+  readonly onImport: (text: string) => void;
   readonly children?: ReactNode;
 }
 
 const keyOf = (entry: SaveEntry): string => `${entry.branchId}:${entry.slot}`;
 
 /** Bookmarks and autosaves by lineage (Phase 6 Task 4): plain nested lists and headings, every action a button. */
-export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, children }: Props) {
+export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, onExport, onImport, children }: Props) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
   const submit = (): void => {
@@ -62,6 +65,7 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, pic
               onClick={() => { onPick({ branchId: entry.branchId, slot: entry.slot }); }}
             >Compare</Button>
           )}
+          <Button className="export" aria-label={`Export ${label}`} onClick={() => { onExport({ branchId: entry.branchId, slot: entry.slot }); }}>Export</Button>
           <Button className="delete" aria-label={`Delete ${label}`} onClick={() => { setAsking(keyOf(entry)); }}>Delete</Button>
           {entry.name !== null && <ul className="card">{cardLines(entry.card).map((line) => <li key={line}>{line}</li>)}</ul>}
         </>
@@ -89,6 +93,19 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, pic
         do from there starts a new branch, and the old one is kept.</p>
       {entries?.length === 0 && <p>No save could be opened.</p>}
       {tree && <ul className="save-tree">{branch(tree)}</ul>}
+      <h2>Import a save</h2>
+      <label>
+        Save file{' '}
+        <input
+          type="file" accept="application/json,.json"
+          onChange={(event) => {
+            const [file] = event.target.files ?? [];
+            event.target.value = '';
+            if (file) void file.text().then(onImport);
+          }}
+        />
+      </label>
+      <p>An imported save becomes a branch of its own. Nothing here is replaced.</p>
       <h2>Compare two futures</h2>
       <p>Pick two saves with Compare. They are lined up at the last day both reached.</p>
       <Button disabled={picked.length !== 2} onClick={onCompare}>Compare the two</Button>
