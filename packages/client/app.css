@@ -90,6 +90,13 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .forecast-form input[type='radio'] { min-height: 0; width: 1.25rem; height: 1.25rem; flex: none; }
 .forecast-form label.off { color: var(--ink-soft); }
 .exploratory { font-weight: 600; }
+/* Phase 7 Task 8: the Laboratory's series and period pickers. */
+.lab-series label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.lab-series input[type='checkbox'] { min-height: 0; width: 1.25rem; height: 1.25rem; flex: none; }
+.periods { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.period { border: 0; padding: 0; margin: 0; display: grid; gap: 0.25rem; min-width: 0; }
+.period legend { font-weight: 600; padding: 0; }
+.period input { width: 5rem; flex: none; }
 /* Phase 6 Task 12: the playtest's consent screen, the only thing on screen until it is answered. */
 .consent-page { display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
 .consent { display: grid; gap: 0.75rem; max-width: 32rem; background: var(--cream); color: var(--ink); border-radius: 12px; padding: 1.25rem; }

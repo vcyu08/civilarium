@@ -23,6 +23,7 @@ import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Place } from './saves-panel.tsx';
 import { ComparisonView } from './comparison-view.tsx';
 import { ForecastView } from './forecast-view.tsx';
+import { LaboratoryPanel } from './laboratory-panel.tsx';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
@@ -44,7 +45,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget', 'chronicle']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -355,6 +356,8 @@ export function App({ database, opening, recorder }: {
             onResearch={(event) => { if (mode.kind === 'research') close(); else begin({ kind: 'research' }, event); }}
             budgetOpen={mode.kind === 'budget'}
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
+            laboratoryOpen={mode.kind === 'laboratory'}
+            onLaboratory={(event) => { if (mode.kind === 'laboratory') close(); else begin({ kind: 'laboratory' }, event); }}
             chronicleOpen={mode.kind === 'chronicle'}
             onChronicle={(event) => {
               if (mode.kind === 'chronicle') { close(); return; }
@@ -430,6 +433,7 @@ export function App({ database, opening, recorder }: {
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
               {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}
               {mode.kind === 'budget' && <BudgetPanel world={world} onCommand={send} />}
+              {mode.kind === 'laboratory' && <LaboratoryPanel world={world} onForecasts={(event) => { begin({ kind: 'saves' }, event); }} />}
               {mode.kind === 'chronicle' && (
                 <ChroniclePanel
                   world={world} onCitizen={showCitizen} onOpen={goBack}

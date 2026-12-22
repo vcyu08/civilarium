@@ -34,3 +34,4 @@ export * from './supply.ts';
 export * from './view.ts';
 export * from './village.ts';
 export * from './world.ts';
+export * from './laboratory.ts';

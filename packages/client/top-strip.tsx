@@ -31,6 +31,9 @@ interface Props {
   readonly onBudget: (event: MouseEvent<HTMLElement>) => void;
   readonly chronicleOpen: boolean;
   readonly onChronicle: (event: MouseEvent<HTMLElement>) => void;
+  /** Phase 7 Task 8. */
+  readonly laboratoryOpen: boolean;
+  readonly onLaboratory: (event: MouseEvent<HTMLElement>) => void;
 }
 
 /** GDD section 05: on Aurel the dry season is announced 30 days ahead, with the gap it would leave. */
@@ -48,7 +51,7 @@ const LOW_DAYS = 5;
 
 export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
-  chronicleOpen, onChronicle,
+  chronicleOpen, onChronicle, laboratoryOpen, onLaboratory,
 }: Props) {
   const studying = researchView(world).find((v) => v.chosen);
   const purse = budgetView(world).treasury;
@@ -71,6 +74,9 @@ export function TopStrip({
         <Button className="reading" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{world.proposals.length > 0 ? `, ${world.proposals.length} waiting` : ''}</b></Button>
         <Button className="reading" aria-expanded={chronicleOpen} onClick={onChronicle}>
           <span>Chronicle</span> <b>read</b>
+        </Button>
+        <Button className="reading" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
+          <span>Laboratory</span> <b>records</b>
         </Button>
       </div>
       <div className="speeds" role="group" aria-label="Speed">

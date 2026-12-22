@@ -143,7 +143,7 @@ None of these block Phase 7.
 - You see the report from decision 5, with progress and cancel, by keyboard alone.
 - Step 5 runs end to end from Before the drought.
 
-### 8. The Laboratory panel
+### 8. The Laboratory panel ✅
 **Done when:**
 - The seven groups show the recorded series.
 - Two periods compare side by side.
