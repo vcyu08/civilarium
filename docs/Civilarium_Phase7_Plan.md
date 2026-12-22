@@ -1,6 +1,6 @@
 # Civilarium: Phase 7 build plan (Laboratory)
 
-**Approved, with every recommended decision, including deferring Archives' effect to Phase 9.** Plan for TDD section 12, Phase 7 only. Write the Phase 8 plan when every item in the exit checklist below passes.
+**Approved, with every recommended decision, including deferring Archives' effect to Phase 9. Later decision (option B): Tasks 5 and 6, the monthly cohort model and its calibration, are deferred; the 1,000 and 10,000-path presets stay disabled, the calibration item leaves this checklist, and the Phase 8 plan is written.** Plan for TDD section 12, Phase 7 only. Write the Phase 8 plan when every item in the exit checklist below passes.
 
 **Phase 7 goal:** from any save, you can ask "what usually happens from here?" and get an honest answer:
 - The game runs many futures with varied weather and events, under a named plan of play, and reports the spread with its sample size and uncertainty.
@@ -125,13 +125,13 @@ None of these block Phase 7.
 - Wilson intervals match worked examples.
 - Survivor-only results are labeled.
 
-### 5. The monthly cohort model
+### 5. The monthly cohort model (deferred, option B)
 **Done when:**
 - It groups by age band, job, district and skill, with the exact run's stock limits and transition rates.
 - Money, goods and headcount reconcile exactly at every conversion.
 - Steps split at event boundaries, and extinction carries zero forward.
 
-### 6. Aggregate calibration
+### 6. Aggregate calibration (deferred, option B)
 **Done when:**
 - The report compares 100 paired reference paths on each of ten held-out worlds at ten years, against the thresholds.
 - Failed presets are disabled in the interface.
@@ -183,8 +183,8 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 - [x] A08 passes
 - [x] A07's forecast half passes: a canceled forecast leaves its parent unchanged
 - [x] A forecast never reads the live future: the live hash and next draws are unchanged
-- [ ] Calibration passes on ten held-out worlds before any large batch is enabled; failed presets are disabled
+- [ ] Calibration passes on ten held-out worlds before any large batch is enabled; failed presets are disabled. *Deferred (option B): no large batch is enabled.*
 - [ ] "Compare two futures" step 5 runs end to end, in a script and by hand
 - [x] The Laboratory exports series that match a headless computation
 - [x] New screens pass the accessibility checklist
-- [ ] Phase 8 plan written
+- [x] Phase 8 plan written
