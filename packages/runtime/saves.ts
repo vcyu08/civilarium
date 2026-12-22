@@ -83,6 +83,22 @@ export class SaveFile {
     return this.#current();
   }
 
+  /** Removes one save the player chose (Phase 6 Task 4). Nothing else is touched: no log entry, no other save. */
+  async remove(branch: string, slot: number): Promise<void> {
+    await this.#pending;
+    const { saves, active } = await this.#shelf.read(branch);
+    if (!saves.some((s) => s.slot === slot)) throw new Error(`no such save: ${branch} slot ${slot}`);
+    const [newest = null] = saves.filter((s) => s.slot !== slot).sort((a, b) => b.save.tick - a.save.tick).map((s) => s.slot);
+    await this.#shelf.apply({ branch, dropSlots: [slot], active: active === slot ? newest : active });
+    if (branch === await this.#current()) this.#index = null;
+  }
+
+  /** Every fork and the branch in play. */
+  async lineage(): Promise<{ readonly branches: readonly Branch[]; readonly current: string }> {
+    await this.#pending;
+    return { branches: (await this.#shelf.branches()).branches, current: await this.#current() };
+  }
+
   /** How many forks have been made, so the session can name the next one before storage catches up. */
   async forks(): Promise<number> {
     await this.#pending;

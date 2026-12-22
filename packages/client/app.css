@@ -60,7 +60,16 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 /* Heard but not seen. */
 .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .saves { display: grid; gap: 0.5rem; }
-.saves button { width: 100%; text-align: left; }
+/* Phase 6 Task 4: each save opens on the left and can be deleted on the right; branches indent under their parent. */
+.saves > li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; align-items: center; }
+.saves > li > .card, .saves > li > .confirm, .saves > li > p { grid-column: 1 / -1; }
+.saves .open { width: 100%; text-align: left; }
+.save-tree { list-style: none; padding-left: 0; }
+.save-tree .save-tree { padding-left: 1rem; border-left: 2px solid var(--line); }
+.save-tree h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
+.confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.confirm p { flex-basis: 100%; margin: 0; }
+.danger { background: #8f2a21; color: #fff; }
 .refusal { color: #8f2a21; font-weight: 600; }
 .actions { display: flex; align-items: center; gap: 0.6rem; }
 .actions button:not(.main), .close { background: none; color: inherit; }

@@ -1,4 +1,4 @@
-import type { CitizenId, Tick, TileId, World } from '@civilarium/contracts';
+import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
@@ -20,6 +20,7 @@ import type { Mode } from './mode.ts';
 import { PlacePanel } from './place-panel.tsx';
 import { ResearchPanel } from './research-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
+import type { Place } from './saves-panel.tsx';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
 import { dryWarning, TopStrip } from './top-strip.tsx';
@@ -75,8 +76,9 @@ export function App({ database, opening }: { readonly database?: string; readonl
   const opener = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLElement>(null);
   const lastSpeed = useRef<Speed>(1);
-  const [saves, setSaves] = useState<readonly Tick[] | null>(null);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
+  const [startingOver, setStartingOver] = useState(false);
+  const [lineage, setLineage] = useState<{ readonly branches: readonly Branch[]; readonly current: string } | null>(null);
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
   /** The world's revision at the last save asked for here. Saving the same state again would only push out an older save. */
@@ -111,7 +113,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
           setWorld(sim.world);
           return;
         case 'Saves':
-          setSaves(packet.ticks);
+          setLineage(packet.branches);
           setEntries(packet.entries);
           return;
         case 'Reject':
@@ -191,11 +193,11 @@ export function App({ database, opening }: { readonly database?: string; readonl
     // Only a pause: saving now could push out the very save the player came for. Hiding the page still saves.
     link.current?.pause();
     setSpeed(null);
-    setSaves(null);
+    setEntries(null);
     link.current?.listSaves();
     begin({ kind: 'saves' }, event);
   };
-  const goBack = (tick: Tick, place?: { readonly branchId: string; readonly slot: number }): void => {
+  const goBack = (tick: Tick, place: Place): void => {
     setRefusal(null);
     goingBack.current = true;
     link.current?.restore({ tick, replay: true, ...place });
@@ -304,7 +306,13 @@ export function App({ database, opening }: { readonly database?: string; readonl
           {panelOpen && (
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
-              {mode.kind === 'saves' && <SavesPanel ticks={saves} entries={entries} onOpen={goBack} onBookmark={(name) => { link.current?.bookmark(name); link.current?.listSaves(); }} />}
+              {mode.kind === 'saves' && (
+                <SavesPanel
+                  entries={entries} lineage={lineage} onOpen={goBack}
+                  onBookmark={(name) => { link.current?.bookmark(name); link.current?.listSaves(); }}
+                  onDelete={({ branchId, slot }) => { link.current?.deleteSave(branchId, slot); }}
+                />
+              )}
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}
               {mode.kind === 'research' && <ResearchPanel world={world} onCommand={send} />}
               {mode.kind === 'budget' && <BudgetPanel world={world} onCommand={send} />}
@@ -341,10 +349,17 @@ export function App({ database, opening }: { readonly database?: string; readonl
           {problem.remedy === 'load' && (
             <Button onClick={() => { link.current?.restore(); }}>Load the last save</Button>
           )}
-          {problem.remedy === 'start' && <>
-            <Button onClick={() => { link.current?.init(SEED, opening); }}>Start a new island</Button>
-            <p>This replaces the saved one.</p>
-          </>}
+          {problem.remedy === 'start' && (startingOver ? (
+            // Phase 6 Task 4: removing saves always asks first, and starting over removes every one.
+            <div className="confirm" role="group" aria-label="Start a new island?">
+              <p>Every branch, bookmark and save of this island will be deleted. They cannot be got back.</p>
+              <Button className="danger" onClick={() => { setStartingOver(false); link.current?.init(SEED, opening); }}>Delete them and start</Button>
+              <Button ref={(button) => { button?.focus(); }} onClick={() => { setStartingOver(false); }}>Keep them</Button>
+            </div>
+          ) : <>
+            <Button onClick={() => { setStartingOver(true); }}>Start a new island</Button>
+            <p>This replaces the saved one, after asking.</p>
+          </>)}
         </section>
       )}
     </main>

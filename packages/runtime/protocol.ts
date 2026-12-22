@@ -1,4 +1,4 @@
-import type { Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, CommandRefusal, LedgerEntry, ProjectId, Shortage, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { SaveEntry } from './shelf.ts';
 
@@ -27,6 +27,8 @@ type RequestBody =
   | { readonly type: 'ListSaves' }
   /** Names the moment: a save kept outside the rotation (Phase 6 Task 2, GDD "Compare two futures" step 1). */
   | { readonly type: 'Bookmark'; readonly name: string }
+  /** Removes one save the player chose and confirmed: the only way a save goes (Phase 6 Task 4). Answered with Saves. */
+  | { readonly type: 'DeleteSave'; readonly branchId: string; readonly slot: number }
   /** Sent after a gap in the deltas. */
   | { readonly type: 'RequestFullState' };
 export type Request = RequestBody & Packet;
@@ -59,7 +61,11 @@ type ResponseBody =
     }
   | { readonly type: 'FullState'; readonly world: World; readonly hash: string }
   /** The ticks of the usable saves on the branch in play, newest first, and every save of every branch. */
-  | { readonly type: 'Saves'; readonly ticks: readonly Tick[]; readonly entries: readonly SaveEntry[] }
+  | {
+      readonly type: 'Saves'; readonly ticks: readonly Tick[]; readonly entries: readonly SaveEntry[];
+      /** Every fork made, in order, and the branch in play, so the list can show lineage. */
+      readonly branches: { readonly branches: readonly Branch[]; readonly current: string };
+    }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
   | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
 export type Response = ResponseBody & Packet;

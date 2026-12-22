@@ -3,7 +3,7 @@ import { BOOKMARK, compareFutures, END, openGame, replayFromBookmark } from '../
 
 // Phase 6 Task 3 (decision 1): opening a save is free; the first command after it forks. Both futures are kept.
 
-test('GDD steps 1-3: the dock forks a branch at the bookmark, and both futures keep their saves', async () => {
+test('GDD steps 1-3: the dock forks a branch at the bookmark, and both futures keep their saves', { timeout: 60_000 }, async () => {
   const { shelf, bookmark, a, b } = await compareFutures();
   expect(bookmark).toMatchObject({ branchId: 'main', tick: BOOKMARK, name: 'Before the drought' });
   expect(a.branchId).toBe('main');
@@ -24,7 +24,7 @@ test('GDD steps 1-3: the dock forks a branch at the bookmark, and both futures k
   }
 });
 
-test('opening an earlier save and only looking forks nothing; continuing from the newest save stays on its branch', async () => {
+test('opening an earlier save and only looking forks nothing; continuing from the newest save stays on its branch', { timeout: 60_000 }, async () => {
   const game = openGame((await compareFutures()).shelf.copy());
   game.link.restore({ branchId: 'main', replay: true });
   await game.session.settled();

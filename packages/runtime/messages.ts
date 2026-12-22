@@ -9,6 +9,7 @@ export type { Speed } from './pacer.ts';
 export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
 export type { SaveCard, SaveEntry } from './shelf.ts';
+export { ROOT } from './saves.ts';
 export {
   ageInYears, budgetView, canonicalText, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,
   knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport, campsAllowed, stockLevel, fishOutlook, fishRequest, stockHistory, happinessView,

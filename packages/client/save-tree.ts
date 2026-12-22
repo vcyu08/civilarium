@@ -1,0 +1,44 @@
+import { dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
+import type { Branch, Tick } from '@civilarium/contracts';
+import { ROOT } from '@civilarium/runtime/messages';
+import type { SaveEntry } from '@civilarium/runtime/messages';
+
+// Phase 6 Task 4: the saves by lineage. Main is the first line; each fork sits under the branch it came from.
+
+/** Each tick is a quarter of a day (TDD section 02). Autosaves fall at the start of a day, so most need no hour. */
+export function whenText(tick: Tick): string {
+  const quarter = tick % TICKS_PER_DAY;
+  const day = `Day ${dayOfTick(tick)}`;
+  return quarter === 0 ? day : `${day}, ${String((quarter * 24) / TICKS_PER_DAY).padStart(2, '0')}:00`;
+}
+
+export interface SaveLeaf {
+  readonly entry: SaveEntry;
+  /** What the open button says, and what the delete question names. */
+  readonly label: string;
+}
+
+export interface BranchNode {
+  readonly id: string;
+  readonly label: string;
+  /** The branch in play. */
+  readonly playing: boolean;
+  /** Newest first. */
+  readonly saves: readonly SaveLeaf[];
+  readonly children: readonly BranchNode[];
+}
+
+const leafLabel = (entry: SaveEntry): string => {
+  const when = whenText(entry.tick);
+  if (entry.name !== null) return `${entry.name}, ${when}`;
+  return entry.slot === ROOT ? `Start, ${when}` : when;
+};
+
+export function saveTree(branches: readonly Branch[], entries: readonly SaveEntry[], current: string): BranchNode {
+  const node = (id: string, label: string): BranchNode => ({
+    id, label, playing: id === current,
+    saves: entries.filter((e) => e.branchId === id).sort((a, b) => b.tick - a.tick || b.slot - a.slot).map((entry) => ({ entry, label: leafLabel(entry) })),
+    children: branches.filter((b) => b.parentId === id).map((b) => node(b.id, `Branch ${b.id.slice(1)}, from ${whenText(b.forkTick)}`)),
+  });
+  return node('main', 'First line');
+}

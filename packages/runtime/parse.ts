@@ -57,6 +57,7 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
     branchId: (value) => value === undefined || (typeof value === 'string' && value.length > 0), slot: (value) => value === undefined || count(value),
   },
   ListSaves: {},
+  DeleteSave: { branchId: (value) => typeof value === 'string' && value.length > 0, slot: count },
   // A name a person can read and the list can show in one line.
   Bookmark: { name: (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 60 },
   RequestFullState: {},

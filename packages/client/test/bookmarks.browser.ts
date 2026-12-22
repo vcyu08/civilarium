@@ -21,7 +21,8 @@ test('naming the moment sends the name, and a bookmark lists its card', async ()
   document.body.append(page);
   root = createRoot(page);
   root.render(createElement(SavesPanel, {
-    ticks: [1320 as never], onOpen: (...args: unknown[]) => { opened.push(args); }, onBookmark: (name: string) => { named.push(name); },
+    lineage: { branches: [], current: 'main' }, onDelete: () => undefined,
+    onOpen: (...args: unknown[]) => { opened.push(args); }, onBookmark: (name: string) => { named.push(name); },
     entries: [{ branchId: 'main', slot: 100, tick: 1320 as never, name: 'Before the drought', card, problem: null }],
   }));
   await expect.poll(() => page.textContent).toContain('Seed aurel, rules phase-6.1');
@@ -35,7 +36,7 @@ test('naming the moment sends the name, and a bookmark lists its card', async ()
   await userEvent.click(button);
   expect(named).toEqual(['Before the flood']);
   expect(input.value).toBe('');
-  const open = [...page.querySelectorAll('button')].find((b) => b.textContent.startsWith('Before the drought'));
+  const open = page.querySelector<HTMLElement>('.saves .open');
   if (!open) throw new Error('no bookmark button');
   await userEvent.click(open);
   expect(opened).toEqual([[1320, { branchId: 'main', slot: 100 }]]);

@@ -137,13 +137,36 @@ test('going back opens an earlier save, and playing on from it gives the same fo
   await expect.poll(() => page.querySelector('.panel')?.textContent).toContain(stored);
 
   press(page, /^Day/);
-  await expect.poll(() => [...page.querySelectorAll('.saves button')].map((b) => b.textContent)).toEqual([expect.stringMatching(/^Day 36[6-9]/), 'Day 361']);
-  [...page.querySelectorAll<HTMLElement>('.saves button')].at(-1)?.click();
+  await expect.poll(() => [...page.querySelectorAll('.saves .open')].map((b) => b.textContent)).toEqual([expect.stringMatching(/^Day 36[6-9]/), 'Day 361']);
+  [...page.querySelectorAll<HTMLElement>('.saves .open')].at(-1)?.click();
   await expect.poll(() => day(page)).toBe(361);
   expect(page.querySelector('.panel')).toBeNull();
   expect(page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
   expect(await ticks()).toEqual(saved);
   // The first save was not used up, so it can be opened again.
   press(page, /^Day/);
-  await expect.poll(() => page.querySelectorAll('.saves button').length).toBe(2);
+  await expect.poll(() => page.querySelectorAll('.saves .open').length).toBe(2);
+});
+
+// Phase 6 Task 4: starting over deletes every save, so it asks first, and Keep leaves them all.
+test('starting a new island over a save that cannot be opened asks before deleting anything', { timeout: 30_000 }, async () => {
+  const database = `app-${crypto.randomUUID()}`;
+  const shelf = new IndexedDbShelf(database);
+  await shelf.apply({ save: { slot: 0, save: { ...makeSave(createVillage('aurel'), 0), contentHash: 'other-rules' } }, active: 0 });
+  const before = JSON.stringify(await shelf.read());
+  const page = document.createElement('div');
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(App, { database }));
+  await expect.poll(() => page.querySelector('.problem')?.textContent, { timeout: 10_000 }).toContain('could not be opened');
+  press(page, /^Start a new island$/);
+  await expect.poll(() => page.querySelector('.confirm')?.textContent).toContain('cannot be got back');
+  expect(document.activeElement?.textContent).toBe('Keep them');
+  press(page, /^Keep them$/);
+  await expect.poll(() => page.querySelector('.confirm')).toBeNull();
+  expect(JSON.stringify(await shelf.read())).toBe(before);
+  press(page, /^Start a new island$/);
+  await expect.poll(() => page.querySelector('.confirm') !== null).toBe(true);
+  press(page, /^Delete them and start$/);
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
 });

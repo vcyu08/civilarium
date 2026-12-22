@@ -1,4 +1,4 @@
-import type { Command, Tick, World } from '@civilarium/contracts';
+import type { Branch, Command, Tick, World } from '@civilarium/contracts';
 import type { Speed } from './pacer.ts';
 import type { Request, RequestContent, Response } from './protocol.ts';
 import type { SaveEntry } from './shelf.ts';
@@ -19,6 +19,7 @@ export class SimLink {
   #lag = 0;
   #fault: string | null = null;
   #saves: readonly SaveEntry[] | null = null;
+  #branches: { readonly branches: readonly Branch[]; readonly current: string } | null = null;
 
   constructor(send: (request: Request) => void, sessionId: string, close: () => void = () => undefined) {
     this.#send = send;
@@ -34,6 +35,8 @@ export class SimLink {
   get fault(): string | null { return this.#fault; }
   /** Every save, as the last Saves listed them. */
   get saves(): readonly SaveEntry[] | null { return this.#saves; }
+  /** Every fork and the branch in play, as the last Saves listed them. */
+  get branches(): { readonly branches: readonly Branch[]; readonly current: string } | null { return this.#branches; }
 
   init(seed: string, opening?: 'greybox'): void { this.#post(opening ? { type: 'Init', seed, opening } : { type: 'Init', seed }); }
   setSpeed(speed: Speed): void { this.#post({ type: 'SetSpeed', speed }); }
@@ -46,6 +49,7 @@ export class SimLink {
   }
   listSaves(): void { this.#post({ type: 'ListSaves' }); }
   bookmark(name: string): void { this.#post({ type: 'Bookmark', name }); }
+  deleteSave(branchId: string, slot: number): void { this.#post({ type: 'DeleteSave', branchId, slot }); }
   close(): void { this.#close(); }
 
   /** Sends a command and returns its number, which the Ack or Reject repeats. */
@@ -65,6 +69,7 @@ export class SimLink {
       this.#fault = null;
     } else if (response.type === 'Saves') {
       this.#saves = response.entries;
+      this.#branches = response.branches;
     } else if (response.type === 'Fault' && response.fatal) {
       this.#fault = response.message;
     } else if (response.type === 'Delta') {

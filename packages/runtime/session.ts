@@ -150,6 +150,7 @@ export class Session {
         this.#checkpoint(world);
         break;
       case 'ListSaves': this.#listSaves(); break;
+      case 'DeleteSave': this.#deleteSave(request.branchId, request.slot); break;
       case 'Bookmark': this.#save(makeSave(world, this.#log.length, undefined, request.name.trim())); break;
       case 'RequestFullState': this.#sendFullState(); break;
     }
@@ -160,8 +161,16 @@ export class Session {
       // Storage that cannot be read holds nothing the player could open.
       const ticks = await this.#file.ticks().catch(() => []);
       const entries = await this.#file.catalog().catch(() => []);
-      this.#post({ type: 'Saves', ticks, entries });
+      const branches = await this.#file.lineage().catch(() => ({ branches: [], current: 'main' }));
+      this.#post({ type: 'Saves', ticks, entries, branches });
     });
+  }
+
+  #deleteSave(branchId: string, slot: number): void {
+    this.#storage = this.#storage.then(() => this.#file.remove(branchId, slot)).catch((error: unknown) => {
+      this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
+    });
+    this.#listSaves();
   }
 
   #restore(replay: boolean, tick?: Tick, branchId?: string, slot?: number): void {

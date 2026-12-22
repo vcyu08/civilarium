@@ -59,7 +59,7 @@ Name a save. It is kept outside the rotation and shows seed, rule version, stock
 Open any save; the first command forks (decision 1). Each branch keeps three autosaves.
 **Done when:** the GDD's steps 1–3 run as a script. Branch A's and Branch B's saves both survive, and replaying either from the bookmark matches its hashes.
 
-### 4. The saves panel as a tree
+### 4. The saves panel as a tree ✅
 Branches, bookmarks and autosaves are shown by lineage, keyboard and screen-reader first.
 **Done when:** every save is reachable and openable by keyboard alone. Deleting asks first and is the only way anything is removed.
 
