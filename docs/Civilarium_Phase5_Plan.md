@@ -48,7 +48,7 @@ Water's price (Phase 4 decision 12). The M01 numbers and newborn weights (Phase 
 
 ## Tasks
 
-### 1. Renewable stocks (M10)
+### 1. Renewable stocks (M10) ✅
 Fish and forest stocks as ledger accounts, regrowth after settlement from the opening buffer, and A09 as a fixture.
 **Done when:** A09 passes: fish starts at 500, two staffed docks take 30, and the stock is 490 after one day, with the same result when the buildings are processed in reverse order. B = 0 gives 0, and the peak increments are 20 fish and 5 wood.
 

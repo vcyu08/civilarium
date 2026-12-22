@@ -8,6 +8,7 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
+import { openingLevels, regrow, stockAccount, stockLevel } from './ecology.ts';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
 import { dailyOutput } from './production.ts';
@@ -92,7 +93,10 @@ function produce(world: World): void {
       bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1, boosts.get(building.id),
     );
     // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
-    const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 } : made;
+    // A renewable stock limits the same way (Phase 5 Task 1). PHASE-5 Task 2: shares by request when short.
+    const stockLeft = recipe.stock ? stockLevel(world, recipe.stock) : null;
+    const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 }
+      : stockLeft !== null && made.quantity >= stockLeft ? { quantity: milliunits(stockLeft), remainder: 0 } : made;
     const destination = deliveryStore(world, building);
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {
@@ -101,7 +105,7 @@ function produce(world: World): void {
         recipeId: building.type,
         transfers: seam
           ? fromSeams(world, building, quantity, destination)
-          : [{ source: `external:${building.type}`, destination, commodity: recipe.commodity, quantity }],
+          : [{ source: recipe.stock ? stockAccount(recipe.stock) : `external:${building.type}`, destination, commodity: recipe.commodity, quantity }],
       });
     }
     return { ...building, remainder };
@@ -186,6 +190,7 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     fillJobs(world);
   },
   dayClose: (world) => {
+    const opening = openingLevels(world);
     workOnProject(world);
     gatherDriftwood(world);
     produce(world);
@@ -196,6 +201,8 @@ export const villageRules: Rules<Command, CommandRefusal> = {
     consume(world);
     payWages(world);
     discardOverflow(world);
+    // TDD section 02, after settlement: renewable stocks from the opening ecology buffer.
+    regrow(world, opening);
   },
   monthClose: (world) => {
     arrive(world);

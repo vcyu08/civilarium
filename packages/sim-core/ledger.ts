@@ -1,4 +1,4 @@
-import { allocateId, centicoins, milliunits, safeInteger } from '@civilarium/contracts';
+import { centicoins, milliunits, safeInteger } from '@civilarium/contracts';
 import type {
   Account, Balances, Commodity, LedgerEntry, StoreAccount, Transaction, TransactionId, World, WorldView,
 } from '@civilarium/contracts';
@@ -65,8 +65,10 @@ export function post(world: World, transaction: Transaction): PostResult {
     if (value < 0) return { ok: false, account, commodity, short: -value };
   }
 
-  const { id: transactionId, cursor } = allocateId<TransactionId>(world.nextId);
-  world.nextId = cursor;
+  // Phase 5 Task 1: a transaction is numbered from the ledger itself, one past the last entry's, not from the entity
+  // counter, so posting a new kind of entry (daily regrowth) cannot renumber the buildings, people and events that
+  // follow and so change their seeded draws. IDs stay unique and increasing (TDD section 02 data contracts).
+  const transactionId = ((world.ledger.at(-1)?.transactionId ?? 0) + 1) as TransactionId;
   for (const { account, commodity, value } of changes.values()) {
     const balances = world.accounts[account];
     if (balances) setBalance(balances, commodity, value);

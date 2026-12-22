@@ -55,7 +55,7 @@ test('every change in stock traces to a ledger entry with a tick, a cause and a 
   const buildings = new Set(world.buildings.map((b) => `building:${b.id}`));
   for (const entry of world.ledger) {
     expect(entry.quantity).toBeGreaterThan(0);
-    expect(buildings.has(entry.causeId) || ['founding', 'founders-coins', 'arrival-coins', 'daily-needs', 'storage-full', 'knowledge:hall'].includes(entry.causeId)).toBe(true);
+    expect(buildings.has(entry.causeId) || ['founding', 'founders-coins', 'arrival-coins', 'daily-needs', 'storage-full', 'knowledge:hall', 'habitat', 'regrowth'].includes(entry.causeId)).toBe(true);
   }
 });
 

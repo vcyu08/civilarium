@@ -20,12 +20,17 @@ function stocked() {
 
 test('a transaction moves goods and records who, what and why', () => {
   const world = stocked();
+  const nextId = world.nextId;
   const result = post(world, { causeId: 'haul', transfers: [wood(hall, granary, 30)] });
   expect(result.ok).toBe(true);
   expect([balance(world, hall, 'wood'), balance(world, granary, 'wood')]).toEqual([50_000, 30_000]);
+  // Phase 5 Task 1: the second transaction is number 2, counted from the ledger, and no entity ID is spent on it.
   expect(world.ledger.at(-1)).toEqual({
-    tick: 0, transactionId: 93, source: hall, destination: granary, commodity: 'wood', quantity: 30_000, causeId: 'haul',
+    tick: 0, transactionId: 2, source: hall, destination: granary, commodity: 'wood', quantity: 30_000, causeId: 'haul',
   });
+  expect(world.nextId).toBe(nextId);
+  post(world, { causeId: 'haul', transfers: [wood(granary, hall, 10), wood(hall, granary, 1)] });
+  expect(world.ledger.map((e) => e.transactionId)).toEqual([1, 2, 3, 3]);
 });
 
 test('a transaction that would overdraw any account is rejected whole', () => {

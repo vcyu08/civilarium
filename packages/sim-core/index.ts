@@ -15,6 +15,7 @@ export * from './production.ts';
 export * from './discoveries.ts';
 export * from './facilities.ts';
 export * from './distribution.ts';
+export * from './ecology.ts';
 export * from './market.ts';
 export * from './money.ts';
 export * from './research.ts';

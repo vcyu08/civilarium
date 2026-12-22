@@ -23,6 +23,8 @@ export interface Recipe {
   readonly exponents: Exponents;
   /** Draws from the seams of neighbouring rock cells, which set M02's R (Phase 3 decision 3). */
   readonly seam?: boolean;
+  /** Phase 5: draws from this island-wide renewable stock (M10). */
+  readonly stock?: 'fish' | 'forest';
   /** Terrain's share of A, in thousandths, for a farm with river frontage (GDD section 03). */
   readonly riverBonus?: number;
   /** Share of output left in the dry season, in thousandths. Absent when the dry season has no effect. */
@@ -48,11 +50,11 @@ export const recipes = {
     commodity: 'food', quantity: units(24), jobs: 4, trade: 'farming',
     exponents: { capital: 0.1, labor: 0.55, resource: 0.35, energy: 0 }, dryYield: 600, riverBonus: 250,
   },
-  // PHASE-5: the fish stock limits this.
-  dock: { commodity: 'food', quantity: units(15), jobs: 3, trade: 'fishing', exponents: LABOR_ONLY },
+  // Phase 5 Task 1: the fish stock limits this.
+  dock: { commodity: 'food', quantity: units(15), jobs: 3, trade: 'fishing', exponents: LABOR_ONLY, stock: 'fish' },
   well: { commodity: 'water', quantity: units(32), jobs: 1, trade: 'water', exponents: LABOR_ONLY },
-  // PHASE-5: adjacent forest stock and the reserve limit this.
-  lumberCamp: { commodity: 'wood', quantity: units(4), jobs: 2, trade: 'forestry', exponents: LABOR_ONLY },
+  // Phase 5 Task 1: the forest stock limits this; Task 3 adds the floor.
+  lumberCamp: { commodity: 'wood', quantity: units(4), jobs: 2, trade: 'forestry', exponents: LABOR_ONLY, stock: 'forest' },
   quarry: {
     commodity: 'stone', quantity: units(3), jobs: 2, trade: 'quarrying', exponents: { capital: 0.3, labor: 0.3, resource: 0.4, energy: 0 },
     seam: true,

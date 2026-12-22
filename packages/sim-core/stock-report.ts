@@ -9,6 +9,7 @@ import { HALL, RESERVED } from './accounts.ts';
 import { balance } from './ledger.ts';
 import { isDry } from './production.ts';
 import { population } from './people.ts';
+import { isStockAccount } from './ecology.ts';
 
 export type Staple = keyof typeof dailyNeed;
 
@@ -69,7 +70,7 @@ export function stockReport(world: WorldView, commodity: Staple): StockReport {
   const need = multiply(dailyNeed[commodity], population(world));
   const shortages = world.shortages.filter((s) => s.commodity === commodity);
   const waiting = milliunits(Object.entries(world.accounts)
-    .reduce((total, [account, balances]) => (account === HALL || account === RESERVED ? total : total + balances[commodity]), 0));
+    .reduce((total, [account, balances]) => (account === HALL || account === RESERVED || isStockAccount(account) ? total : total + balances[commodity]), 0));
 
   const base = {
     stored, waiting, capacity: milliunits(capacityOf(world, commodity)), dailyNeed: need,
