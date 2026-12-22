@@ -10,7 +10,8 @@ import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
 import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, tree } from './models.ts';
-import { palette } from './palette.ts';
+import { mix, palette } from './palette.ts';
+import type { Overlay } from './overlays.ts';
 import { askew, boulderSites, bridgeAt, crossesRiver, fishCues, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
 import type { Placement } from './scenery.ts';
 import { ground, hexagon, tilesOfTriangles, toGeometry } from './shapes.ts';
@@ -96,6 +97,8 @@ export class MapScene {
   readonly #paths = new Sheet(this.#scene, this.#materials.solid);
   readonly #plannedPaths = new Sheet(this.#scene, this.#materials.ghost, GHOSTS);
   readonly #outline = new Sheet(this.#scene, this.#materials.solid);
+  /** Phase 7 Task 9: the open panel's overlay. */
+  readonly #overlay = new Sheet(this.#scene, this.#materials.solid);
   readonly #previewGround = new Sheet(this.#scene, this.#materials.solid);
   readonly #previewPath = new Sheet(this.#scene, this.#materials.ghost, GHOSTS);
   readonly #previewPieces = new Map<BuildingType | 'bridge', Batch>();
@@ -189,6 +192,29 @@ export class MapScene {
   select(tiles: readonly TileId[]): void {
     const world = this.#world;
     this.#outline.set(world ? tiles.flatMap((id) => this.#outlineOf(tileOf(world, id))) : []);
+  }
+
+  /**
+   * Phase 7 Task 9 (GDD "Overlays follow panels"): a disc on each cell shaded from cream to ink by its level, so the
+   * terrain still shows round it and lightness, not hue, carries the reading; or an inner ring, which the selection's
+   * outer ring cannot be mistaken for. The panel beside it says the same in words.
+   */
+  setOverlay(overlay: Overlay | null): void {
+    const world = this.#world;
+    if (!world || !overlay) { this.#overlay.set([]); return; }
+    this.#overlay.set(overlay.cells.flatMap(({ tileId, level }) => {
+      const at = tileOf(world, tileId);
+      const { x, z } = centerOf(at);
+      const y = groundOf(at);
+      if (overlay.kind === 'ring') {
+        const band = (inner: number, outer: number, lift: number, color: string): Face[] => {
+          const [from, to] = [hexagon(x, y + lift, z, inner), hexagon(x, y + lift, z, outer)];
+          return to.map((p, i) => ground([p, to[(i + 1) % 6] ?? p, from[(i + 1) % 6] ?? p, from[i] ?? p], color));
+        };
+        return [...band(0.56, 0.72, 0.016, palette.ink), ...band(0.6, 0.68, 0.02, palette.cream)];
+      }
+      return [ground(hexagon(x, y + 0.016, z, 0.55), mix(palette.cream, palette.ink, 0.1 + (0.8 * Math.min(1000, Math.max(0, level))) / 1000))];
+    }));
   }
 
   #outlineOf(at: Tile): Face[] {
@@ -363,7 +389,7 @@ export class MapScene {
 
   dispose(): void {
     for (const batch of [...this.#buildings.values(), ...this.#planned.values(), ...this.#previewPieces.values(), this.#trees, this.#boulders, this.#posts, ...this.#figures]) batch.dispose();
-    for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline, this.#previewGround, this.#previewPath]) sheet.set([]);
+    for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline, this.#overlay, this.#previewGround, this.#previewPath]) sheet.set([]);
     for (const material of Object.values(this.#materials)) material.dispose();
     this.#renderer.dispose();
   }

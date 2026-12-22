@@ -2,9 +2,10 @@ import type { World } from '@civilarium/contracts';
 import { budgetView, stockReport } from '@civilarium/runtime/messages';
 import { priceText } from './budget-panel.tsx';
 import type { StockReport } from '@civilarium/runtime/messages';
+import { foodOverlay } from './overlays.ts';
 import { amount, buildingNames, plural } from './words.ts';
 
-function outlookText({ outlook, daysStored }: StockReport): string {
+export function outlookText({ outlook, daysStored }: StockReport): string {
   switch (outlook.kind) {
     case 'unknown': return `With no harvest, the stores would last ${plural(daysStored, 'day')}.`;
     case 'growing': return `The stores are growing. With no harvest, they would last ${plural(daysStored, 'day')}.`;
@@ -22,6 +23,7 @@ export function FoodPanel({ world }: { readonly world: World }) {
     <>
       <h2>Food</h2>
       <p>{outlookText(report)}</p>
+      <p className="legend">{foodOverlay(world).legend}</p>
       <dl>
         <div><dt>In store</dt> <dd>{amount(stored)} of {amount(capacity)}</dd></div>
         {budget.currency && <div><dt>Price</dt> <dd>{priceText(budget.foodPrice)}</dd></div>}

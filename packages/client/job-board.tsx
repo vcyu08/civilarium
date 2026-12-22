@@ -3,6 +3,7 @@ import { jobsAt, fishOutlook, fishRequest } from '@civilarium/runtime/messages';
 import type { CommandContent } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { boardEntries, placesCommand } from './jobs.ts';
+import { jobsOverlay } from './overlays.ts';
 import { outlookLines } from './fish.ts';
 
 /** All the places a building has: the crew's at the hall, the teachers' at a school. */
@@ -36,6 +37,7 @@ export function JobBoard({ world, onCommand }: { readonly world: World; readonly
   return (
     <>
       <h2>Job board</h2>
+      <p className="legend">{jobsOverlay(world).legend}</p>
       {entries.length === 0 && <p>Every place offered is taken.</p>}
       {entries.map(({ vacancy, title, lines }) => (
         <section key={vacancy.building.id} className="vacancy" aria-label={title}>

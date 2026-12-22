@@ -24,6 +24,8 @@ import type { Place } from './saves-panel.tsx';
 import { ComparisonView } from './comparison-view.tsx';
 import { ForecastView } from './forecast-view.tsx';
 import { LaboratoryPanel } from './laboratory-panel.tsx';
+import { overlayFor } from './overlays.ts';
+import { WaterPanel } from './water-panel.tsx';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
@@ -45,7 +47,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -356,6 +358,8 @@ export function App({ database, opening, recorder }: {
             onResearch={(event) => { if (mode.kind === 'research') close(); else begin({ kind: 'research' }, event); }}
             budgetOpen={mode.kind === 'budget'}
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
+            waterOpen={mode.kind === 'water'}
+            onWater={(event) => { if (mode.kind === 'water') close(); else begin({ kind: 'water' }, event); }}
             laboratoryOpen={mode.kind === 'laboratory'}
             onLaboratory={(event) => { if (mode.kind === 'laboratory') close(); else begin({ kind: 'laboratory' }, event); }}
             chronicleOpen={mode.kind === 'chronicle'}
@@ -374,6 +378,7 @@ export function App({ database, opening, recorder }: {
           />
           <IslandMap
             world={world} selected={selectedIn(world, mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
+            overlay={panelOpen ? overlayFor(mode.kind, world) : null}
             onList={(event) => {
               if (listOpen) { close(); return; }
               opener.current = event.currentTarget;
@@ -390,6 +395,7 @@ export function App({ database, opening, recorder }: {
           {panelOpen && (
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
+              {mode.kind === 'water' && <WaterPanel world={world} />}
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}

@@ -149,7 +149,7 @@ None of these block Phase 7.
 - Two periods compare side by side.
 - Selected series export as CSV whose numbers match a headless computation.
 
-### 9. Overlays follow panels
+### 9. Overlays follow panels ✅
 **Done when:** each of the four overlays appears with its panel and leaves with it. Each has a text equivalent, and none is reachable only by a hotkey.
 
 ### 10. Forecast export

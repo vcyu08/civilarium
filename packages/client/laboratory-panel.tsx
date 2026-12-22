@@ -5,6 +5,7 @@ import { LAB_GROUPS, laboratorySeries } from '@civilarium/runtime/messages';
 import { Button } from './button.tsx';
 import { download } from './download.ts';
 import { labCsv, latestText, periodRows } from './lab-words.ts';
+import { labOverlay } from './overlays.ts';
 import type { Period } from './lab-words.ts';
 
 // Phase 7 Task 8 (decision 7; GDD section 06 Laboratory: "Recorded population, economy, wealth, ecology, networks,
@@ -47,6 +48,7 @@ export function LaboratoryPanel({ world, onForecasts }: Props) {
     <>
       <h2>Laboratory</h2>
       <p>What the island has recorded, month by month, rebuilt from its own ledger and events. Nothing here changes the game.</p>
+      <p className="legend">{labOverlay(world).legend}</p>
       {lab.months === 0 ? <p>The first month has not closed yet.</p> : <>
         {LAB_GROUPS.map((group) => (
           <section key={group} aria-labelledby={`${id}-${group}`}>

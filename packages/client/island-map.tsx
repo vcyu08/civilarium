@@ -5,6 +5,7 @@ import { Button } from './button.tsx';
 import { Gestures } from './gestures.ts';
 import { MapScene } from './scene.ts';
 import type { Preview } from './scene.ts';
+import type { Overlay } from './overlays.ts';
 import { activeProfile } from './profile.ts';
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
   readonly paused: boolean;
   readonly onSelect: (tile: TileId | null) => void;
   readonly onProblem: (message: string) => void;
+  /** Phase 7 Task 9: the open panel's overlay, or none. */
+  readonly overlay: Overlay | null;
 }
 
 /** Safari reports a trackpad pinch this way. Other browsers send a wheel event with Ctrl held. */
@@ -36,7 +39,7 @@ const ZOOM_STEP = 1.4;
 /** Pixels in a line, for wheels that count lines. */
 const WHEEL_LINE = 16;
 
-export function IslandMap({ world, selected, cursor, panel, listOpen, onList, preview, paused, onSelect, onProblem }: Props) {
+export function IslandMap({ world, selected, cursor, panel, listOpen, onList, preview, paused, onSelect, onProblem, overlay }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<MapScene | null>(null);
   const report = useRef({ onSelect, onProblem });
@@ -113,6 +116,9 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
   }, []);
 
   useEffect(() => { scene.current?.setWorld(world); }, [world]);
+  // Redrawn only when what it shows changes, not on every tick.
+  const shaded = JSON.stringify(overlay);
+  useEffect(() => { scene.current?.setOverlay(JSON.parse(shaded) as Overlay | null); }, [shaded]);
   const outlined = JSON.stringify(selected);
   useEffect(() => { scene.current?.select(JSON.parse(outlined) as TileId[]); }, [outlined]);
   useEffect(() => {
@@ -130,7 +136,7 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
 
   return (
     <div className="map">
-      <canvas ref={canvas} role="img" aria-label="Map of the island. The list of cells offers the same choices." />
+      <canvas ref={canvas} role="img" aria-label="Map of the island. The list of cells offers the same choices." data-overlay={overlay ? `${overlay.kind} ${overlay.cells.length}` : 'none'} />
       <div className="turns">
         <Button aria-label="Turn the map left" onClick={() => scene.current?.turn(-1)}>⟲</Button>
         <Button aria-label="Turn the map right" onClick={() => scene.current?.turn(1)}>⟳</Button>

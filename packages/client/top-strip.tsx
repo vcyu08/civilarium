@@ -31,6 +31,9 @@ interface Props {
   readonly onBudget: (event: MouseEvent<HTMLElement>) => void;
   readonly chronicleOpen: boolean;
   readonly onChronicle: (event: MouseEvent<HTMLElement>) => void;
+  /** Phase 7 Task 9: the Water reading opens the water panel and its overlay. */
+  readonly waterOpen: boolean;
+  readonly onWater: (event: MouseEvent<HTMLElement>) => void;
   /** Phase 7 Task 8. */
   readonly laboratoryOpen: boolean;
   readonly onLaboratory: (event: MouseEvent<HTMLElement>) => void;
@@ -51,7 +54,7 @@ const LOW_DAYS = 5;
 
 export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
-  chronicleOpen, onChronicle, laboratoryOpen, onLaboratory,
+  chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater,
 }: Props) {
   const studying = researchView(world).find((v) => v.chosen);
   const purse = budgetView(world).treasury;
@@ -66,7 +69,7 @@ export function TopStrip({
         <Button className="reading" aria-expanded={savesOpen} onClick={onSaves}><span>Day</span> <b>{dayOfTick(world.tick)}</b></Button>
         <p className="reading people"><span>People</span> <b>{population(world)}</b></p>
         <Button className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></Button>
-        <p className={low(water)}><span>Water</span> <b>{plural(water, 'day')}</b></p>
+        <Button className={low(water)} aria-expanded={waterOpen} onClick={onWater}><span>Water</span> <b>{plural(water, 'day')}</b></Button>
         <Button className="reading" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
         <Button className="reading" aria-expanded={researchOpen} onClick={onResearch}>
           <span>Research</span> <b>{studying ? `${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%` : 'none'}</b>

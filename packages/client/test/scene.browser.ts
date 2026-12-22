@@ -128,3 +128,21 @@ test('Task 12: 60 residents out of doors, with cloths on sick doors, stay under 
   for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
   expect(most).toBeLessThan(100);
 });
+
+// Phase 7 Task 9: an overlay is one more sheet, drawn with its panel and cleared with it.
+test('an overlay costs one draw call and clears away', () => {
+  const world = createVillage('aurel');
+  scene.setWorld(world);
+  scene.render(0);
+  const before = scene.drawCalls;
+  const cells = world.map.tiles.slice(0, 5).map((t, i) => ({ tileId: t.id, level: i * 250 }));
+  scene.setOverlay({ kind: 'tint', cells, legend: '' });
+  scene.render(100);
+  expect(scene.drawCalls).toBe(before + 1);
+  scene.setOverlay({ kind: 'ring', cells, legend: '' });
+  scene.render(200);
+  expect(scene.drawCalls).toBe(before + 1);
+  scene.setOverlay(null);
+  scene.render(300);
+  expect(scene.drawCalls).toBe(before);
+});

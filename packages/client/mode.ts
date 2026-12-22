@@ -7,6 +7,7 @@ import { pairKey, tileOf } from './layout.ts';
 export type Mode =
   | { readonly kind: 'look'; readonly tile: TileId | null }
   | { readonly kind: 'food' }
+  | { readonly kind: 'water' }
   | { readonly kind: 'saves' }
   | { readonly kind: 'jobs' }
   | { readonly kind: 'research' }
@@ -25,6 +26,7 @@ export function tapTile(world: WorldView, mode: Mode, tile: TileId | null): Mode
   switch (mode.kind) {
     case 'look':
     case 'food':
+    case 'water':
     case 'saves':
     case 'jobs':
     case 'research':
