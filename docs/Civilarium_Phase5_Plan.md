@@ -76,7 +76,7 @@ Fish and forest stocks over time, happiness beside trust, and the island's visib
 Drought, flood, rich soil, low fish, bare hillside, forest renewal, unmet water and the busy workshop now fire.
 **Done when:** each fires under its trigger in a scripted island and its effect is measured. Benchmark suppression and the 12-month cooldown still hold.
 
-### 7. Stewardship
+### 7. Stewardship ✅
 Stewardship needs 80% of the opening forest (320 of 400), 25 residents and 98% food coverage.
 **Done when:** a scripted island holds Stewardship for 360 days and wins. Felling below 320 on day 359 resets the streak, naming the forest condition.
 

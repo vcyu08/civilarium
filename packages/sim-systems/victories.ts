@@ -1,6 +1,6 @@
 import { dayOfTick, VICTORIES } from '@civilarium/contracts';
 import type { ConditionName, Victory, VictoryState, World, WorldView } from '@civilarium/contracts';
-import { adults, balance, dailyNeed, eraOpen, HALL, population, rollingCoverage, VICTORY_TARGETS } from '@civilarium/sim-core';
+import { adults, balance, dailyNeed, eraOpen, HALL, population, rollingCoverage, VICTORY_TARGETS, stockLevel, STOCKS } from '@civilarium/sim-core';
 import { record } from './events.ts';
 
 // Phase 4 Task 8, decision 8: GDD section 05's three victories, checked at day close.
@@ -23,7 +23,7 @@ const met = (c: Condition): boolean => c.value !== null && c.value >= c.target;
 /**
  * Each victory's conditions, measured now. Employment counts working adults over adults who work or seek work, so
  * students are left out. Food days are the hall's food over the residents' daily need, in thousandths of a day.
- * PHASE-5: forest stock is M10's, so Stewardship's first condition cannot be measured yet.
+ * Stewardship's forest is the stock in thousandths of its opening level, the "initial forest stock" (Phase 5 Task 7).
  */
 export function conditionsOf(world: WorldView): Record<Victory, Condition[]> {
   const residents = population(world);
@@ -38,7 +38,7 @@ export function conditionsOf(world: WorldView): Record<Victory, Condition[]> {
       { name: 'employment', value: grown.length === 0 ? 0 : Math.floor((working * 1000) / grown.length), target: prosperity.employment },
     ],
     stewardship: [
-      { name: 'forestStock', value: null, target: stewardship.forestStock },
+      { name: 'forestStock', value: Math.floor((stockLevel(world, 'forest') * 1000) / STOCKS.forest.opening), target: stewardship.forestStock },
       { name: 'residents', value: residents, target: stewardship.residents },
       { name: 'foodCoverage', value: rollingCoverage(world, 'food'), target: stewardship.foodCoverage },
     ],

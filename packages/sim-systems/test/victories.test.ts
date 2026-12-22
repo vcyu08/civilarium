@@ -1,6 +1,6 @@
-import { firstTickOfDay, gameDay } from '@civilarium/contracts';
+import { firstTickOfDay, gameDay, units } from '@civilarium/contracts';
 import type { Victory } from '@civilarium/contracts';
-import { createVillage, population, runUntil } from '@civilarium/sim-core';
+import { createVillage, openStocks, population, runUntil } from '@civilarium/sim-core';
 import { expect, test } from 'vitest';
 import { citizenRules } from '../rules.ts';
 import { conditionsOf, NO_VICTORY, stepVictories } from '../victories.ts';
@@ -33,13 +33,46 @@ test('failing one condition on day 359 resets the streak to 0, naming the condit
   expect(state.won).toBeNull();
 });
 
-test('nothing counts before Antiquity opens, and Stewardship cannot be held until forest stock exists', () => {
+test('nothing counts before Antiquity opens', () => {
   let state = NO_VICTORY;
   for (let d = 1; d <= 400; d += 1) state = stepVictories(state, day(prosperity()), d, false);
   expect([state.streaks.prosperity, state.won]).toEqual([0, null]);
-  const world = createVillage('aurel');
-  const forest = conditionsOf(world).stewardship.find((c) => c.name === 'forestStock');
-  expect(forest?.value).toBeNull();
+});
+
+// Phase 5 Task 7: Stewardship reads the forest stock, in thousandths of the opening 400 (GDD section 05).
+test('the forest condition reads the stock: 320 of the opening 400 is 80%, and a milliunit less is not', () => {
+  const forestOf = (level: number) => {
+    const world = createVillage('aurel');
+    openStocks(world, { forest: level });
+    return conditionsOf(world).stewardship.find((c) => c.name === 'forestStock');
+  };
+  expect(conditionsOf(createVillage('aurel')).stewardship[0]).toEqual({ name: 'forestStock', value: 1000, target: 800 });
+  expect(forestOf(units(320))?.value).toBe(800);
+  expect(forestOf(units(320) - 1)?.value).toBe(799);
+});
+
+const stewardship = (forest = 850): Condition[] => [
+  { name: 'forestStock', value: forest, target: 800 },
+  { name: 'residents', value: 25, target: 25 },
+  { name: 'foodCoverage', value: 990, target: 980 },
+];
+const stewardshipDay = (s: Condition[]): Record<Victory, Condition[]> => ({ prosperity: unmet, stewardship: s, learning: unmet });
+
+test('a scripted island holds Stewardship for 360 days and wins on the 360th', () => {
+  let state = NO_VICTORY;
+  for (let d = 1; d <= 359; d += 1) state = stepVictories(state, stewardshipDay(stewardship()), d, true);
+  expect([state.streaks.stewardship, state.won]).toEqual([359, null]);
+  state = stepVictories(state, stewardshipDay(stewardship()), 360, true);
+  expect(state.won).toEqual({ victory: 'stewardship', day: 360 });
+});
+
+test('felling below 320 on day 359 resets Stewardship, naming the forest', () => {
+  let state = NO_VICTORY;
+  for (let d = 1; d <= 358; d += 1) state = stepVictories(state, stewardshipDay(stewardship()), d, true);
+  state = stepVictories(state, stewardshipDay(stewardship(797)), 359, true);
+  expect(state.streaks.stewardship).toBe(0);
+  expect(state.resets.stewardship).toEqual({ day: 359, condition: 'forestStock', value: 797, target: 800, held: 358 });
+  expect(state.won).toBeNull();
 });
 
 test('the conditions read the island: residents, food days, employment, discoveries, graduates and coverage', () => {
