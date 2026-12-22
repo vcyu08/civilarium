@@ -84,7 +84,7 @@ Stewardship needs 80% of the opening forest (320 of 400), 25 residents and 98% f
 The chronicle records when a staple's coverage or a stock returns to where it stood before a crisis began.
 **Done when:** in a scripted drought, the chronicle names the day food coverage recovers, and the entry links to its record.
 
-### 9. Floods and A06
+### 9. Floods and A06 ✅
 The flood closes a river edge through the same path as A06's bridge closure.
 **Done when:** A06 passes as before. A flood closes a river edge for 10 days with no phantom deliveries, and routes return at the next graph revision.
 

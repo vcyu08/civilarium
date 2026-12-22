@@ -19,7 +19,7 @@ export function addEdge(world: World, endpoints: TilePair): void {
   world.topologyVersion += 1;
 }
 
-/** PHASE-5: storms close bridges. In Phase 1 only fixtures do. */
+/** A flood closes a bridge (GDD section 05, Phase 5 Task 9); A06 closes one by hand through the same path. */
 export function closeEdge(world: World, edgeId: EdgeId, until: Tick): void {
   if (!world.edges.some((e) => e.id === edgeId)) throw new Error(`edge ${edgeId} does not exist`);
   world.edges = world.edges.map((e): Edge => (e.id === edgeId ? { ...e, disabledUntil: until } : e));

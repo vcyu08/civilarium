@@ -22,13 +22,13 @@ function addBuilding(world: World, type: BuildingType, tileId: TileId): Building
   return id;
 }
 
-const toDay = (world: World, day: number) => { runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules); };
+export const toDay = (world: World, day: number) => { runUntil(world, [], firstTickOfDay(gameDay(day)), villageRules); };
 
 /**
- * A06: close the only bridge, then reopen it (TDD section 11). A farm and a house stand on the far bank, so the
- * farm keeps working while cut off. Its food must wait there, and must arrive once the route is back.
+ * A06's island: a farm and a house on the far bank of the only bridge, its four farmers at full ramp. Phase 5 Task 9's
+ * flood runs on the same island, so the setup is shared and A06's checks are unchanged.
  */
-export function a06Terrain(): void {
+export function farBank() {
   const world = createVillage('aurel');
   const [landing, farmTile, houseTile] = [at(0, -3), at(-1, -3), at(1, -4)];
   addEdge(world, tilePair(at(0, -1), at(0, -2)));
@@ -55,6 +55,15 @@ export function a06Terrain(): void {
     .filter((e) => e.destination === HALL && (e.source === `store:building:${farm}` || e.causeId === `building:${farm}`))
     .reduce((sum, e) => sum + e.quantity, 0);
   const linked = () => routeBetween(world, farmTile, at(0, 0)) !== null;
+  return { world, farm, bridge, food, fromFarm, linked };
+}
+
+/**
+ * A06: close the only bridge, then reopen it (TDD section 11). A farm and a house stand on the far bank, so the
+ * farm keeps working while cut off. Its food must wait there, and must arrive once the route is back.
+ */
+export function a06Terrain(): void {
+  const { world, farm, bridge, food, fromFarm, linked } = farBank();
 
   // 21 residents. Both farms feed the hall for ten days: 500 + 10 * (24 + 30 - 21).
   toDay(world, 11);
