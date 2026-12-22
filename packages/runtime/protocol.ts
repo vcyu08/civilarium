@@ -9,9 +9,14 @@ interface Packet {
   readonly revision: number;
 }
 
+export type Opening = 'greybox' | 'rival';
+
 type RequestBody =
-  /** `opening: 'greybox'` starts with the greybox's discoveries (GDD section 08). */
-  | { readonly type: 'Init'; readonly seed: string; readonly opening?: 'greybox' }
+  /**
+   * `opening: 'greybox'` starts with the greybox's discoveries (GDD section 08); `'rival'` starts a rival game, with the
+   * village upriver sharing the aquifer (Phase 8 decision 1).
+   */
+  | { readonly type: 'Init'; readonly seed: string; readonly opening?: Opening }
   | { readonly type: 'Queue'; readonly command: Command }
   /** Also starts the clock when it is paused. */
   | { readonly type: 'SetSpeed'; readonly speed: Speed }

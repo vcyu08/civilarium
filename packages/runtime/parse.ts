@@ -48,7 +48,7 @@ export const isLoggedCommand = (entry: unknown): boolean => {
 };
 
 const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Check>>>> = {
-  Init: { seed: text, opening: (value) => value === undefined || value === 'greybox' },
+  Init: { seed: text, opening: (value) => value === undefined || value === 'greybox' || value === 'rival' },
   Queue: { command: isCommand },
   SetSpeed: { speed: (value) => speeds.some((speed) => speed === value) },
   Pause: {},

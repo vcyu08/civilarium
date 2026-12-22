@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { advance, applyCommand, canonicalText, createVillage, GREYBOX_KNOWN, knownFromStart, rulesHash, rulesVersion, stateHash } from '@civilarium/sim-core';
+import { advance, applyCommand, canonicalText, createVillage, currentRulesFor, GREYBOX_KNOWN, knownFromStart, rulesVersion, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
@@ -20,6 +20,7 @@ const deltaParts = Object.keys({
   tileRevisions: true, edgeRevisions: true, edges: true, topologyVersion: true,
   citizens: true, households: true, events: true, research: true, discoveries: true, policy: true, pendingPolicy: true, foodPrice: true, payroll: true,
   trust: true, lowTrustMonths: true, proposals: true, lastFired: true, extraPlaces: true, victory: true, harvestShortfalls: true, effects: true,
+  rival: true,
 } satisfies Record<keyof Changes, true>) as (keyof Changes)[];
 
 interface Sent {
@@ -126,7 +127,7 @@ export class Session {
 
   #handle(request: Request, now: number): void {
     if (request.type === 'Init') {
-      const world = createVillage(request.seed);
+      const world = createVillage(request.seed, { rival: request.opening === 'rival' });
       if (request.opening === 'greybox') knownFromStart(world, GREYBOX_KNOWN);
       this.#open(world, [], []);
       this.#nextBranch = 2;
@@ -252,7 +253,7 @@ export class Session {
         const { save, commands, otherRules } = await this.#file.peek(branchId, slot);
         if (otherRules === null) throw new Error('this save was made with these rules already');
         this.#file.use(branchId);
-        const { world } = await this.#file.fork(save, undefined, { rulesHash, scenario: [`rules-from:${otherRules}`, `rules-to:${rulesVersion}`] });
+        const { world } = await this.#file.fork(save, undefined, { rulesHash: currentRulesFor(save.snapshot), scenario: [`rules-from:${otherRules}`, `rules-to:${rulesVersion}`] });
         this.#nextBranch = await this.#file.nextBranch();
         this.#open(world, commands.slice(0, save.logCursor), [], false, 0);
         this.#stored = save.logCursor;
@@ -420,6 +421,8 @@ export class Session {
     const sent = this.#sent;
     if (world.revision === sent.revision && hash === undefined) return;
     const changed = deltaParts.flatMap((part) => {
+      // An optional part a world does not have (the rival, in an island game) is never sent.
+      if (world[part] === undefined) return [];
       const text = canonicalText(world[part]);
       if (sent.parts.get(part) === text) return [];
       sent.parts.set(part, text);
@@ -441,7 +444,7 @@ export class Session {
     if (!world) return;
     this.#post({ type: 'FullState', world, hash: stateHash(world) });
     this.#sent = {
-      revision: 0, ledger: 0, shortages: 0, parts: new Map(deltaParts.map((part) => [part, canonicalText(world[part])])),
+      revision: 0, ledger: 0, shortages: 0, parts: new Map(deltaParts.map((part) => [part, world[part] === undefined ? '' : canonicalText(world[part])])),
     };
     this.#markSent(world);
   }

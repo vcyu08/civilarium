@@ -85,6 +85,8 @@ export interface World {
    * it; a world in play never does, so live hashes and saves are as they were.
    */
   readonly drawSeed?: string;
+  /** Phase 8: present only in a rival game. Never set to undefined, which canonical hashing refuses. */
+  rival?: Rival;
   readonly map: IslandMap;
   /** The next tick to run. Between ticks the world sits on this tick's boundary. */
   tick: Tick;
@@ -153,8 +155,17 @@ export interface TimedEffect {
   readonly permille: number;
 }
 
-/** M10's renewable stocks (Phase 5 decision 1). */
-export type RenewableStock = 'fish' | 'forest';
+/** M10's renewable stocks (Phase 5 decision 1). The aquifer exists only in a rival game (Phase 8 decision 2). */
+export type RenewableStock = 'fish' | 'forest' | 'aquifer';
+
+/**
+ * Phase 8 decisions 1 and 2: the village upriver, off the map, that shares the aquifer. Only a rival game has one, so an
+ * island game's state and hash are as they were.
+ */
+export interface Rival {
+  /** What it asks of the aquifer each day. PHASE-8 Task 4: the rival model sets this; until then a fixed DRAFT. */
+  waterRequest: Milliunits;
+}
 
 export interface HarvestShortfall {
   readonly tick: Tick;

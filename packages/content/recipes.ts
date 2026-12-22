@@ -1,5 +1,5 @@
 import { units } from '@civilarium/contracts';
-import type { BuildingType, Good, Milliunits, Trade } from '@civilarium/contracts';
+import type { BuildingType, Good, Milliunits, RenewableStock, Trade } from '@civilarium/contracts';
 
 export interface Exponents {
   readonly capital: number;
@@ -23,8 +23,8 @@ export interface Recipe {
   readonly exponents: Exponents;
   /** Draws from the seams of neighbouring rock cells, which set M02's R (Phase 3 decision 3). */
   readonly seam?: boolean;
-  /** Phase 5: draws from this island-wide renewable stock (M10). */
-  readonly stock?: 'fish' | 'forest';
+  /** Phase 5: draws from this island-wide renewable stock (M10). Phase 8: a rival game's wells draw from the aquifer. */
+  readonly stock?: RenewableStock;
   /** Terrain's share of A, in thousandths, for a farm with river frontage (GDD section 03). */
   readonly riverBonus?: number;
   /** Share of output left in the dry season, in thousandths. Absent when the dry season has no effect. */

@@ -127,7 +127,7 @@ None of these block Phase 8.
 
 ## Tasks
 
-### 1. The rival game and the shared aquifer
+### 1. The rival game and the shared aquifer ✅
 **Done when:**
 - A new game can start "With a rival upriver".
 - Wells draw from the aquifer, with proportional caps when requests exceed what is available, each draw in the ledger.

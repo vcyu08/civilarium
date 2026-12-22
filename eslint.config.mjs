@@ -40,7 +40,8 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   boundary(['packages/contracts/**'], []),
   boundary(['packages/content/**'], ['@civilarium/contracts']),
-  boundary(['packages/sim-core/**'], ['@civilarium/contracts', '@civilarium/content']),
+  // Phase 8 decision 1: the rival tables are content too, kept out of the island's rules hash.
+  boundary(['packages/sim-core/**'], ['@civilarium/contracts', '@civilarium/content', '@civilarium/content/rival']),
   boundary(['packages/sim-systems/**'], ['@civilarium/contracts', '@civilarium/sim-core']),
   // Phase 7 decision 4: the lab runs the headless engine and nothing else.
   boundary(['packages/lab/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
@@ -51,7 +52,7 @@ export default tseslint.config(
   ),
   boundary(
     ['tools/headless/**'],
-    ['@civilarium/contracts', '@civilarium/content', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/lab', '@civilarium/runtime', 'node:.*'],
+    ['@civilarium/contracts', '@civilarium/content', '@civilarium/content/rival', '@civilarium/sim-core', '@civilarium/sim-systems', '@civilarium/lab', '@civilarium/runtime', 'node:.*'],
     ['client'],
   ),
   // Tests may reach for the test runner and any package they exercise.

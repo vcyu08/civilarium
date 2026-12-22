@@ -1,7 +1,7 @@
 import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
 import { AUTOSAVE_STOPPED, canonicalText, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
-import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
+import type { CommandContent, Opening, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
 import { Button } from './button.tsx';
@@ -69,7 +69,7 @@ const byKeyboard = (event: { readonly detail: number }): boolean => event.detail
 
 /** `database` names where saves are kept, so a test can bring its own. */
 export function App({ database, opening, recorder }: {
-  readonly database?: string; readonly opening?: 'greybox';
+  readonly database?: string; readonly opening?: Opening;
   /** Phase 6 Task 12: the playtest's session summary, kept only with consent. */
   readonly recorder?: Recorder | null;
 }) {

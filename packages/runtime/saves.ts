@@ -1,6 +1,6 @@
 import { dayOfTick } from '@civilarium/contracts';
 import type { Branch, Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { balance, HALL, rulesHash, rulesVersion, stateHash, stockLevel } from '@civilarium/sim-core';
+import { balance, currentRulesFor, HALL, rulesVersion, stateHash, stockLevel } from '@civilarium/sim-core';
 import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
@@ -60,7 +60,9 @@ export function readable(stored: Save, { otherRules = false } = {}): Readable {
   if (!result.ok) return result;
   const { save } = result;
   const refuse = (problem: string): Readable => ({ ok: false, problem });
-  const other = save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash;
+  // Phase 8: a rival save is checked against the rival game's rules, an island save against the island's.
+  const current = currentRulesFor(save.snapshot);
+  const other = save.contentHash !== current || save.snapshot.rulesHash !== current;
   if (other && !otherRules) return refuse('this save was made with different rules');
   if (save.snapshot.tick !== save.tick || stateHash(save.snapshot) !== save.checksum) return refuse('this save is damaged');
   // TDD section 02: broken references are refused at load. The hash is checked first, so this reads only trusted bytes.

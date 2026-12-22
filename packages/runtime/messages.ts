@@ -13,7 +13,7 @@ export { compare as pairedSummary, summarize as planSummary } from '@civilarium/
 export { speeds } from './pacer.ts';
 export type { Speed } from './pacer.ts';
 export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
-export type { Request, Response } from './protocol.ts';
+export type { Opening, Request, Response } from './protocol.ts';
 export type { SaveCard, SaveEntry } from './shelf.ts';
 export { ROOT } from './saves.ts';
 export type { Comparison, Place } from './compare.ts';

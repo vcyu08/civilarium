@@ -12,7 +12,9 @@ import { HALL } from './accounts.ts';
 
 /** A recipe as research has changed it: Crop rotation softens the dry season. */
 export function recipeIn(world: WorldView, recipe: Recipe): Recipe {
-  return recipe.dryYield !== undefined && isDiscovered(world, 'cropRotation') ? { ...recipe, dryYield: EFFECTS.cropRotationDryYield } : recipe;
+  const rotated = recipe.dryYield !== undefined && isDiscovered(world, 'cropRotation') ? { ...recipe, dryYield: EFFECTS.cropRotationDryYield } : recipe;
+  // Phase 8 decision 2: in a rival game, water comes out of the shared aquifer.
+  return world.rival && rotated.commodity === 'water' && !rotated.stock ? { ...rotated, stock: 'aquifer' } : rotated;
 }
 
 /**

@@ -5,13 +5,13 @@ import { createIsland } from './island.ts';
 import { rulesHash } from './rules.ts';
 
 /** A world at tick 0 with its island but no stores, buildings or people. createVillage adds those. */
-export function createWorld(seed: string): World {
+export function createWorld(seed: string, rules: string = rulesHash): World {
   const map = createIsland(seed);
   return {
     // Version 2 added citizens and households (Phase 2).
     schemaVersion: '3',
     branchId: 'main',
-    rulesHash,
+    rulesHash: rules,
     seed,
     map,
     tick: tick(0),

@@ -8,6 +8,8 @@ import { pairKey } from './layout.ts';
 // player might, so a newcomer who builds nothing still sees Elara leave the farm. It then leaves the player alone.
 
 export const isGreybox = (search: string): boolean => new URLSearchParams(search).has('greybox');
+/** Phase 8 decision 1: `?rival` starts a game with the village upriver. */
+export const isRival = (search: string): boolean => new URLSearchParams(search).has('rival');
 
 const asCommand = (world: WorldView, content: CommandContent): Command => ({ ...content, seq: world.lastSequence + 1, tick: world.tick }) as Command;
 

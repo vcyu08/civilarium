@@ -1,4 +1,5 @@
 import * as content from '@civilarium/content';
+import * as rival from '@civilarium/content/rival';
 import { stateHash } from './hash.ts';
 
 /** Raise this when the engine itself starts to play the same commands differently. Content changes show by themselves. */
@@ -25,3 +26,12 @@ const tables = Object.fromEntries(Object.entries(content).filter(([, value]) => 
  * refused, because TDD section 10 forbids quietly putting new balancing tables under an old game.
  */
 export const rulesHash: string = stateHash(describeRules({ version: RULES_VERSION, tables }));
+
+/**
+ * Phase 8 decision 1: a rival game's rules are the island's and the rival tables, which the island hash leaves out
+ * because no island game reads them. A rival save is refused under any change to either.
+ */
+export const rivalRulesHash: string = stateHash(describeRules({ version: RULES_VERSION, tables, rival }));
+
+/** The hash a world's own kind of game runs on now. */
+export const currentRulesFor = (world: { readonly rival?: unknown }): string => (world.rival ? rivalRulesHash : rulesHash);

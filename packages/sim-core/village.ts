@@ -9,8 +9,9 @@ import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
 import { expireEffects, yieldShare } from './effects.ts';
-import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel } from './ecology.ts';
-import { STOCK_NAMES } from '@civilarium/content';
+import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel, stocksIn } from './ecology.ts';
+import { RIVAL_START } from '@civilarium/content/rival';
+import { rivalRulesHash, rulesHash } from './rules.ts';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
 import { dailyOutput } from './production.ts';
@@ -29,8 +30,13 @@ const NEEDS = ['food', 'water'] as const;
 export const beds = (world: WorldView): number => world.buildings.filter((b) => b.type === 'house').length * BEDS_PER_HOUSE;
 
 /** A world at day 1 with the founders, their buildings and their stock (GDD section 02). */
-export function createVillage(seed: string): World {
-  const world = createWorld(seed);
+/** The share key of the village upriver; every building's ID is 1 or more. */
+const RIVAL_ASK = 0;
+
+/** `rival` starts a rival game (Phase 8 decision 1): the same island, with the village upriver sharing the aquifer. */
+export function createVillage(seed: string, options: { readonly rival?: boolean } = {}): World {
+  const world = createWorld(seed, options.rival ? rivalRulesHash : rulesHash);
+  if (options.rival) world.rival = { ...RIVAL_START };
   for (const site of world.map.sites) {
     const { id, cursor } = allocateId<BuildingId>(world.nextId);
     world.nextId = cursor;
@@ -102,20 +108,26 @@ function produce(world: World): void {
     return { building, recipe, seam, made };
   });
   const granted = new Map<number, number>();
-  for (const stock of STOCK_NAMES) {
+  let upriver = 0;
+  for (const stock of stocksIn(world)) {
     // A camp without a permit asks for nothing (Phase 5 decision 6).
     const permitted = campsAllowed(world);
-    const asking = days.flatMap((d) => (d?.recipe.stock === stock && d.made.quantity > 0 && (d.building.type !== 'lumberCamp' || permitted.has(d.building.id))
+    const asking: { readonly id: number; readonly quantity: number }[] = days.flatMap((d) => (d?.recipe.stock === stock && d.made.quantity > 0 && (d.building.type !== 'lumberCamp' || permitted.has(d.building.id))
       ? [{ id: d.building.id, quantity: d.made.quantity }] : []));
+    // Phase 8 decision 2: the village upriver asks of the aquifer beside the wells, and is capped by the same share.
+    const rival = stock === 'aquifer' && world.rival && world.rival.waterRequest > 0 ? world.rival.waterRequest : 0;
+    if (rival > 0) asking.push({ id: RIVAL_ASK, quantity: rival });
     if (asking.length === 0) continue;
     // Phase 5 decision 2: the stock above its floor, as it stood when the day's settlement opened.
     const shares = shareStock(Math.max(0, stockLevel(world, stock) - stockFloor(world, stock)), asking);
     for (const ask of asking) {
       const got = shares.get(ask.id) ?? 0;
+      if (ask.id === RIVAL_ASK) { upriver = got; continue; }
       granted.set(ask.id, got);
       if (got < ask.quantity) world.harvestShortfalls.push({ tick: world.tick, buildingId: ask.id as BuildingId, stock, quantity: milliunits(ask.quantity - got) });
     }
   }
+  if (upriver > 0) post(world, { causeId: 'rival:water', transfers: [{ source: stockAccount('aquifer'), destination: 'external:rival', commodity: 'water', quantity: milliunits(upriver) }] });
   world.buildings = world.buildings.map((building, index) => {
     const today = days[index];
     if (!today) return building;

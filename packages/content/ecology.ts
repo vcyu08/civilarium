@@ -15,7 +15,8 @@ export interface StockRule {
 export const STOCKS = {
   fish: { commodity: 'food', opening: units(800), capacity: units(1000), regrowth: 80 },
   forest: { commodity: 'wood', opening: units(400), capacity: units(500), regrowth: 40 },
-} as const satisfies Record<RenewableStock, StockRule>;
+} as const satisfies Record<Exclude<RenewableStock, 'aquifer'>, StockRule>;
 
 export type Stock = RenewableStock;
+/** The island's stocks. A rival game adds the aquifer (content/rival.ts). */
 export const STOCK_NAMES: readonly Stock[] = ['fish', 'forest'];

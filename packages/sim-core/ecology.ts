@@ -1,4 +1,6 @@
 import { EFFECTS, recipeOf, STOCK_NAMES, STOCKS } from '@civilarium/content';
+import type { StockRule } from '@civilarium/content';
+import { AQUIFER, RIVAL_STOCK_NAMES } from '@civilarium/content/rival';
 import { bonusAt, recipeIn } from './discoveries.ts';
 import { dailyOutput } from './production.ts';
 import { isDiscovered } from './research.ts';
@@ -48,11 +50,11 @@ export function shareStock(available: number, requests: readonly { readonly id: 
  * the forest's habitat capacity B, so 20% keeps 100 of 500. Fish has no floor.
  */
 export const stockFloor = (world: WorldView, stock: Stock): number =>
-  stock === 'forest' ? Math.floor((STOCKS.forest.capacity * world.policy.forestFloorPercent) / 100) : 0;
+  stock === 'forest' ? Math.floor((RULES.forest.capacity * world.policy.forestFloorPercent) / 100) : 0;
 
 /** a in thousandths: Forestry adds 20% to the forest's (GDD section 04). */
 export const regrowthRate = (world: WorldView, stock: Stock): number =>
-  stock === 'forest' && isDiscovered(world, 'forestry') ? (STOCKS.forest.regrowth * EFFECTS.forestryRegrowth) / 1000 : STOCKS[stock].regrowth;
+  stock === 'forest' && isDiscovered(world, 'forestry') ? (RULES.forest.regrowth * EFFECTS.forestryRegrowth) / 1000 : RULES[stock].regrowth;
 
 /** The lumber camps the extraction permits allow, lowest IDs first; the rest stand idle (Phase 5 decision 6). */
 export function campsAllowed(world: WorldView): Set<number> {
@@ -60,33 +62,39 @@ export function campsAllowed(world: WorldView): Set<number> {
   return new Set(camps.slice(0, Math.max(0, world.policy.extractionPermits)));
 }
 
+/** Every stock's rule: the island's, and the aquifer a rival game adds. */
+export const RULES: Readonly<Record<Stock, StockRule>> = { ...STOCKS, aquifer: AQUIFER };
+
+/** The stocks this world has: the aquifer only in a rival game (Phase 8 decision 2). */
+export const stocksIn = (world: WorldView): readonly Stock[] => (world.rival ? RIVAL_STOCK_NAMES : STOCK_NAMES);
+
 /** Opens any stock not yet open, at its opening level or the one given (a fixture's start). */
 export function openStocks(world: World, levels: Partial<Record<Stock, number>> = {}): void {
-  const fresh = STOCK_NAMES.filter((s) => !world.accounts[stockAccount(s)]);
+  const fresh = stocksIn(world).filter((s) => !world.accounts[stockAccount(s)]);
   if (fresh.length === 0) return;
   for (const s of fresh) openStore(world, stockAccount(s));
   const transfers = fresh.flatMap((s): Transfer[] => {
-    const quantity = levels[s] ?? STOCKS[s].opening;
-    return quantity > 0 ? [{ source: 'external:habitat', destination: stockAccount(s), commodity: STOCKS[s].commodity, quantity: milliunits(quantity) }] : [];
+    const quantity = levels[s] ?? RULES[s].opening;
+    return quantity > 0 ? [{ source: 'external:habitat', destination: stockAccount(s), commodity: RULES[s].commodity, quantity: milliunits(quantity) }] : [];
   });
   if (transfers.length > 0) post(world, { causeId: 'habitat', transfers });
 }
 
 /** A stock's level. One not yet opened counts at its opening level, as a seam not yet opened counts as whole. */
 export const stockLevel = (world: WorldView, stock: Stock): number =>
-  world.accounts[stockAccount(stock)] ? balance(world, stockAccount(stock), STOCKS[stock].commodity) : STOCKS[stock].opening;
+  world.accounts[stockAccount(stock)] ? balance(world, stockAccount(stock), RULES[stock].commodity) : RULES[stock].opening;
 
 /** The opening ecology buffer: every stock as settlement begins. Opens the stocks on a world's first day. */
-export function openingLevels(world: World): Record<Stock, number> {
+export function openingLevels(world: World): Partial<Record<Stock, number>> {
   openStocks(world);
-  return Object.fromEntries(STOCK_NAMES.map((s) => [s, stockLevel(world, s)])) as Record<Stock, number>;
+  return Object.fromEntries(stocksIn(world).map((s) => [s, stockLevel(world, s)]));
 }
 
 /** After settlement: each stock grows by aR(1 − R/B) on its opening R, never past B (R′ = clamp(R + g − h, 0, B)). */
-export function regrow(world: World, opening: Readonly<Record<Stock, number>>): void {
-  const transfers = STOCK_NAMES.flatMap((s): Transfer[] => {
-    const { capacity, commodity } = STOCKS[s];
-    const quantity = Math.min(regrowth(opening[s], capacity, regrowthRate(world, s)), capacity - stockLevel(world, s));
+export function regrow(world: World, opening: Readonly<Partial<Record<Stock, number>>>): void {
+  const transfers = stocksIn(world).flatMap((s): Transfer[] => {
+    const { capacity, commodity } = RULES[s];
+    const quantity = Math.min(regrowth(opening[s] ?? stockLevel(world, s), capacity, regrowthRate(world, s)), capacity - stockLevel(world, s));
     return quantity > 0 ? [{ source: 'external:regrowth', destination: stockAccount(s), commodity, quantity: milliunits(quantity) }] : [];
   });
   if (transfers.length > 0) post(world, { causeId: 'regrowth', transfers });
@@ -116,7 +124,7 @@ export function fishRequest(world: WorldView, change: { readonly add?: TileId; r
 
 /** The stock at each of the next `days` day closes, if `request` is asked every day: catch first, then regrowth. */
 export function projectStock(world: WorldView, stock: Stock, request: number, days: number): number[] {
-  const { capacity } = STOCKS[stock];
+  const { capacity } = RULES[stock];
   const floor = stockFloor(world, stock);
   const rate = regrowthRate(world, stock);
   const path: number[] = [];
@@ -136,7 +144,7 @@ export function projectStock(world: WorldView, stock: Stock, request: number, da
  */
 export function recoveryThreshold(world: WorldView, stock: Stock, request: number): number | null {
   if (request <= 0) return 0;
-  const { capacity } = STOCKS[stock];
+  const { capacity } = RULES[stock];
   const rate = regrowthRate(world, stock);
   let high = Math.floor(capacity / 2);
   if (regrowth(high, capacity, rate) < request) return null;
@@ -182,7 +190,7 @@ export function stockHistory(world: WorldView, stock: Stock, days = 30): { reado
     change.set(day, (change.get(day) ?? 0) + (e.destination === account ? e.quantity : -e.quantity));
   }
   const levels: { day: number; level: number }[] = [];
-  let level = opened ? 0 : STOCKS[stock].opening;
+  let level = opened ? 0 : RULES[stock].opening;
   for (let day = 1; day <= closed; day += 1) {
     level += change.get(day) ?? 0;
     levels.push({ day, level });
