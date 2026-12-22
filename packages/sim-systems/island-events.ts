@@ -2,10 +2,7 @@ import { coins, dayOfTick, firstTickOfDay, gameDay, ISLAND_EVENTS, milliunits, p
 import type {
   AnswerEvent, BuildingId, CitizenId, CommandRefusal, IslandEvent, Proposal, Transfer, World, WorldView,
 } from '@civilarium/contracts';
-import {
-  atWork, balance, closeEdge, openStocks, committedCoins, EVENT_RULES, EVENTS, freeBeds, HALL, hasCurrency, livingCitizens, post, randomFraction,
-  reserveOf, SCHOOL, seedKey, settleHousehold, stockAccount, stockLevel, STOCKS, streams, TREASURY, treasuryFunds,
-} from '@civilarium/sim-core';
+import { atWork, balance, closeEdge, committedCoins, drawKey, EVENT_RULES, EVENTS, freeBeds, HALL, hasCurrency, livingCitizens, openStocks, post, randomFraction, reserveOf, SCHOOL, settleHousehold, stockAccount, stockLevel, STOCKS, streams, TREASURY, treasuryFunds } from '@civilarium/sim-core';
 import type { Plan } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { studentPlaces } from './school.ts';
@@ -34,7 +31,7 @@ function trigger(world: WorldView, event: IslandEvent): Omit<Eligible, 'event'> 
     // year (Phase 5 decision 8).
     case 'drought':
       return today % 360 === EVENT_RULES.droughtDay && !(world.map.origin.kind === 'aurel' && today < 360)
-        && randomFraction(seedKey(world.seed), streams.events, world.tick, 0, DROUGHT_DRAW) < EVENT_RULES.drought.chance ? none : null;
+        && randomFraction(drawKey(world), streams.events, world.tick, 0, DROUGHT_DRAW) < EVENT_RULES.drought.chance ? none : null;
     // A flood closes a river edge, so it needs a bridge across the river.
     case 'flood': return world.edges.some((e) => e.mode === 'bridge') ? none : null;
     // Rich soil and a bare hillside act on the lowest-ID farm they can (Phase 5 decision 8).
@@ -112,7 +109,7 @@ export function islandEvents(world: World): void {
   if (inBenchmark(world)) return;
   const candidates = eligibleEvents(world).filter((e) => EVENTS[e.event].firesNow && ready(world, e.event));
   if (candidates.length === 0) return;
-  const pick = candidates[Math.floor(randomFraction(seedKey(world.seed), streams.events, world.tick, 0, 0) * candidates.length)];
+  const pick = candidates[Math.floor(randomFraction(drawKey(world), streams.events, world.tick, 0, 0) * candidates.length)];
   if (!pick) return;
   world.lastFired = { ...world.lastFired, [pick.event]: world.tick };
   if (!EVENTS[pick.event].answered) {
@@ -140,7 +137,7 @@ function strike(world: World, pick: Eligible): void {
   switch (pick.event) {
     case 'drought': {
       const { cutFrom, cutTo, days } = EVENT_RULES.drought;
-      const cut = cutFrom + Math.floor(randomFraction(seedKey(world.seed), streams.events, world.tick, 0, DROUGHT_CUT_DRAW) * (cutTo - cutFrom + 1));
+      const cut = cutFrom + Math.floor(randomFraction(drawKey(world), streams.events, world.tick, 0, DROUGHT_CUT_DRAW) * (cutTo - cutFrom + 1));
       lasting(1000 - cut * 10, days, null);
       note({ cut, days });
       return;

@@ -1,8 +1,6 @@
 import { centicoins, DAYS_PER_MONTH, dayOfTick, milliunits } from '@civilarium/contracts';
 import type { Good, StoreAccount, Tick, Transfer, World, WorldView } from '@civilarium/contracts';
-import {
-  balance, dailyNeed, freeBeds, HALL, livingCitizens, MIGRATION, population, post, randomFraction, seedKey, settleHousehold, streams,
-} from '@civilarium/sim-core';
+import { balance, dailyNeed, drawKey, freeBeds, HALL, livingCitizens, MIGRATION, population, post, randomFraction, settleHousehold, streams } from '@civilarium/sim-core';
 
 import { record } from './events.ts';
 
@@ -89,7 +87,7 @@ export function resolveDepartures(world: World): void {
   const months = departureMonths(world);
   const chance = departureChance(months);
   if (chance === 0) return;
-  const key = seedKey(world.seed);
+  const key = drawKey(world);
   const leaving = world.households
     .filter((h) => h.memberIds.length > 0 && randomFraction(key, streams.migration, world.tick, h.id, DEPARTURE_DRAW) < chance / PER)
     .map((h) => h.id);

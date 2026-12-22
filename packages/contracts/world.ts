@@ -80,6 +80,11 @@ export interface World {
   /** The engine and balance tables this world runs on. */
   readonly rulesHash: string;
   readonly seed: string;
+  /**
+   * Phase 7 Task 1 (TDD M11): a forecast trial's own key for every draw, in place of `seed`. Only a trial's copy has
+   * it; a world in play never does, so live hashes and saves are as they were.
+   */
+  readonly drawSeed?: string;
   readonly map: IslandMap;
   /** The next tick to run. Between ticks the world sits on this tick's boundary. */
   tick: Tick;

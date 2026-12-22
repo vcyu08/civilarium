@@ -1,6 +1,6 @@
 import { dayOfTick, firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World, WorldView } from '@civilarium/contracts';
-import { clinicCovered, ILLNESS, livingCitizens, randomFraction, seedKey, streams, activeEffects } from '@civilarium/sim-core';
+import { activeEffects, clinicCovered, drawKey, ILLNESS, livingCitizens, randomFraction, streams } from '@civilarium/sim-core';
 import { die } from './death.ts';
 
 // M15 illness. Draws are keyed by seed, the illness stream, the tick, the citizen and a draw index (TDD section 03),
@@ -38,7 +38,7 @@ export function illnessChance(world: WorldView): number {
 }
 
 const drawn = (world: WorldView, subject: number, draw: number, chance: number): boolean =>
-  randomFraction(seedKey(world.seed), streams.illness, world.tick, subject, draw) < chance / PER;
+  randomFraction(drawKey(world), streams.illness, world.tick, subject, draw) < chance / PER;
 
 /** A clinic halves the risk above the base 0.01 (TDD M15). */
 export const coveredRisk = (chance: number): number => ILLNESS.baseRisk + Math.floor((chance - ILLNESS.baseRisk) / 2);

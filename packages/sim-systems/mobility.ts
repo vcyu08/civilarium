@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Building, Citizen, World, WorldView } from '@civilarium/contracts';
-import { expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome, seatsAt, seedKey, streams } from '@civilarium/sim-core';
+import { drawKey, expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome, seatsAt, streams } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { courseTrade, offer } from './jobs.ts';
 import { studentPlaces } from './school.ts';
@@ -96,7 +96,7 @@ export function yearlyMobility(world: World): void {
     const from = classOf(trailingIncome(world, citizen), typical);
     const open = opportunities(world, citizen, from, typical);
     const row = proposalRow(from, citizen.education, CLASSES.map((to) => open.some((o) => o.to === to)));
-    const key = seedKey(world.seed);
+    const key = drawKey(world);
     const to = row === null ? null : drawClass(row, randomFraction(key, streams.mobility, world.tick, id, 0));
     const choices = to === null ? [] : open.filter((o) => o.to === to);
     const pick = choices[Math.floor(randomFraction(key, streams.mobility, world.tick, id, 1) * choices.length)];

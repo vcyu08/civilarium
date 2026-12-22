@@ -9,6 +9,12 @@ import { utf8 } from './utf8.ts';
 export const streams = { weather: 1, decisions: 2, terrain: 3, illness: 4, demography: 5, migration: 6, mobility: 7, events: 8 } as const;
 
 export type SeedKey = readonly [low: number, high: number];
+
+/**
+ * The key every draw in play uses: the world's seed, or a forecast trial's own (Phase 7 Task 1, TDD M11). Terrain is
+ * painted from the seed alone, so a trial's island is the save's.
+ */
+export const drawKey = (world: { readonly seed: string; readonly drawSeed?: string }): SeedKey => seedKey(world.drawSeed ?? world.seed);
 type Words = readonly [number, number, number, number];
 
 /** High 32 bits of a 64-bit product, through 16-bit halves because a double cannot hold it all. */

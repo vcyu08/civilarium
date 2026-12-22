@@ -107,7 +107,7 @@ None of these block Phase 7.
 
 ## Tasks
 
-### 1. Trial keys and the lab package
+### 1. Trial keys and the lab package ✅
 **Done when:** the same forecast seed and trial index give identical paths on every engine. Different indices differ. A forecast leaves the live game's hash and next draws unchanged.
 
 ### 2. Plans of play

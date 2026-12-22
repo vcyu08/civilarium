@@ -252,6 +252,18 @@ importers:
 
   packages/contracts: {}
 
+  packages/lab:
+    dependencies:
+      '@civilarium/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civilarium/sim-core':
+        specifier: workspace:*
+        version: link:../sim-core
+      '@civilarium/sim-systems':
+        specifier: workspace:*
+        version: link:../sim-systems
+
   packages/runtime:
     dependencies:
       '@civilarium/contracts':

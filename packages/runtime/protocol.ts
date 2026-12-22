@@ -50,7 +50,8 @@ export type Request = RequestBody & Packet;
  * Never sent in a delta: the first four never change, and the rest only grow, so their new entries are sent instead.
  * branchId is sent: the first command after going back moves play to a new branch (Phase 6 decision 1).
  */
-type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'shortages';
+// drawSeed exists only on a forecast trial's copy, which never reaches a play session (Phase 7 Task 1).
+type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'drawSeed' | 'map' | 'ledger' | 'shortages';
 export type Changes = Partial<Omit<World, Unsent>>;
 
 type ResponseBody =

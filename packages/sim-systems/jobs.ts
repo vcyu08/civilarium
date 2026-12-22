@@ -1,9 +1,6 @@
 import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@civilarium/contracts';
 import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
-import {
-  ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
-  bonusAt, expectedWage, incomeBenefit, laborOf, pinShifts, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams, laborEffect,
-} from '@civilarium/sim-core';
+import { ageInYears, bonusAt, CHOICE, dailyOutput, drawKey, expectedWage, incomeBenefit, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, laborEffect, laborOf, livingCitizens, pinShifts, RAMP, randomFraction, recipeIn, recipeOf, routeFromHome, SCHOOL, seatsAt, shiftsAt, streams } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { enroll, studentPlaces } from './school.ts';
@@ -21,7 +18,7 @@ const STUDY_DRAW = 0x8000_0000;
 
 /** Keyed noise within ±0.01 for one citizen and one option (a building, or 0 for no job), in millionths. */
 export function noiseOf(world: WorldView, citizenId: CitizenId, option: number): number {
-  const fraction = randomFraction(seedKey(world.seed), streams.decisions, world.tick, citizenId, option);
+  const fraction = randomFraction(drawKey(world), streams.decisions, world.tick, citizenId, option);
   return Math.floor(fraction * (2 * CHOICE.noise + 1)) - CHOICE.noise;
 }
 

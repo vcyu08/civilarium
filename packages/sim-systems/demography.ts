@@ -1,8 +1,6 @@
 import { dayOfTick } from '@civilarium/contracts';
 import type { BuildingId, Citizen, HouseholdId, World, WorldView } from '@civilarium/contracts';
-import {
-  ageInYears, bear, beds, dailyNeed, dailySupply, DEMOGRAPHY, exp, freeBeds, livingCitizens, population, randomFraction, seedKey, streams,
-} from '@civilarium/sim-core';
+import { ageInYears, bear, beds, dailyNeed, dailySupply, DEMOGRAPHY, drawKey, exp, freeBeds, livingCitizens, population, randomFraction, streams } from '@civilarium/sim-core';
 import { die } from './death.ts';
 import { record } from './events.ts';
 
@@ -44,7 +42,7 @@ export function naturalRates(people: number, capacity: number): NaturalRates {
 export const monthlyChance = (hazard: number): number => 1 - exp(-hazard / MONTHS_PER_YEAR);
 
 const draw = (world: WorldView, subject: number, index: number): number =>
-  randomFraction(seedKey(world.seed), streams.demography, world.tick, subject, index);
+  randomFraction(drawKey(world), streams.demography, world.tick, subject, index);
 
 /** Living members aged 16 to 45 in ID order, the first two of whom would be a child's parents. */
 function parentsIn(world: WorldView, householdId: HouseholdId): readonly Citizen[] {

@@ -1,7 +1,7 @@
 // @ts-check
 import tseslint from 'typescript-eslint';
 
-const packages = ['contracts', 'content', 'sim-core', 'sim-systems', 'runtime', 'client'];
+const packages = ['contracts', 'content', 'sim-core', 'sim-systems', 'lab', 'runtime', 'client'];
 
 /**
  * Allow-list of imports for a folder, so a new dependency is illegal until someone permits it.
@@ -42,6 +42,8 @@ export default tseslint.config(
   boundary(['packages/content/**'], ['@civilarium/contracts']),
   boundary(['packages/sim-core/**'], ['@civilarium/contracts', '@civilarium/content']),
   boundary(['packages/sim-systems/**'], ['@civilarium/contracts', '@civilarium/sim-core']),
+  // Phase 7 decision 4: the lab runs the headless engine and nothing else.
+  boundary(['packages/lab/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
   boundary(['packages/runtime/**'], ['@civilarium/contracts', '@civilarium/sim-core', '@civilarium/sim-systems']),
   boundary(
     ['packages/client/**'],
@@ -62,7 +64,8 @@ export default tseslint.config(
   {
     // TDD section 03: the same seed and log must give bit-identical state on every engine.
     // Contracts and content are included because the simulation runs their code.
-    files: ['packages/{contracts,content,sim-core,sim-systems}/**'],
+    // The lab too: a forecast must give the same answer from the same seed on every engine (Phase 7 decision 6).
+    files: ['packages/{contracts,content,sim-core,sim-systems,lab}/**'],
     ignores: ['packages/*/test/**'],
     rules: {
       'no-restricted-syntax': ['error',
