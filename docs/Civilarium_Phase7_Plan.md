@@ -119,7 +119,7 @@ None of these block Phase 7.
 - Progress arrives after each chunk.
 - Canceling discards incomplete pairs and leaves the parent unchanged; this is A07's forecast half.
 
-### 4. Aggregation and paired comparison (A08)
+### 4. Aggregation and paired comparison (A08) ✅
 **Done when:**
 - A08 passes: identical plans give all-zero paired deltas, and the sample [0, 10, 20] gives the percentiles 2, 10 and 18.
 - Wilson intervals match worked examples.

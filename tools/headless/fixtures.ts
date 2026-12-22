@@ -5,6 +5,7 @@ import { a04Trade } from './a04-trade.ts';
 import { a05Mobility } from './a05-mobility.ts';
 import { a06Terrain } from './a06-terrain.ts';
 import { a07Replay } from './a07-replay.ts';
+import { a08Forecast } from './a08-forecast.ts';
 import { a09Ecology } from './a09-ecology.ts';
 import { a10Recovery } from './a10-recovery.ts';
 import { a11Money } from './a11-money.ts';
@@ -29,6 +30,7 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A05', run: a05Mobility },
   { id: 'A06', run: a06Terrain },
   { id: 'A07', run: a07Replay },
+  { id: 'A08', run: a08Forecast },
   { id: 'A09', run: a09Ecology },
   { id: 'A10', run: async () => { await a10Recovery(); } },
   { id: 'A11', run: () => { a11Money(); } },
