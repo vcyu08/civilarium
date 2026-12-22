@@ -30,8 +30,16 @@ export interface BranchNode {
 
 const leafLabel = (entry: SaveEntry): string => {
   const when = whenText(entry.tick);
-  if (entry.name !== null) return `${entry.name}, ${when}`;
-  return entry.slot === ROOT ? `Start, ${when}` : when;
+  const base = entry.name !== null ? `${entry.name}, ${when}` : entry.slot === ROOT ? `Start, ${when}` : when;
+  // Phase 6 Task 8: a save from other rules says which, since it opens read-only.
+  return entry.otherRules === null ? base : `${base} (rules ${entry.otherRules}, read-only)`;
+};
+
+/** A branch continued under these rules from a save made under others says both (Phase 6 Task 8). */
+const rulesNote = (branch: Branch): string => {
+  const from = branch.scenario.find((f) => f.startsWith('rules-from:'))?.slice('rules-from:'.length);
+  const to = branch.scenario.find((f) => f.startsWith('rules-to:'))?.slice('rules-to:'.length);
+  return from && to ? `, continued under rules ${to} from rules ${from}` : '';
 };
 
 /**
@@ -58,7 +66,7 @@ export function saveTree(branches: readonly Branch[], entries: readonly SaveEntr
   const node = (id: string, label: string): BranchNode => ({
     id, label, playing: id === current,
     saves: entries.filter((e) => e.branchId === id).sort((a, b) => b.tick - a.tick || b.slot - a.slot).map((entry) => ({ entry, label: leafLabel(entry) })),
-    children: branches.filter((b) => b.parentId === id).map((b) => node(b.id, `${branchName(b.id)}, from ${whenText(b.forkTick)}`)),
+    children: branches.filter((b) => b.parentId === id).map((b) => node(b.id, `${branchName(b.id)}, from ${whenText(b.forkTick)}${rulesNote(b)}`)),
   });
   return node('main', branchName('main'));
 }

@@ -55,8 +55,14 @@ test('a damaged save is passed over for the one before it', async () => {
   expect((await file.load()).save.tick).toBe(4);
 });
 
-test('a save from other rules or a newer format is refused with a reason and left alone', async () => {
-  for (const [change, reason] of [[{ rulesHash: 'other' }, 'different rules'], [{ schemaVersion: '4' }, 'newer version'], [{ schemaVersion: '1' }, 'earlier version']] as const) {
+test('a save from other rules opens only read-only, and one from a newer or unknown earlier format is refused; all left alone', async () => {
+  // Phase 6 Task 8 (decision 4): other rules are no longer refused, but said, so the session opens them read-only.
+  const otherShelf = new MemoryShelf();
+  const other = makeSave({ ...createVillage('aurel'), rulesHash: 'other' }, 0);
+  await otherShelf.apply({ save: { slot: 0, save: other }, active: 0 });
+  expect((await new SaveFile(otherShelf).load()).otherRules).toBe(other.rulesVersion);
+  expect((await otherShelf.read()).saves).toEqual([{ slot: 0, save: other }]);
+  for (const [change, reason] of [[{ schemaVersion: '4' }, 'newer version'], [{ schemaVersion: '1' }, 'earlier version']] as const) {
     const shelf = new MemoryShelf();
     const world = { ...createVillage('aurel'), ...change };
     const save = makeSave(world, 0);

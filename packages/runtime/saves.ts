@@ -45,21 +45,29 @@ export function saveCard(save: Save): SaveCard {
  * The save as this version opens it, migrated on a copy if it is older (Phase 6 Task 7), or why it cannot be used.
  * A migrated copy is checked here exactly as a current save is.
  */
-export function readable(stored: Save): Migrated {
-  const result = migrated(stored);
+export type Readable = { readonly ok: true; readonly save: Save; readonly otherRules: string | null } | { readonly ok: false; readonly problem: string };
+
+/**
+ * With `otherRules`, a save made under other rules is readable too, and says which (Phase 6 Task 8, decision 4): it may
+ * be looked at and compared, never played under these rules.
+ */
+export function readable(stored: Save, { otherRules = false } = {}): Readable {
+  const result: Migrated = migrated(stored);
   if (!result.ok) return result;
   const { save } = result;
-  const refuse = (problem: string): Migrated => ({ ok: false, problem });
-  if (save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash) return refuse('this save was made with different rules');
+  const refuse = (problem: string): Readable => ({ ok: false, problem });
+  const other = save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash;
+  if (other && !otherRules) return refuse('this save was made with different rules');
   if (save.snapshot.tick !== save.tick || stateHash(save.snapshot) !== save.checksum) return refuse('this save is damaged');
   // TDD section 02: broken references are refused at load. The hash is checked first, so this reads only trusted bytes.
   const [problem] = peopleProblems(save.snapshot);
-  return problem === undefined ? result : refuse(`this save is damaged: ${problem}`);
+  if (problem !== undefined) return refuse(`this save is damaged: ${problem}`);
+  return { ok: true, save, otherRules: other ? save.rulesVersion ?? 'unknown' : null };
 }
 
 /** Why a save cannot be used, or null. */
-function problemWith(save: Save): string | null {
-  const result = readable(save);
+function problemWith(save: Save, otherRules = false): string | null {
+  const result = readable(save, { otherRules });
   return result.ok ? null : result.problem;
 }
 
@@ -103,13 +111,13 @@ export class SaveFile {
   }
 
   /** One save and its branch's whole log, read without putting that branch in play (Phase 6 Task 5). */
-  async peek(branch: string, slot: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
+  async peek(branch: string, slot: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[]; readonly otherRules: string | null }> {
     await this.#pending;
     const found = (await this.#shelf.read(branch)).saves.find((s) => s.slot === slot);
     if (!found) throw new Error(`no such save: ${branch} slot ${slot}`);
-    const result = readable(found.save);
+    const result = readable(found.save, { otherRules: true });
     if (!result.ok) throw new Error(result.problem);
-    return { save: result.save, commands: await this.#log(branch, (await this.#shelf.branches()).branches) };
+    return { save: result.save, commands: await this.#log(branch, (await this.#shelf.branches()).branches), otherRules: result.otherRules };
   }
 
   /** Every fork and the branch in play. */
@@ -197,7 +205,8 @@ export class SaveFile {
     const lists = await Promise.all([MAIN, ...branches.map((b) => b.id)].map(async (branchId) => {
       const { saves } = await this.#shelf.read(branchId);
       return saves.map(({ slot, save }): SaveEntry => ({
-        branchId, slot, tick: save.tick, name: save.name ?? null, card: saveCard(save), problem: problemWith(save),
+        branchId, slot, tick: save.tick, name: save.name ?? null, card: saveCard(save), problem: problemWith(save, true),
+        otherRules: ((r) => (r.ok ? r.otherRules : null))(readable(save, { otherRules: true })),
       })).sort((a, b) => b.tick - a.tick || b.slot - a.slot);
     }));
     return lists.flat();
@@ -216,7 +225,8 @@ export class SaveFile {
    * Finds the nearest usable save at or before a tick, or the active one, with the branch's whole log. A save that
    * fails its checks is passed over but never deleted. If none is left, the first one's problem is the reason given.
    */
-  async load(before?: Tick, slot?: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[] }> {
+  /** A save from other rules is opened only when none from these rules can be (Phase 6 Task 8), and says so. */
+  async load(before?: Tick, slot?: number): Promise<{ readonly save: Save; readonly commands: readonly LoggedCommand<Command>[]; readonly otherRules: string | null; readonly slot: number }> {
     const branch = await this.#current();
     const { saves, active } = await this.#shelf.read(branch);
     const commands = await this.#log(branch, (await this.#shelf.branches()).branches);
@@ -226,13 +236,15 @@ export class SaveFile {
         || b.save.tick - a.save.tick || b.save.logCursor - a.save.logCursor);
     if (inOrder.length === 0) throw new Error(NO_SAVED_GAME);
     let reason: string | null = null;
-    for (const { save: stored } of inOrder) {
-      const result = readable(stored);
-      const problem = result.ok
-        ? (stored.logCursor > commands.length || !commands.every(isLoggedCommand) ? 'the command log of this save is damaged' : null)
-        : result.problem;
-      if (result.ok && problem === null) return { save: result.save, commands };
-      reason ??= problem;
+    for (const otherRules of [false, true]) {
+      for (const { save: stored, slot: kept } of inOrder) {
+        const result = readable(stored, { otherRules });
+        const problem = result.ok
+          ? (stored.logCursor > commands.length || !commands.every(isLoggedCommand) ? 'the command log of this save is damaged' : null)
+          : result.problem;
+        if (result.ok && problem === null) return { save: result.save, commands, otherRules: result.otherRules, slot: kept };
+        if (!otherRules) reason ??= problem;
+      }
     }
     throw new Error(reason ?? NO_SAVED_GAME);
   }
@@ -242,14 +254,18 @@ export class SaveFile {
    * rules and log position; its world is the save's, on the new branch, with entity IDs continuing from it. The fork's
    * first save and the record are written together, and the fork is put in play. The parent is never written again.
    */
-  async fork(save: Save, id?: string): Promise<{ readonly branch: Branch; readonly world: World }> {
+  /**
+   * `under` plays the fork under these rules rather than the save's, tagged in its scenario flags (Phase 6 Task 8); the
+   * record still names the save it came from by that save's own checksum.
+   */
+  async fork(save: Save, id?: string, under?: { readonly rulesHash: string; readonly scenario: readonly string[] }): Promise<{ readonly branch: Branch; readonly world: World }> {
     const parentId = await this.#current();
     const { branches } = await this.#shelf.branches();
     const branch: Branch = {
-      id: id ?? nextBranchId(branches.length), parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: save.contentHash,
-      commandCursor: save.logCursor, scenario: [],
+      id: id ?? nextBranchId(branches.length), parentId, forkTick: save.tick, snapshotHash: save.checksum, rulesHash: under?.rulesHash ?? save.contentHash,
+      commandCursor: save.logCursor, scenario: under?.scenario ?? [],
     };
-    const world: World = { ...structuredClone(save.snapshot), branchId: branch.id };
+    const world: World = { ...structuredClone(save.snapshot), branchId: branch.id, ...(under ? { rulesHash: under.rulesHash } : {}) };
     // The fork point is the branch's root: kept outside the rotation, so the branch can always be replayed from it.
     await this.#shelf.apply({
       addBranch: branch, current: branch.id, branch: branch.id, save: { slot: ROOT, save: makeSave(world, save.logCursor) }, active: ROOT,

@@ -12,7 +12,7 @@ afterEach(() => { root?.unmount(); root = null; document.body.replaceChildren();
 
 const card = { name: null, tick: 0 as never, seed: 'aurel', rules: 'phase-6.1', stocks: { food: 0, water: 0, wood: 0, stone: 0, fish: 0, forest: 0 }, households: 1 };
 const entry = (branchId: string, slot: number, tick: number, name: string | null = null) =>
-  ({ branchId, slot, tick: tick as never, name, card: { ...card, name }, problem: null });
+  ({ branchId, slot, tick: tick as never, name, card: { ...card, name }, problem: null, otherRules: null });
 const branch = (id: string, parentId: string, forkTick: number) =>
   ({ id, parentId, forkTick: forkTick as never, snapshotHash: '', rulesHash: '', commandCursor: 0, scenario: [] });
 

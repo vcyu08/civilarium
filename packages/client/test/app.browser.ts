@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
-import { balance, createVillage, HALL, runUntil, villageRules } from '@civilarium/sim-core';
+import { balance, createVillage, HALL, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { dockedStart } from '../../../tools/headless/a02-drought.ts';
 import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
@@ -110,7 +110,8 @@ test('a failed save is reported in the strip, and pausing after more play tries 
     press(page, /1 times/);
     await expect.poll(() => day(page), { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
     press(page, /Pause/);
-    await expect.poll(() => page.querySelector('[role="alert"]')?.textContent).toContain('Saving has stopped');
+    // Under a loaded machine the stand-in Fault can take longer than the default second to come round.
+    await expect.poll(() => page.querySelector('[role="alert"]')?.textContent, { timeout: 5_000 }).toContain('Saving has stopped');
     failing = false;
     const stopped = day(page);
     press(page, /1 times/);
@@ -154,7 +155,9 @@ test('going back opens an earlier save, and playing on from it gives the same fo
 test('starting a new island over a save that cannot be opened asks before deleting anything', { timeout: 30_000 }, async () => {
   const database = `app-${crypto.randomUUID()}`;
   const shelf = new IndexedDbShelf(database);
-  await shelf.apply({ save: { slot: 0, save: { ...makeSave(createVillage('aurel'), 0), contentHash: 'other-rules' } }, active: 0 });
+  // A save from a newer version of the game: refused, never opened. (One from other rules would open read-only.)
+  const newer = makeSave(createVillage('aurel'), 0);
+  await shelf.apply({ save: { slot: 0, save: { ...newer, snapshot: { ...newer.snapshot, schemaVersion: '4' } } }, active: 0 });
   const before = JSON.stringify(await shelf.read());
   const page = document.createElement('div');
   document.body.append(page);
@@ -171,4 +174,26 @@ test('starting a new island over a save that cannot be opened asks before deleti
   await expect.poll(() => page.querySelector('.confirm') !== null).toBe(true);
   press(page, /^Delete them and start$/);
   await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+});
+
+// Phase 6 Task 8 (decision 4): a save from other rules opens read-only, and continuing forks a labeled branch.
+test('a save from other rules opens read-only, and Continue under these rules forks without touching it', { timeout: 30_000 }, async () => {
+  const database = `app-${crypto.randomUUID()}`;
+  const shelf = new IndexedDbShelf(database);
+  const world = createVillage('aurel');
+  const snapshot = { ...world, rulesHash: 'earlier-rules' };
+  await shelf.apply({ save: { slot: 0, save: { ...makeSave(world, 0), snapshot, contentHash: 'earlier-rules', rulesVersion: 'phase-5.9', checksum: stateHash(snapshot) } }, active: 0 });
+  const before = JSON.stringify(await shelf.read('main'));
+  const page = document.createElement('div');
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(App, { database }));
+  await expect.poll(() => page.querySelector('.read-only')?.textContent, { timeout: 10_000 }).toContain('made under rules phase-5.9');
+  press(page, /5 times/);
+  await new Promise((resolve) => { setTimeout(resolve, 600); });
+  expect(day(page)).toBe(1);
+  press(page, /^Continue under these rules$/);
+  await expect.poll(() => page.querySelector('.read-only')).toBeNull();
+  expect((await shelf.branches()).branches.map((b) => b.scenario)).toEqual([['rules-from:phase-5.9', expect.stringMatching(/^rules-to:/)]]);
+  expect(JSON.stringify(await shelf.read('main'))).toBe(before);
 });

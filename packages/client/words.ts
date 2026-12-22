@@ -16,7 +16,7 @@ export const coinAmount = (hundredths: number): string => money.format(hundredth
 const money = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const plural = (count: number, one: string, many = `${one}s`): string => `${digits.format(count)} ${count === 1 ? one : many}`;
 
-type Refusal = Extract<Judgement, { ok: false }>['reason'] | `insufficient-${string}`;
+type Refusal = Extract<Judgement, { ok: false }>['reason'] | 'read-only' | `insufficient-${string}`;
 
 /** Each reason also says what to do about it, where something can be done. */
 const refusals: Readonly<Partial<Record<string, string>>> = {
@@ -44,6 +44,7 @@ const refusals: Readonly<Partial<Record<string, string>>> = {
   'unknown-household': 'That household is no longer here.',
   'no-market': 'Private sales need a market.',
   'bad-order': 'That sale does not add up.',
+  'read-only': 'This save was made under other rules. Look and compare, or continue under these rules to play.',
 };
 /** GDD section 03. */
 const terrain: Readonly<Partial<Record<BuildingType, string>>> = {

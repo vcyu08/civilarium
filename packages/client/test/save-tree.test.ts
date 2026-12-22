@@ -4,7 +4,7 @@ import { saveTree } from '../save-tree.ts';
 // Phase 6 Task 4: saves by lineage. Each branch under the one it forked from, its saves newest first.
 
 const entry = (branchId: string, slot: number, tick: number, name: string | null = null) =>
-  ({ branchId, slot, tick, name, problem: null, card: {} }) as never;
+  ({ branchId, slot, tick, name, problem: null, otherRules: null, card: {} }) as never;
 const branch = (id: string, parentId: string, forkTick: number) =>
   ({ id, parentId, forkTick, snapshotHash: '', rulesHash: '', commandCursor: 0, scenario: [] }) as never;
 

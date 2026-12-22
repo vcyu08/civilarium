@@ -34,6 +34,8 @@ type RequestBody =
    */
   | { readonly type: 'Compare'; readonly jobId: number; readonly a: Place; readonly b: Place; readonly day?: number }
   | { readonly type: 'CancelJob'; readonly jobId: number }
+  /** Forks a save made under other rules into a branch played under these, tagged with both (Phase 6 Task 8). */
+  | { readonly type: 'ContinueUnderRules'; readonly branchId: string; readonly slot: number }
   /** Removes one save the player chose and confirmed: the only way a save goes (Phase 6 Task 4). Answered with Saves. */
   | { readonly type: 'DeleteSave'; readonly branchId: string; readonly slot: number }
   /** Sent after a gap in the deltas. */
@@ -48,12 +50,13 @@ type Unsent = 'schemaVersion' | 'rulesHash' | 'seed' | 'map' | 'ledger' | 'short
 export type Changes = Partial<Omit<World, Unsent>>;
 
 type ResponseBody =
-  | { readonly type: 'Ready' }
+  /** `readOnly`: the save opened was made under other rules, so it can be looked at and compared, not played. */
+  | { readonly type: 'Ready'; readonly readOnly?: { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } }
   /** The command was applied at `tick`, which is the tick in the log. */
   | { readonly type: 'Ack'; readonly seq: number; readonly tick: Tick; readonly queueId?: ProjectId }
   | {
       readonly type: 'Reject'; readonly seq: number; readonly tick: Tick;
-      readonly reason: CommandRefusal | 'stale-sequence' | `insufficient-${string}`;
+      readonly reason: CommandRefusal | 'stale-sequence' | 'read-only' | `insufficient-${string}`;
     }
   | {
       readonly type: 'Delta';

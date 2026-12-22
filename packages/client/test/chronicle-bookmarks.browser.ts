@@ -22,7 +22,7 @@ test('a bookmark entry shows its card and opens its save', async () => {
   root = createRoot(page);
   root.render(createElement(ChroniclePanel, {
     world: { ...createVillage('aurel'), tick: 1800 as never }, onCitizen: () => undefined,
-    bookmarks: [{ branchId: 'main', slot: 100, tick: 1320 as never, name: 'Before the drought', card, problem: null }],
+    bookmarks: [{ branchId: 'main', slot: 100, tick: 1320 as never, name: 'Before the drought', card, problem: null, otherRules: null }],
     onOpen: (...args: unknown[]) => { opened.push(args); },
   }));
   await expect.poll(() => page.textContent).toContain('Day 331: Bookmarked Before the drought.');

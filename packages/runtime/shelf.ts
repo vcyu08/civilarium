@@ -34,6 +34,8 @@ export interface SaveEntry {
   readonly name: string | null;
   readonly card: SaveCard;
   readonly problem: string | null;
+  /** The rules version of a save made under other rules, which opens read-only (Phase 6 Task 8); null under these. */
+  readonly otherRules: string | null;
 }
 
 /** The root branch. A new game starts on it, and it has no Branch record. */

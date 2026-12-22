@@ -62,6 +62,7 @@ const requestFields: Readonly<Record<Request['type'], Readonly<Record<string, Ch
     jobId: entityId, a: (value) => isPlace(value), b: (value) => isPlace(value), day: (value) => value === undefined || entityId(value),
   },
   CancelJob: { jobId: entityId },
+  ContinueUnderRules: { branchId: (value) => typeof value === 'string' && value.length > 0, slot: count },
   DeleteSave: { branchId: (value) => typeof value === 'string' && value.length > 0, slot: count },
   // A name a person can read and the list can show in one line.
   Bookmark: { name: (value) => typeof value === 'string' && value.trim().length > 0 && value.length <= 60 },

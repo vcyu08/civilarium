@@ -80,6 +80,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
   const lastSpeed = useRef<Speed>(1);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [startingOver, setStartingOver] = useState(false);
+  /** Phase 6 Task 8: set while a save from other rules is open, with where it is kept. */
+  const [readOnly, setReadOnly] = useState<{ readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null>(null);
   const [picked, setPicked] = useState<readonly Place[]>([]);
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [progress, setProgress] = useState<{ readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null>(null);
@@ -104,6 +106,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
           return;
         case 'Ready':
           // GDD section 02: a game starts paused, and so does a loaded one. Its save has just been made or read.
+          setReadOnly(packet.readOnly ?? null);
           setProblem(null);
           setSpeed(null);
           setUnsaved(false);
@@ -381,6 +384,15 @@ export function App({ database, opening }: { readonly database?: string; readonl
         </>
       )}
       <p className="spoken" role="status">{said}</p>
+      {readOnly && (
+        <section className="read-only" aria-label="Read-only save">
+          <p>This save was made under rules {readOnly.rulesVersion}. You can look at it and compare it, but not play it under these rules.</p>
+          <Button onClick={() => { link.current?.continueUnderRules({ branchId: readOnly.branchId, slot: readOnly.slot }); }}>
+            Continue under these rules
+          </Button>
+          <p>This starts a new branch; the old save stays as it was.</p>
+        </section>
+      )}
       {problem !== null && (
         <section className="problem" role="alert">
           <h2>{problem.remedy === 'load' ? 'The island stopped' : 'The island could not be opened'}</h2>

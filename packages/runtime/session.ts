@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { advance, applyCommand, canonicalText, createVillage, GREYBOX_KNOWN, knownFromStart, stateHash } from '@civilarium/sim-core';
+import { advance, applyCommand, canonicalText, createVillage, GREYBOX_KNOWN, knownFromStart, rulesHash, rulesVersion, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
@@ -52,6 +52,8 @@ export class Session {
   #forks = 0;
   /** Jobs the UI has canceled and that have not yet stopped. */
   readonly #canceled = new Set<number>();
+  /** Set while a save from other rules is open (Phase 6 Task 8). */
+  #readOnly: { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null = null;
 
   readonly #file: SaveFile;
   /** Storage work runs one step at a time, in order, while the clock keeps going. */
@@ -108,7 +110,7 @@ export class Session {
   /** Runs whatever ticks are due. */
   pump(now: number): void {
     const world = this.#world;
-    if (!world || this.#failed || this.#waiting) return;
+    if (!world || this.#failed || this.#waiting || this.#readOnly) return;
     this.#guard(() => {
       const due = this.#pacer.take(now);
       // Commands recorded at the restored tick wait for the clock, so the restored state can be seen as it was saved.
@@ -145,6 +147,14 @@ export class Session {
     }
     const world = this.#world;
     if (!world || this.#failed) return;
+    if (this.#readOnly) {
+      // Phase 6 Task 8: a save from other rules is looked at and compared, never played or saved under these.
+      switch (request.type) {
+        case 'Queue': this.#post({ type: 'Reject', seq: request.command.seq, tick: world.tick, reason: 'read-only' }); return;
+        case 'SetSpeed': case 'Checkpoint': case 'Bookmark': return;
+        default: break;
+      }
+    }
     switch (request.type) {
       case 'Queue': this.#apply(world, request.command); break;
       case 'SetSpeed': this.#pacer.setSpeed(request.speed, now); break;
@@ -156,6 +166,7 @@ export class Session {
       case 'ListSaves': this.#listSaves(); break;
       case 'Compare': this.#compare(request.jobId, request.a, request.b, request.day); break;
       case 'CancelJob': this.#canceled.add(request.jobId); break;
+      case 'ContinueUnderRules': this.#continueUnderRules(request.branchId, request.slot); break;
       case 'DeleteSave': this.#deleteSave(request.branchId, request.slot); break;
       case 'Bookmark': this.#save(makeSave(world, this.#log.length, undefined, request.name.trim())); break;
       case 'RequestFullState': this.#sendFullState(); break;
@@ -219,6 +230,32 @@ export class Session {
     })();
   }
 
+  /** Forks a save from other rules into a branch played under these, tagged with both versions (decision 4). */
+  #continueUnderRules(branchId: string, slot: number): void {
+    const waiting: { readonly request: Request; readonly now: number }[] = [];
+    this.#waiting = waiting;
+    this.#storage = this.#storage.then(async () => {
+      const before = await this.#file.branch();
+      try {
+        const { save, commands, otherRules } = await this.#file.peek(branchId, slot);
+        if (otherRules === null) throw new Error('this save was made with these rules already');
+        this.#file.use(branchId);
+        const { world } = await this.#file.fork(save, undefined, { rulesHash, scenario: [`rules-from:${otherRules}`, `rules-to:${rulesVersion}`] });
+        this.#forks = await this.#file.forks();
+        this.#open(world, commands.slice(0, save.logCursor), [], false, 0);
+        this.#stored = save.logCursor;
+        this.#saving = true;
+        this.#post({ type: 'Ready' });
+        this.#sendFullState();
+      } catch (error) {
+        if (branchId !== before) this.#file.use(before);
+        this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
+      }
+      this.#waiting = null;
+      for (const { request, now } of waiting) this.receive(request, now);
+    });
+  }
+
   #deleteSave(branchId: string, slot: number): void {
     this.#storage = this.#storage.then(() => this.#file.remove(branchId, slot)).catch((error: unknown) => {
       this.#post({ type: 'Fault', message: messageOf(error), fatal: false });
@@ -233,13 +270,20 @@ export class Session {
       const before = await this.#file.branch();
       try {
         if (branchId !== undefined) this.#file.use(branchId);
-        const { save, commands } = await this.#file.load(tick, slot);
+        const { save, commands, otherRules, slot: opened } = await this.#file.load(tick, slot);
         this.#forks = await this.#file.forks();
-        const [latest = save.tick] = await this.#file.ticks();
-        this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay, latest);
-        this.#stored = commands.length;
-        this.#saving = true;
-        this.#post({ type: 'Ready' });
+        if (otherRules !== null) {
+          // Phase 6 Task 8: looked at as it was. Nothing is replayed under these rules, and nothing is saved.
+          this.#open(save.snapshot, [], [], false, 0);
+          this.#readOnly = { rulesVersion: otherRules, branchId: await this.#file.branch(), slot: opened };
+          this.#post({ type: 'Ready', readOnly: this.#readOnly });
+        } else {
+          const [latest = save.tick] = await this.#file.ticks();
+          this.#open(save.snapshot, commands.slice(0, save.logCursor), commands.slice(save.logCursor), replay, latest);
+          this.#stored = commands.length;
+          this.#saving = true;
+          this.#post({ type: 'Ready' });
+        }
         this.#sendFullState();
       } catch (error) {
         // The game that was running, if any, is untouched, and so is the branch in play.
@@ -252,6 +296,7 @@ export class Session {
   }
 
   #open(world: World, log: LoggedCommand<Command>[], future: readonly LoggedCommand<Command>[], replay = false, savedUpTo = 0): void {
+    this.#readOnly = null;
     this.#world = world;
     this.#log = log;
     this.#future = future;

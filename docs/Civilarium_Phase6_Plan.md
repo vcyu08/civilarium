@@ -75,7 +75,7 @@ Bookmark entries; "jump to a saved branch" from an entry.
 One step at a time, on a copy, validated again; future versions untouched (decision 5).
 **Done when:** a version-2 fixture save opens as version 3 with identical play from then on. A damaged or future-version save is refused and left byte-identical.
 
-### 8. Saves from other rules
+### 8. Saves from other rules ✅
 Read-only opening and the labeled "continue under these rules" fork (decision 4).
 **Done when:** a save from an earlier rules version opens read-only and can be compared. Continuing forks a labeled branch and leaves the original untouched.
 

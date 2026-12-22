@@ -21,6 +21,7 @@ export class SimLink {
   #fault: string | null = null;
   #saves: readonly SaveEntry[] | null = null;
   #jobs = 0;
+  #readOnly: { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null = null;
   #progress: { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null = null;
   #comparison: Comparison | null = null;
   #branches: { readonly branches: readonly Branch[]; readonly current: string } | null = null;
@@ -42,6 +43,8 @@ export class SimLink {
   /** The last job's progress, and the last comparison finished. */
   get progress(): { readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null { return this.#progress; }
   get comparison(): Comparison | null { return this.#comparison; }
+  /** Set while a save from other rules is open: look and compare only. */
+  get readOnly(): { readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null { return this.#readOnly; }
   /** Every fork and the branch in play, as the last Saves listed them. */
   get branches(): { readonly branches: readonly Branch[]; readonly current: string } | null { return this.#branches; }
 
@@ -65,6 +68,7 @@ export class SimLink {
     return this.#jobs;
   }
   cancelJob(jobId: number): void { this.#post({ type: 'CancelJob', jobId }); }
+  continueUnderRules({ branchId, slot }: Place): void { this.#post({ type: 'ContinueUnderRules', branchId, slot }); }
   deleteSave(branchId: string, slot: number): void { this.#post({ type: 'DeleteSave', branchId, slot }); }
   close(): void { this.#close(); }
 
@@ -83,6 +87,8 @@ export class SimLink {
       this.#world = response.world;
       this.#waiting = false;
       this.#fault = null;
+    } else if (response.type === 'Ready') {
+      this.#readOnly = response.readOnly ?? null;
     } else if (response.type === 'Progress') {
       if (response.jobId === this.#jobs) this.#progress = { jobId: response.jobId, done: response.done, total: response.total, ...(response.canceled ? { canceled: true as const } : {}) };
     } else if (response.type === 'Comparison') {
