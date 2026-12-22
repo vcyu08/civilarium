@@ -36,9 +36,10 @@ test('a passive greybox player sees Elara leave the farm for the school', { time
     return [...page.querySelectorAll('.people button')].map((b) => b.textContent);
   };
   // The client queues the school once it sees the path finished, so on a slow machine the school can stand after
-  // day 30 and Elara moves at the next month close instead. The day itself is pinned in greybox.test.ts.
+  // day 30 and Elara moves at the next month close instead. The day itself is pinned in greybox.test.ts. Play is at
+  // 5x, not 20x: a game day then lasts 200 ms, so a slow machine (CI under xvfb) sees the path finish in time.
   for (const after of [32, 62]) {
-    await userEvent.click(button(/^Play at 20 times speed$/));
+    await userEvent.click(button(/^Play at 5 times speed$/));
     await expect.poll(day, { timeout: 45_000 }).toBeGreaterThanOrEqual(after);
     await userEvent.click(button(/^Pause$/));
     if (!(await atFarm()).includes('Elara')) break;
