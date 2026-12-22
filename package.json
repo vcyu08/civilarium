@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:browsers": "vitest run --config vitest.browser.config.ts",
     "check:safari": "vite tools/browser-check --host 127.0.0.1",
-    "fixtures": "node tools/headless/run.ts"
+    "fixtures": "node tools/headless/run.ts",
+    "perf:ticks": "node tools/headless/tick-budget-run.ts",
+    "perf:client": "node tools/profile/run.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

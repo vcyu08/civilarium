@@ -44,6 +44,8 @@ export interface Shift {
  * Covering is worked out afresh each day, so it changes nothing in the saved world.
  */
 export function shifts(world: WorldView): ReadonlyMap<BuildingId, readonly Shift[]> {
+  if (pinned?.world === world) return pinned.shifts;
+  // A pin for another world, such as a hypothetical view, does not apply here.
   const cover = healthyIdleAdults(world).map((c) => c.id);
   const citizens = new Map<CitizenId, Citizen>(world.citizens.map((c) => [c.id, c]));
   const byBuilding = new Map<BuildingId, readonly Shift[]>();
@@ -57,6 +59,24 @@ export function shifts(world: WorldView): ReadonlyMap<BuildingId, readonly Shift
     }));
   }
   return byBuilding;
+}
+
+/** The shifts held fixed while `read` runs, set by pinShifts. */
+let pinned: { readonly world: WorldView; readonly shifts: ReadonlyMap<BuildingId, readonly Shift[]> } | null = null;
+
+/**
+ * Phase 5 Task 10 (TDD section 10): runs `read`, which must not change the world, with today's shifts worked out once
+ * instead of on every call. M09's month close scores every option for every citizen, and each score asks for shifts.
+ */
+export function pinShifts<T>(world: WorldView, read: () => T): T {
+  if (pinned?.world === world) return read();
+  const outer = pinned;
+  pinned = { world, shifts: shifts(world) };
+  try {
+    return read();
+  } finally {
+    pinned = outer;
+  }
 }
 
 export const shiftsAt = (world: WorldView, building: Building): readonly Shift[] => shifts(world).get(building.id) ?? [];

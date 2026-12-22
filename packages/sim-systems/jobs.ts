@@ -2,7 +2,7 @@ import { BENEFITS, dayOfTick, gameDay, permille, TICKS_PER_DAY, TRADES } from '@
 import type { Benefit, Building, BuildingId, Citizen, CitizenId, TermValue, Trade, UtilityTerm, World, WorldView } from '@civilarium/contracts';
 import {
   ageInYears, CHOICE, dailyOutput, isAdult, isSick, JOB_BENEFITS, JOB_TRADE, laborAt, livingCitizens, randomFraction, RAMP, recipeOf,
-  bonusAt, expectedWage, incomeBenefit, laborOf, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams, laborEffect,
+  bonusAt, expectedWage, incomeBenefit, laborOf, pinShifts, recipeIn, routeFromHome, SCHOOL, seatsAt, seedKey, shiftsAt, streams, laborEffect,
 } from '@civilarium/sim-core';
 import type { JobType } from '@civilarium/sim-core';
 import { record } from './events.ts';
@@ -119,10 +119,10 @@ function leavingCost(world: WorldView, citizen: Citizen): number {
   const recipe = building ? recipeOf(building.type) : undefined;
   if (!building || !recipe) return 0;
   const day = gameDay(dayOfTick(world.tick) + (world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 ? 1 : 0));
-  const output = (view: WorldView): number => {
+  const output = (view: WorldView): number => pinShifts(view, () => {
     const b = view.buildings.find((x) => x.id === building.id) ?? building;
     return dailyOutput(recipeIn(view, recipe), shiftsAt(view, b).length, day, b.remainder, laborAt(view, b), bonusAt(view, b.type, recipe, b.tileId)).quantity;
-  };
+  });
   const without: WorldView = {
     ...world,
     buildings: world.buildings.map((b) => (b.id === building.id ? { ...b, assignedIds: b.assignedIds.filter((m) => m !== citizen.id) } : b)),
@@ -191,7 +191,8 @@ function openPlaces(world: WorldView): Map<string, number> {
 export function chooseJobs(world: World, choosers: readonly CitizenId[]): void {
   const open = openPlaces(world);
   const people = world.citizens.filter((c) => choosers.includes(c.id)).sort((a, b) => a.id - b.id);
-  const options = new Map(people.map((c) => [c.id, optionsOf(world, c, open)]));
+  // Scoring reads and never writes, so today's shifts are worked out once for all of it (TDD section 10).
+  const options = pinShifts(world, () => new Map(people.map((c) => [c.id, optionsOf(world, c, open)])));
   const next = new Map(people.map((c) => [c.id, 0]));
   const final = new Map<CitizenId, string>();
   const held = new Map<string, { id: CitizenId; score: number }[]>();
@@ -229,15 +230,21 @@ function apply(world: World, final: ReadonlyMap<CitizenId, string>): void {
     const building = world.buildings.find((b) => b.id === buildingId);
     const choice: Choice = kind === 'none' || !building ? { kind: 'none' } : { kind: kind === 'study' ? 'study' : 'job', building };
     const left = world.buildings.find((b) => b.id === citizen.workplaceId);
+    // The record's figures only read the world as it stands before this move, so its shifts are worked out once.
+    const { cost, lost, terms } = pinShifts(world, () => ({
+      cost: leavingCost(world, citizen),
+      lost: left && LABOR_EFFECT_TYPES.has(left.type) ? laborEffect(world, left, id) : null,
+      terms: reasons(world, citizen, choice),
+    }));
     record(world, 'job-change', [id], {
       location: choice.kind === 'none' ? null : buildingId,
       measurements: {
         from: citizen.workplaceId ?? 0, to: choice.kind === 'none' ? 0 : buildingId, study: kind === 'study' ? 1 : 0,
-        cost: leavingCost(world, citizen),
+        cost,
         // Phase 4 decision 11: the output the old workplace loses with this worker's labor, where M02 can isolate it.
-        ...(left && LABOR_EFFECT_TYPES.has(left.type) ? { outputLost: laborEffect(world, left, id) } : {}),
+        ...(lost !== null ? { outputLost: lost } : {}),
       },
-      terms: reasons(world, citizen, choice),
+      terms,
     });
     if (kind === 'study') {
       const trade = courseTrade(citizen);

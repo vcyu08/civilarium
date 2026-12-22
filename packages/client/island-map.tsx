@@ -5,6 +5,7 @@ import { Button } from './button.tsx';
 import { Gestures } from './gestures.ts';
 import { MapScene } from './scene.ts';
 import type { Preview } from './scene.ts';
+import { activeProfile } from './profile.ts';
 
 interface Props {
   readonly world: World;
@@ -98,6 +99,7 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
     }, { signal });
 
     let frame = requestAnimationFrame(function draw(now) {
+      activeProfile?.frame(now);
       map.render(now);
       frame = requestAnimationFrame(draw);
     });

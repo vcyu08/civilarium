@@ -88,7 +88,7 @@ The chronicle records when a staple's coverage or a stock returns to where it st
 The flood closes a river edge through the same path as A06's bridge closure.
 **Done when:** A06 passes as before. A flood closes a river edge for 10 days with no phantom deliveries, and routes return at the next graph revision.
 
-### 10. Performance pass
+### 10. Performance pass ✅
 A headless tick-time budget test and a local profile log of frame times, worker lag, save size and peak memory, per TDD section 10. Particles, shadows and visible walkers are reduced first.
 **Done when:** 15-minute profiles at 1× and 20× are logged on the development Mac within the TDD's targets. You confirm the test Mac and a touch device.
 

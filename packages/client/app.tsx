@@ -1,5 +1,5 @@
 import type { CitizenId, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
@@ -24,6 +24,7 @@ import { TilePanel } from './tile-panel.tsx';
 import { dryWarning, TopStrip } from './top-strip.tsx';
 import { useKeys } from './keys.ts';
 import { buildingNames, refusalText, workNames } from './words.ts';
+import { activeProfile } from './profile.ts';
 
 const SEED = 'aurel';
 
@@ -115,9 +116,17 @@ export function App({ database, opening }: { readonly database?: string; readonl
           setSaid(refusalText(packet.reason));
           return;
         default:
+          if (packet.type === 'Delta') activeProfile?.packet(packet.lag);
           setWorld(sim.world);
       }
     }, database);
+    if (activeProfile) {
+      const profile = activeProfile;
+      // TDD section 10: read locally, by the profiling script or from the console.
+      Object.assign(window, {
+        civilariumProfile: () => profile.summary(performance.now(), sim.world ? new TextEncoder().encode(canonicalText(sim.world)).length : 0),
+      });
+    }
     link.current = sim;
     sim.restore({ replay: true });
     return () => { sim.close(); };

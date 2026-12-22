@@ -9,7 +9,7 @@ export type { Speed } from './pacer.ts';
 export { AUTOSAVE_STOPPED, NO_SAVED_GAME } from './protocol.ts';
 export type { Request, Response } from './protocol.ts';
 export {
-  ageInYears, budgetView, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,
+  ageInYears, budgetView, canonicalText, distributionView, eraOpen, householdBudgets, buildOptions, commutes, dryOutlook, forecast, HALL, isCoastal, isDrySeason, isFertile, isSick, jobsAt, judge,
   knowledgePerDay, outings, population, researchView, seamLeft, sickHomes, stockReport, campsAllowed, stockLevel, fishOutlook, fishRequest, stockHistory, happinessView,
 } from '@civilarium/sim-core';
 export type { BudgetView, DistributionView, HouseholdBudget, BuildOption, Commute, DryOutlook, Judgement, Outing, ProjectView, StockReport, FishOutlook, HappinessView } from '@civilarium/sim-core';
