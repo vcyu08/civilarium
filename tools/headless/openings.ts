@@ -8,8 +8,10 @@ import { citizenRules } from '@civilarium/sim-systems';
 
 export type Opening = 'writing' | 'pottery' | 'dock';
 
-/** What each opening studies and builds, in order. A building waits for its discovery; research runs alongside. */
-export const OPENINGS: Readonly<Record<Opening, { readonly research: readonly ResearchId[]; readonly builds: readonly BuildableType[] }>> = {
+/** What a script studies and builds, in order. A building waits for its discovery; research runs alongside. */
+export interface Script { readonly research: readonly ResearchId[]; readonly builds: readonly BuildableType[] }
+
+export const OPENINGS: Readonly<Record<Opening, Script>> = {
   writing: { research: ['tools', 'writing', 'pottery'], builds: ['school', 'granary'] },
   pottery: { research: ['pottery', 'tools', 'writing'], builds: ['granary', 'school'] },
   dock: { research: ['tools', 'writing', 'pottery'], builds: ['dock', 'school', 'granary'] },
@@ -80,14 +82,14 @@ class Player {
   /** Edges still to queue, then the cell they lead to. */
   #plan: { pending: TilePair[]; readonly all: readonly TilePair[]; readonly tileId: TileId } | null = null;
   #placed = false;
-  readonly #opening: Opening;
+  readonly #script: Script;
   readonly #then: readonly ResearchId[];
 
-  constructor(opening: Opening, then: readonly ResearchId[] = []) { this.#opening = opening; this.#then = then; }
+  constructor(script: Script, then: readonly ResearchId[] = []) { this.#script = script; this.#then = then; }
 
   act(world: World): void {
-    const { builds } = OPENINGS[this.#opening];
-    const research = [...OPENINGS[this.#opening].research, ...this.#then];
+    const { builds } = this.#script;
+    const research = [...this.#script.research, ...this.#then];
     while (this.#research < research.length && isDiscovered(world, research[this.#research] as ResearchId)) this.#research += 1;
     const next = research[this.#research];
     if (next !== undefined && world.research !== next) applyCommand(world, sequenced(world, { type: 'SetResearch', project: next }), citizenRules);
@@ -124,15 +126,24 @@ export interface Extension {
 export function playOpening(
   seed: string, opening: Opening, known: readonly ResearchId[] = [], extension: Extension = {},
 ): { world: World; stands: Partial<Record<BuildableType, number>> } {
+  return playScript(seed, OPENINGS[opening], known, extension, 450);
+}
+
+/** Phase 5 Task 11: any script, to any day; `dusk` runs after each day closes. */
+export function playScript(
+  seed: string, script: Script, known: readonly ResearchId[], extension: Extension & { readonly dusk?: (world: World, day: number) => void },
+  days: number,
+): { world: World; stands: Partial<Record<BuildableType, number>> } {
   const world = createVillage(seed);
   knownFromStart(world, known);
-  const player = new Player(opening, extension.then);
+  const player = new Player(script, extension.then);
   const stands: Partial<Record<BuildableType, number>> = {};
-  for (let day = 1; day <= 450; day += 1) {
+  for (let day = 1; day <= days; day += 1) {
     player.act(world);
     extension.dawn?.(world, day);
     runUntil(world, [], firstTickOfDay(gameDay(day + 1)), citizenRules);
-    for (const type of OPENINGS[opening].builds) if (stands[type] === undefined && world.buildings.some((b) => b.type === type)) stands[type] = day;
+    extension.dusk?.(world, day);
+    for (const type of script.builds) if (stands[type] === undefined && world.buildings.some((b) => b.type === type)) stands[type] = day;
   }
   return { world, stands };
 }

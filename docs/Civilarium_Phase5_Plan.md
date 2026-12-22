@@ -92,7 +92,7 @@ The flood closes a river edge through the same path as A06's bridge closure.
 A headless tick-time budget test and a local profile log of frame times, worker lag, save size and peak memory, per TDD section 10. Particles, shadows and visible walkers are reduced first.
 **Done when:** 15-minute profiles at 1× and 20× are logged on the development Mac within the TDD's targets. You confirm the test Mac and a touch device.
 
-### 11. Balance sweeps
+### 11. Balance sweeps ✅
 The TDD's three scripts (farm first, dock first, school first) over 100 seeds each. Growth (.02/.04/.06), drought loss (.2/.4/.6) and price response (.04/.12/.24) are swept one at a time. Each run logs survival, time to Antiquity, staple coverage, choice frequency, idle labor and the busiest edge.
 **Done when:** the sweep is reported, any strategy winning over 80% of paired comparisons is named, and each proposed revision is shown with its arithmetic for your approval.
 

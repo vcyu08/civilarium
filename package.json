@@ -15,6 +15,7 @@
     "test:browsers": "vitest run --config vitest.browser.config.ts",
     "check:safari": "vite tools/browser-check --host 127.0.0.1",
     "fixtures": "node tools/headless/run.ts",
+    "sweep": "for i in 0 1 2 3 4 5 6; do node tools/headless/sweep-run.ts $i & done; wait; node tools/headless/sweep-report.ts",
     "perf:ticks": "node tools/headless/tick-budget-run.ts",
     "perf:client": "node tools/profile/run.ts"
   },
