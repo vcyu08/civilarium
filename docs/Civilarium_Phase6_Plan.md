@@ -71,7 +71,7 @@ Aligned two-branch charts and the delta table (decision 3), as a cancelable work
 Bookmark entries; "jump to a saved branch" from an entry.
 **Done when:** a bookmark appears in the chronicle with its record, and jumping opens that save.
 
-### 7. Schema migration
+### 7. Schema migration ✅
 One step at a time, on a copy, validated again; future versions untouched (decision 5).
 **Done when:** a version-2 fixture save opens as version 3 with identical play from then on. A damaged or future-version save is refused and left byte-identical.
 

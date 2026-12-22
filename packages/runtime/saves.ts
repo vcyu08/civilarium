@@ -3,13 +3,14 @@ import { balance, HALL, rulesHash, rulesVersion, stateHash, stockLevel } from '@
 import { peopleProblems } from '@civilarium/sim-systems';
 import { isLoggedCommand } from './parse.ts';
 import { NO_SAVED_GAME } from './protocol.ts';
+import { migrated } from './migrate.ts';
+import type { Migrated } from './migrate.ts';
 import { MAIN } from './shelf.ts';
 import type { Save, SaveCard, SaveEntry, Shelf } from './shelf.ts';
 
 /** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
 const SLOTS = [0, 1, 2] as const;
 /** Version 2 added citizens and households, version 3 the branch ID. PHASE-6: migrating older saves (Task 7); until then they are refused, untouched. */
-const SCHEMA_VERSION = 3;
 
 /** Copies the world, so play can go on while the save is written. A name makes it a bookmark. */
 export function makeSave(world: World, logCursor: number, checksum = stateHash(world), name?: string): Save {
@@ -40,18 +41,26 @@ export function saveCard(save: Save): SaveCard {
   };
 }
 
-/** Why a save cannot be used, or null. */
-function problemWith(save: Save): string | null {
-  const version = Number(save.snapshot.schemaVersion);
-  if (Number.isSafeInteger(version) && version < SCHEMA_VERSION) {
-    return 'this save was made by an earlier version of the game, which this one cannot open yet';
-  }
-  if (version !== SCHEMA_VERSION) return 'this save was made by a newer version of the game';
-  if (save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash) return 'this save was made with different rules';
-  if (save.snapshot.tick !== save.tick || stateHash(save.snapshot) !== save.checksum) return 'this save is damaged';
+/**
+ * The save as this version opens it, migrated on a copy if it is older (Phase 6 Task 7), or why it cannot be used.
+ * A migrated copy is checked here exactly as a current save is.
+ */
+export function readable(stored: Save): Migrated {
+  const result = migrated(stored);
+  if (!result.ok) return result;
+  const { save } = result;
+  const refuse = (problem: string): Migrated => ({ ok: false, problem });
+  if (save.contentHash !== rulesHash || save.snapshot.rulesHash !== rulesHash) return refuse('this save was made with different rules');
+  if (save.snapshot.tick !== save.tick || stateHash(save.snapshot) !== save.checksum) return refuse('this save is damaged');
   // TDD section 02: broken references are refused at load. The hash is checked first, so this reads only trusted bytes.
   const [problem] = peopleProblems(save.snapshot);
-  return problem === undefined ? null : `this save is damaged: ${problem}`;
+  return problem === undefined ? result : refuse(`this save is damaged: ${problem}`);
+}
+
+/** Why a save cannot be used, or null. */
+function problemWith(save: Save): string | null {
+  const result = readable(save);
+  return result.ok ? null : result.problem;
 }
 
 type Summary = Pick<Save, 'tick' | 'logCursor'>;
@@ -98,9 +107,9 @@ export class SaveFile {
     await this.#pending;
     const found = (await this.#shelf.read(branch)).saves.find((s) => s.slot === slot);
     if (!found) throw new Error(`no such save: ${branch} slot ${slot}`);
-    const problem = problemWith(found.save);
-    if (problem !== null) throw new Error(problem);
-    return { save: found.save, commands: await this.#log(branch, (await this.#shelf.branches()).branches) };
+    const result = readable(found.save);
+    if (!result.ok) throw new Error(result.problem);
+    return { save: result.save, commands: await this.#log(branch, (await this.#shelf.branches()).branches) };
   }
 
   /** Every fork and the branch in play. */
@@ -217,10 +226,12 @@ export class SaveFile {
         || b.save.tick - a.save.tick || b.save.logCursor - a.save.logCursor);
     if (inOrder.length === 0) throw new Error(NO_SAVED_GAME);
     let reason: string | null = null;
-    for (const { save } of inOrder) {
-      const problem = problemWith(save)
-        ?? (save.logCursor > commands.length || !commands.every(isLoggedCommand) ? 'the command log of this save is damaged' : null);
-      if (problem === null) return { save, commands };
+    for (const { save: stored } of inOrder) {
+      const result = readable(stored);
+      const problem = result.ok
+        ? (stored.logCursor > commands.length || !commands.every(isLoggedCommand) ? 'the command log of this save is damaged' : null)
+        : result.problem;
+      if (result.ok && problem === null) return { save: result.save, commands };
       reason ??= problem;
     }
     throw new Error(reason ?? NO_SAVED_GAME);

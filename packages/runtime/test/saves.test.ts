@@ -56,7 +56,7 @@ test('a damaged save is passed over for the one before it', async () => {
 });
 
 test('a save from other rules or a newer format is refused with a reason and left alone', async () => {
-  for (const [change, reason] of [[{ rulesHash: 'other' }, 'different rules'], [{ schemaVersion: '4' }, 'newer version'], [{ schemaVersion: '2' }, 'earlier version']] as const) {
+  for (const [change, reason] of [[{ rulesHash: 'other' }, 'different rules'], [{ schemaVersion: '4' }, 'newer version'], [{ schemaVersion: '1' }, 'earlier version']] as const) {
     const shelf = new MemoryShelf();
     const world = { ...createVillage('aurel'), ...change };
     const save = makeSave(world, 0);
