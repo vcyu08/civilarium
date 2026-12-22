@@ -1,5 +1,7 @@
 import { COOPERATION, PAYOFFS } from '@civilarium/content/rival';
-import type { WaterChoice } from '@civilarium/contracts';
+import { dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
+import type { CommandRefusal, SetWaterChoice, WaterChoice, World, WorldView } from '@civilarium/contracts';
+import type { Plan } from './clock.ts';
 
 // Phase 8 Task 2 (TDD M07, cooperation): the payoff table, perceived trust and discounted returns, in integer
 // arithmetic. Trust and returns are in thousandths.
@@ -59,4 +61,37 @@ export function playRounds(a: Strategy, b: Strategy, rounds: number = COOPERATIO
   }
   const scores = choices.map(([x, y]) => payoff(x, y));
   return { choices, trust, scores, returns: [discountedReturn(scores.map((s) => s[0])), discountedReturn(scores.map((s) => s[1]))] };
+}
+
+// Phase 8 Task 3 (decisions 3 and 4): the annual water review of a rival game.
+
+const DAYS_PER_YEAR = 360;
+
+/** The year's last tick is about to run: play is held on this boundary so the review can be answered first. */
+export const reviewDue = (world: WorldView): boolean =>
+  world.rival !== undefined && world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 && dayOfTick(world.tick) % DAYS_PER_YEAR === 0;
+
+/**
+ * The village upriver's choice, from public information only (decision 7). PHASE-8 Task 4: the rival model chooses;
+ * until then it is reciprocal, conserving first and then doing what you did in the year before.
+ */
+const theirChoice = (world: WorldView): WaterChoice => world.rival?.reviews.at(-1)?.mine ?? 'conserve';
+
+/** At the year's close, after settlement: both choices are scored, both trusts move, and the choices take force. */
+export function holdWaterReview(world: World): void {
+  const rival = world.rival;
+  if (!rival || dayOfTick(world.tick) % DAYS_PER_YEAR !== 0) return;
+  const [mine, theirs] = [rival.choice, theirChoice(world)];
+  const trust = { mine: nextTrust(rival.trust.mine, theirs === 'conserve'), theirs: nextTrust(rival.trust.theirs, mine === 'conserve') };
+  rival.reviews = [...rival.reviews, { year: dayOfTick(world.tick) / DAYS_PER_YEAR, mine, theirs, scores: payoff(mine, theirs), trust }];
+  rival.trust = trust;
+  rival.inForce = { mine, theirs };
+}
+
+export function planWaterChoice(world: WorldView, { seq, choice }: SetWaterChoice): Plan<CommandRefusal> {
+  if (!world.rival) return { ok: false, reason: 'no-rival' };
+  return {
+    ok: true, causeId: `command:${seq}`, transfers: [],
+    commit: (next) => { if (next.rival) next.rival.choice = choice; return undefined; },
+  };
 }

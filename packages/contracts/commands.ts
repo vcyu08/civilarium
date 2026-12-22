@@ -5,7 +5,7 @@ import type { ResearchId } from './research.ts';
 import type { Commodity } from './ledger.ts';
 import type { TilePair } from './map.ts';
 import type { Tick } from './time.ts';
-import type { BuildableType } from './world.ts';
+import type { BuildableType, WaterChoice } from './world.ts';
 
 /** Commands are numbered by the client. */
 export interface Sequenced {
@@ -100,8 +100,15 @@ export interface Demolish extends Targeted {
   readonly tileRevision: number;
 }
 
+/** Phase 8 decision 4: your choice for the next annual water review, in a rival game. It stands until changed. */
+export interface SetWaterChoice extends Targeted {
+  readonly type: 'SetWaterChoice';
+  readonly choice: WaterChoice;
+}
+
 export type Command =
-  | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent | Demolish;
+  | PlaceBuilding | PlacePath | CancelProject | MoveProject | SetPlaces | SetResearch | SetPolicy | SellGoods | AnswerEvent | Demolish
+  | SetWaterChoice;
 
 export type CommandRefusal =
   | 'unknown-recipe' | 'needs-technology' | 'unknown-tile' | 'stale-tile' | 'occupied' | 'wrong-terrain' | 'no-path-access'
@@ -115,7 +122,9 @@ export type CommandRefusal =
   /** Phase 4 decision 7: no such proposal is waiting, or its effect cannot happen now. */
   | 'unknown-proposal' | 'cannot-accept'
   /** GDD section 03: the town hall cannot be demolished. */
-  | 'protected';
+  | 'protected'
+  /** Phase 8: a water choice in a game with no village upriver. */
+  | 'no-rival';
 
 /** A command with the tick it was actually applied at. Replay uses this tick and never the client's. */
 export interface LoggedCommand<C extends Sequenced> {

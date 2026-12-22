@@ -164,6 +164,12 @@ export function App({ database, opening, recorder }: {
           // WCAG 3.3.1 (Phase 6 Task 11): anything else the worker could not do, an import or a delete, is said.
           else setRefusal(`That could not be done: ${packet.message}.`);
           return;
+        case 'Held':
+          // Phase 8 decision 4: the worker stopped before the year's close; the review is in the water panel.
+          setSpeed(null);
+          setMode({ kind: 'water' });
+          setSaid('The year is closing. The island is paused for the water review: choose, then play on.');
+          return;
         case 'Ready':
           // GDD section 02: a game starts paused, and so does a loaded one. Its save has just been made or read.
           setReadOnly(packet.readOnly ?? null);
@@ -395,7 +401,7 @@ export function App({ database, opening, recorder }: {
           {panelOpen && (
             <section className="panel" aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
-              {mode.kind === 'water' && <WaterPanel world={world} />}
+              {mode.kind === 'water' && <WaterPanel world={world} onCommand={send} />}
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}

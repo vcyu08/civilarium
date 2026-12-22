@@ -27,7 +27,7 @@ test('an island game has no aquifer and no rival, so its state is as it was', ()
 
 test('a rival game opens the aquifer at 6,000 of 8,000 and regrows it by a = 0.05 from the day\'s opening', () => {
   const world = createVillage('aurel', { rival: true });
-  expect(world.rival).toEqual({ waterRequest: units(20) });
+  expect(world.rival).toMatchObject({ waterRequest: units(20) });
   runUntil(world, [], DAY2, villageRules);
   const opened = world.ledger.filter((e) => e.source === 'external:habitat' && e.destination === stockAccount('aquifer'));
   expect(opened.map((e) => e.quantity)).toEqual([units(6000)]);

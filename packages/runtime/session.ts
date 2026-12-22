@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Command, LoggedCommand, Tick, World } from '@civilarium/contracts';
-import { advance, applyCommand, canonicalText, createVillage, currentRulesFor, GREYBOX_KNOWN, knownFromStart, rulesVersion, stateHash } from '@civilarium/sim-core';
+import { advance, applyCommand, canonicalText, createVillage, currentRulesFor, GREYBOX_KNOWN, knownFromStart, reviewDue, rulesVersion, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { Pacer } from './pacer.ts';
 import { parseRequest } from './parse.ts';
@@ -108,6 +108,9 @@ export class Session {
     this.#guard(() => { this.#handle(request, now); });
   }
 
+  /** The tick the clock last held itself on for a water review, so playing on passes it. */
+  #heldAt: number | null = null;
+
   /** Runs whatever ticks are due. */
   pump(now: number): void {
     const world = this.#world;
@@ -117,6 +120,13 @@ export class Session {
       // Commands recorded at the restored tick wait for the clock, so the restored state can be seen as it was saved.
       if (due > 0) this.#replayDue(world);
       for (let ticks = due; ticks > 0; ticks -= 1) {
+        // Phase 8 decision 4: held once on the boundary before the year closes; playing on from it runs the review.
+        if (reviewDue(world) && this.#heldAt !== world.tick) {
+          this.#heldAt = world.tick;
+          this.#pacer.pause(now);
+          this.#post({ type: 'Held', reason: 'water-review', tick: world.tick });
+          break;
+        }
         advance(world, citizenRules);
         if (world.tick % CHECKPOINT_TICKS === 0) this.#checkpoint(world);
         this.#replayDue(world);

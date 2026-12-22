@@ -40,6 +40,7 @@ const refusals: Readonly<Partial<Record<string, string>>> = {
   'over-commitment': 'The treasury cannot cover that many grants. Raise funds or wait for the month to close.',
   'unknown-proposal': 'That offer is no longer open.',
   'protected': 'The town hall cannot be demolished.',
+  'no-rival': 'Only a game with a village upriver has a water review.',
   'cannot-accept': 'That cannot happen now: the beds, the coins or the person it needs are gone.',
   'unknown-household': 'That household is no longer here.',
   'no-market': 'Private sales need a market.',

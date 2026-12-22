@@ -13,8 +13,11 @@ export const AQUIFER: StockRule = { commodity: 'water', opening: units(6000), ca
 /** A rival game's stocks: the island's and the shared aquifer. */
 export const RIVAL_STOCK_NAMES: readonly Stock[] = ['fish', 'forest', 'aquifer'];
 
-/** Phase 8 Task 1, DRAFT: the village upriver asks a fixed 20 water a day, its 20 residents' need, until Task 4. */
+/** Phase 8 Task 1, DRAFT: the village upriver needs a fixed 20 water a day, its 20 residents', until Task 4. */
 export const RIVAL_START = { waterRequest: units(20) } as const;
+
+/** Decision 3, DRAFT: a side that conserves draws its need of the aquifer; one that extracts, this share of it. */
+export const EXTRACT_SHARE = 1500;
 
 /**
  * TDD M07: "Payoffs for CC, CE, EC and EE are (4,4), (1,6), (6,1) and (2,2). Treat these as strategy scores." Row

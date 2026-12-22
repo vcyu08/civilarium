@@ -90,7 +90,12 @@ type ResponseBody =
   | { readonly type: 'Comparison'; readonly comparison: Comparison }
   | { readonly type: 'Exported'; readonly fileName: string; readonly text: string }
   /** A fatal fault stops the clock until the next Init or Restore. Otherwise only the packet was bad. */
-  | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean };
+  | { readonly type: 'Fault'; readonly message: string; readonly fatal: boolean }
+  /**
+   * Phase 8 decision 4: the clock stopped itself on the boundary just before the year's close, so the water review can
+   * be answered before it is held. Playing on runs the review.
+   */
+  | { readonly type: 'Held'; readonly reason: 'water-review'; readonly tick: Tick };
 export type Response = ResponseBody & Packet;
 
 /** How the Fault begins when a save could not be written. The game goes on, and the next Checkpoint tries again. */

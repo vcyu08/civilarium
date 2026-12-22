@@ -24,6 +24,7 @@ const commandFields: Readonly<Record<Command['type'], Readonly<Record<string, Ch
   SellGoods: { sellerId: entityId, buyerId: entityId, commodity: (value) => value === 'food' || value === 'water', quantity: count, price: count },
   AnswerEvent: { proposalId: entityId, accept: (value) => typeof value === 'boolean' },
   Demolish: { buildingId: entityId, tileRevision: count },
+  SetWaterChoice: { choice: (value) => value === 'conserve' || value === 'extract' },
 };
 
 function has(fields: Fields, checks: Readonly<Record<string, Check>>, what: string): void {

@@ -165,9 +165,27 @@ export type RenewableStock = 'fish' | 'forest' | 'aquifer';
 /** M07: each side's choice at the annual water review (Phase 8 decision 3). */
 export type WaterChoice = 'conserve' | 'extract';
 
+/** One annual water review (Phase 8 decision 4): each side's choice, its M07 score and each side's trust after it. */
+export interface WaterReview {
+  readonly year: number;
+  readonly mine: WaterChoice;
+  readonly theirs: WaterChoice;
+  /** Yours first. Strategy scores only; they never move water (TDD M07). */
+  readonly scores: readonly [number, number];
+  /** Your trust of the village upriver, and its of you, in thousandths (decision 8: reputation). */
+  readonly trust: { readonly mine: number; readonly theirs: number };
+}
+
 export interface Rival {
-  /** What it asks of the aquifer each day. PHASE-8 Task 4: the rival model sets this; until then a fixed DRAFT. */
+  /** Its daily need of the aquifer. PHASE-8 Task 4: the rival model sets this; until then a fixed DRAFT. */
   waterRequest: Milliunits;
+  /** Your choice for the next review. It stands until changed. */
+  choice: WaterChoice;
+  /** The choices the last review settled, which govern this year's draws. */
+  inForce: { readonly mine: WaterChoice; readonly theirs: WaterChoice };
+  reviews: WaterReview[];
+  /** Each side's trust of the other now, in thousandths. */
+  trust: { readonly mine: number; readonly theirs: number };
 }
 
 export interface HarvestShortfall {

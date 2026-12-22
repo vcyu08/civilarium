@@ -43,6 +43,7 @@ const commandText = (command: Command): string => {
     case 'SellGoods': return `sold ${command.commodity}`;
     case 'AnswerEvent': return command.accept ? 'accepted an island event' : 'declined an island event';
     case 'Demolish': return 'demolished a building';
+    case 'SetWaterChoice': return `chose to ${command.choice} at the next water review`;
   }
 };
 

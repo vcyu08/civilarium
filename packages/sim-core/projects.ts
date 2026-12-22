@@ -15,6 +15,7 @@ import { placementRules } from './sites.ts';
 import { isDiscovered } from './known.ts';
 import { planPolicy, planSale } from './market.ts';
 import { planResearch } from './research.ts';
+import { planWaterChoice } from './cooperation.ts';
 import { allSeatsAt } from './staffing.ts';
 
 const MATERIALS = ['wood', 'stone'] as const;
@@ -180,6 +181,7 @@ export function planCommand(world: WorldView, command: Command): Plan<CommandRef
     case 'AnswerEvent': return { ok: false, reason: 'unknown-proposal' };
     // Nor demolition, which moves households (Phase 4 decision 9).
     case 'Demolish': return { ok: false, reason: 'unknown-building' };
+    case 'SetWaterChoice': return planWaterChoice(world, command);
   }
 }
 
