@@ -1,6 +1,6 @@
 # Civilarium: Phase 7 build plan (Laboratory)
 
-**Draft, awaiting your approval.** Plan for TDD section 12, Phase 7 only. No code until you approve it.
+**Approved, with every recommended decision, including deferring Archives' effect to Phase 9.** Plan for TDD section 12, Phase 7 only. Write the Phase 8 plan when every item in the exit checklist below passes.
 
 **Phase 7 goal:** from any save, you can ask "what usually happens from here?" and get an honest answer:
 - The game runs many futures with varied weather and events, under a named plan of play, and reports the spread with its sample size and uncertainty.
@@ -18,7 +18,7 @@
 
 ## Before writing code
 
-The documents do not settle these. Each has a recommendation for you to approve or change.
+The documents do not settle these. Each recommendation below is approved.
 
 1. **What a trial varies, and what it never reads.**
    - **The documents:**
@@ -101,7 +101,7 @@ The documents do not settle these. Each has a recommendation for you to approve 
 - **Earlier phases:** water's price, R3, edge capacity, the M01 numbers, and 60 fps on the test Mac and a touch device.
 - **The three views (Casual, Strategist, Scientist) and sandbox branches with edited parameters:** recommended to decide together with this plan. Scientist's "equations, units, distributions and model version" overlap the forecast report. I suggest leaving them out of Phase 7.
 
-None of these block Phase 7, except decision 9.
+None of these block Phase 7.
 
 ---
 
