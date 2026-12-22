@@ -159,7 +159,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - The sliders and mute work and are saved.
 - Sound never changes a state hash: a test plays with sound on and off and compares.
 
-### 5. Settings: remapping, high contrast and reduced motion
+### 5. Settings: remapping, high contrast and reduced motion ✅
 **Done when:**
 - Every keyboard action can be remapped, and conflicts are refused with a reason.
 - High contrast reaches 7:1 in the audit.

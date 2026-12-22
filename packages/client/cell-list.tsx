@@ -3,6 +3,8 @@ import { buildOptions } from '@civilarium/runtime/messages';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { cellGroups, startingCell, targetOf } from './cells.ts';
+import { actionOf } from './key-map.ts';
+import type { KeyAction, KeyMap } from './key-map.ts';
 import type { Mode } from './mode.ts';
 
 interface Props {
@@ -13,19 +15,21 @@ interface Props {
   /** The same as a tap on the map. */
   readonly onChoose: (tile: TileId) => void;
   readonly onConfirm: () => void;
+  /** Phase 9 Task 5: the keys the player chose. */
+  readonly keys: KeyMap;
 }
 
 const PAGE = 6;
-const moves: Readonly<Record<string, number>> = {
-  ArrowDown: 1, ArrowUp: -1, PageDown: PAGE, PageUp: -PAGE, Home: -Infinity, End: Infinity,
+const moves: Partial<Readonly<Record<KeyAction, number>>> = {
+  cellNext: 1, cellPrevious: -1, cellPageDown: PAGE, cellPageUp: -PAGE, cellFirst: -Infinity, cellLast: Infinity,
 };
 const optionId = (tile: TileId): string => `cell-${tile}`;
 
 /**
- * Arrow keys move a cursor. Enter chooses that cell, and Enter on the chosen cell confirms. It is not a `select`
+ * Arrow keys move a cursor (or the keys the player chose). Enter chooses that cell, and Enter on the chosen cell confirms. It is not a `select`
  * because Chromium draws a chosen row in its own colors, which cannot be made readable on this background.
  */
-export function CellList({ world, mode, onPoint, onChoose, onConfirm }: Props) {
+export function CellList({ world, mode, onPoint, onChoose, onConfirm, keys }: Props) {
   const list = useRef<HTMLDivElement>(null);
   // Judging 91 cells is too much to repeat with every copy of the world at 20x, so do it only when an answer could change.
   const version = JSON.stringify([
@@ -49,8 +53,9 @@ export function CellList({ world, mode, onPoint, onChoose, onConfirm }: Props) {
   }, []);
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'Enter' && cursor !== null) {
+    const action = actionOf(keys, event);
+    if (action === null) return;
+    if (action === 'confirm' && cursor !== null) {
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat) return;
@@ -58,7 +63,7 @@ export function CellList({ world, mode, onPoint, onChoose, onConfirm }: Props) {
       else onChoose(cursor);
       return;
     }
-    const by = moves[event.key];
+    const by = moves[action];
     if (by === undefined) return;
     event.preventDefault();
     const order = groups.flatMap((g) => g.cells.map((c) => c.tile));

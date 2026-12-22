@@ -1,5 +1,5 @@
 import type { TileId, World } from '@civilarium/contracts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import { Button } from './button.tsx';
 import { Gestures } from './gestures.ts';
@@ -7,6 +7,8 @@ import { MapScene } from './scene.ts';
 import type { Preview } from './scene.ts';
 import type { Overlay } from './overlays.ts';
 import { activeProfile } from './profile.ts';
+import { motionReduced } from './settings.ts';
+import type { Motion } from './settings.ts';
 
 interface Props {
   readonly world: World;
@@ -24,6 +26,8 @@ interface Props {
   readonly onProblem: (message: string) => void;
   /** Phase 7 Task 9: the open panel's overlay, or none. */
   readonly overlay: Overlay | null;
+  /** Phase 9 Task 5: reduced motion follows the system unless the player chose. */
+  readonly motion: Motion;
 }
 
 /** Safari reports a trackpad pinch this way. Other browsers send a wheel event with Ctrl held. */
@@ -39,7 +43,9 @@ const ZOOM_STEP = 1.4;
 /** Pixels in a line, for wheels that count lines. */
 const WHEEL_LINE = 16;
 
-export function IslandMap({ world, selected, cursor, panel, listOpen, onList, preview, paused, onSelect, onProblem, overlay }: Props) {
+export function IslandMap({ world, selected, cursor, panel, listOpen, onList, preview, paused, onSelect, onProblem, overlay, motion }: Props) {
+  const [systemReduces, setSystemReduces] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduced = motionReduced(motion, systemReduces);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<MapScene | null>(null);
   const report = useRef({ onSelect, onProblem });
@@ -60,8 +66,7 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
     const { signal } = stop;
 
     const still = matchMedia('(prefers-reduced-motion: reduce)');
-    map.reducedMotion = still.matches;
-    still.addEventListener('change', () => { map.reducedMotion = still.matches; }, { signal });
+    still.addEventListener('change', () => { setSystemReduces(still.matches); }, { signal });
 
     const fit = new ResizeObserver(() => { map.resize(element.clientWidth, element.clientHeight, devicePixelRatio); });
     fit.observe(element);
@@ -133,9 +138,10 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
   const shown = JSON.stringify(preview);
   useEffect(() => { scene.current?.setPreview(JSON.parse(shown) as Preview | null); }, [shown]);
   useEffect(() => { if (scene.current) scene.current.paused = paused; }, [paused]);
+  useEffect(() => { if (scene.current) scene.current.reducedMotion = reduced; }, [reduced]);
 
   return (
-    <div className="map">
+    <div className="map" data-motion={reduced ? 'reduced' : 'full'}>
       <canvas ref={canvas} role="img" aria-label="Map of the island. The list of cells offers the same choices." data-overlay={overlay ? `${overlay.kind} ${overlay.cells.length}` : 'none'} />
       <div className="turns">
         <Button aria-label="Turn the map left" onClick={() => scene.current?.turn(-1)}>⟲</Button>

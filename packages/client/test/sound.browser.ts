@@ -35,6 +35,8 @@ const press = async (shown: HTMLElement, name: RegExp) => {
   await expect.poll(() => named(shown, name) !== undefined, { timeout: 10_000 }).toBe(true);
   await userEvent.click(named(shown, name) as HTMLElement);
 };
+const mute = (shown: HTMLElement) =>
+  [...shown.querySelectorAll<HTMLLabelElement>('.settings label')].find((l) => l.textContent === 'Mute all sound')?.querySelector('input') ?? null;
 const slider = (shown: HTMLElement, label: RegExp) =>
   [...shown.querySelectorAll<HTMLLabelElement>('.settings label')].find((l) => label.test(l.textContent))?.querySelector('input') ?? null;
 
@@ -49,12 +51,12 @@ test('the sliders and the mute change the sound at once and are kept for next ti
   await userEvent.keyboard('{ArrowLeft}');
   await expect.poll(() => slider(shown, /^Music/)?.value).toBe('25');
   expect(slider(shown, /^Music/)?.getAttribute('aria-valuetext')).toBe('25 percent');
-  await userEvent.click(shown.querySelector('.settings input[type="checkbox"]') as HTMLElement);
+  await userEvent.click(mute(shown) as HTMLInputElement);
   // Pressing Play starts the sound, muted as asked.
   await press(shown, /^Play at 1 times speed$/);
   await expect.poll(() => playing.engine?.heard.mix?.master, { timeout: 10_000 }).toBe(0);
   expect(playing.engine?.heard.mix?.music).toBeCloseTo(0.5 * 0.25);
-  await userEvent.click(shown.querySelector('.settings input[type="checkbox"]') as HTMLElement);
+  await userEvent.click(mute(shown) as HTMLInputElement);
   await expect.poll(() => playing.engine?.heard.mix?.master).toBe(1);
   await expect.poll(() => playing.engine?.heard.state, { timeout: 10_000 }).toBe('running');
   expect(playing.engine?.heard.mix?.wind).toBeGreaterThan(0);
@@ -62,8 +64,8 @@ test('the sliders and the mute change the sound at once and are kept for next ti
   shown = mount(database);
   await press(shown, /Settings\s*sound/);
   expect(slider(shown, /^Music/)?.value).toBe('25');
-  expect((shown.querySelector('.settings input[type="checkbox"]') as HTMLInputElement).checked).toBe(false);
-  expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')).toEqual({ version: 1, sound: { muted: false, music: 25, ambience: 60 } });
+  expect(mute(shown)?.checked).toBe(false);
+  expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')).toMatchObject({ version: 1, sound: { muted: false, music: 25, ambience: 60 } });
 });
 
 test('the dry season warning rings the bell once, with a caption on screen that can be dismissed', { timeout: 60_000 }, async () => {

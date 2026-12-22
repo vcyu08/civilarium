@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { actionOf } from './key-map.ts';
+import type { KeyMap } from './key-map.ts';
 
 interface Actions {
   readonly pause: () => void;
@@ -14,29 +16,37 @@ const typing = (target: EventTarget | null): boolean =>
 const toggling = (target: EventTarget | null): boolean =>
   target instanceof HTMLInputElement && (target.type === 'checkbox' || target.type === 'radio');
 
+/** A key a focused slider answers itself, as the browser does: whatever the game would do with it waits. */
+const ownKey = (target: EventTarget | null, key: string): boolean =>
+  target instanceof HTMLInputElement && target.type === 'range' && /^(Arrow|Page|Home$|End$)/.test(key);
+
 /**
- * GDD section 06: Space pauses, Enter confirms and Escape cancels, wherever the focus is, except in a text field, and
- * Space ticks a focused checkbox or radio button.
- * Enter still presses a focused button, and Space never does.
+ * GDD section 06: by default Space pauses, Enter confirms and Escape cancels, wherever the focus is. Phase 9 Task 5:
+ * whatever keys the player chose instead. In a text field only cancelling works, and a focused checkbox or radio
+ * button keeps Space. A focused button keeps Enter, and the pause key never presses it.
  */
-export function useKeys(actions: Actions): void {
-  const latest = useRef(actions);
-  useEffect(() => { latest.current = actions; });
+export function useKeys(actions: Actions, keys: KeyMap): void {
+  const latest = useRef({ actions, keys });
+  useEffect(() => { latest.current = { actions, keys }; });
   useEffect(() => {
     const stop = new AbortController();
     const { signal } = stop;
     document.addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (typing(event.target) && (event.key === ' ' || event.key === 'Enter')) return;
+      const action = actionOf(latest.current.keys, event);
+      if (action === null || ownKey(event.target, event.key)) return;
+      if (typing(event.target) && action !== 'cancel') return;
       if (toggling(event.target) && event.key === ' ') return;
-      if (event.key === ' ') {
+      const { actions: now } = latest.current;
+      if (action === 'pause') {
         event.preventDefault();
-        if (!event.repeat) latest.current.pause();
-      } else if (event.key === 'Escape') latest.current.cancel();
-      else if (event.key === 'Enter' && !event.repeat && !(event.target instanceof HTMLButtonElement)) latest.current.confirm();
+        if (!event.repeat) now.pause();
+      } else if (action === 'cancel') now.cancel();
+      else if (action === 'confirm' && !event.repeat && !(event.key === 'Enter' && event.target instanceof HTMLButtonElement)) now.confirm();
     }, { signal });
-    // Firefox presses a focused button when Space comes up, not when it goes down.
-    document.addEventListener('keyup', (event) => { if (event.key === ' ' && !typing(event.target) && !toggling(event.target)) event.preventDefault(); }, { signal });
+    // Firefox presses a focused button when Space comes up, not when it goes down: not while Space is the pause key.
+    document.addEventListener('keyup', (event) => {
+      if (event.key === ' ' && latest.current.keys.pause === ' ' && !typing(event.target) && !toggling(event.target)) event.preventDefault();
+    }, { signal });
     return () => { stop.abort(); };
   }, []);
 }

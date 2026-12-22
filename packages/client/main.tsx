@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { isPlaytest } from './playtest.ts';
 import { PlaytestGate } from './playtest-gate.tsx';
+import { applyContrast, loadSettings } from './settings.ts';
 import { activeProfile } from './profile.ts';
 import { Shell } from './start-screen.tsx';
 
@@ -14,6 +15,8 @@ if (activeProfile) {
   }, 1000);
 }
 
+// Phase 9 Task 5: high contrast applies from the first screen.
+applyContrast(loadSettings(localStorage).contrast);
 const root = document.getElementById('app');
 if (!root) throw new Error('the page has no #app');
 // The playtest keeps its saves apart, and asks for consent before anything else (Phase 6 Task 12). Otherwise the

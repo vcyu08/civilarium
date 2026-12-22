@@ -42,7 +42,7 @@ import { useKeys } from './keys.ts';
 import { buildingNames, refusalText, workNames } from './words.ts';
 import { activeProfile } from './profile.ts';
 import { SettingsPanel } from './settings-panel.tsx';
-import { loadSettings, saveSettings } from './settings.ts';
+import { applyContrast, loadSettings, saveSettings } from './settings.ts';
 import type { Settings } from './settings.ts';
 import { playing, SoundEngine } from './sound.ts';
 import { mix, soundscape } from './sound-plan.ts';
@@ -345,7 +345,8 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
     // Space always means pause, so pressing it after clicking a speed does not press that button again.
     pause: () => { if (world && problem === null) changeSpeed(speed === null ? lastSpeed.current : null); },
     confirm, cancel: close,
-  });
+  }, settings.keys);
+  useEffect(() => { applyContrast(settings.contrast); }, [settings.contrast]);
 
   const verdict = answer && (answer.ok ? 'This can be built here.' : refusalText(answer.reason, mode.kind === 'building' ? mode.type : undefined));
   useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
@@ -459,6 +460,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
           />
           <IslandMap
             world={world} selected={selectedIn(world, mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
+            motion={settings.motion}
             overlay={panelOpen ? overlayFor(mode.kind, world) : null}
             onList={(event) => {
               if (listOpen) { close(); return; }
@@ -480,7 +482,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
               {mode.kind === 'rival' && <RivalPanel world={world} />}
               {mode.kind === 'settings' && (
                 <SettingsPanel
-                  settings={settings} started={sound.current !== null}
+                  settings={settings} started={sound.current !== null} systemReduces={matchMedia('(prefers-reduced-motion: reduce)').matches}
                   onChange={(next) => { setSettings(next); saveSettings(localStorage, next); }}
                 />
               )}
@@ -570,7 +572,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
               {refusal !== null && <p className="refusal" role="alert">{refusal}</p>}
               {listOpen && !OFF_MAP.has(mode.kind) && (
                 <CellList
-                  world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}
+                  world={world} mode={mode} onPoint={setCursor} onConfirm={confirm} keys={settings.keys}
                   onChoose={(tile) => { go(tapTile(world, mode, tile)); }}
                 />
               )}

@@ -195,3 +195,15 @@ main.start { display: block; overflow-y: auto; padding: 1.5rem 1rem; background:
 .vacancy h3 { margin: 0 0 0.2rem; font-size: 1rem; }
 .places { flex-wrap: wrap; margin-top: 0.4rem; }
 .dry { background: var(--cream); color: var(--ink); font-weight: 600; }
+
+/*
+ * Phase 9 Task 5: high contrast. Black and white, every button and field outlined, every text and outline at 7:1 or
+ * more against what is behind it. The map's own drawing keeps its colours.
+ */
+:root.contrast-high { --ink: #000; --ink-soft: #1f1f1f; --cream: #fff; --gold: #ffd23f; --line: rgb(0 0 0 / 0.45); }
+.contrast-high body { background: #000; }
+.contrast-high button { box-shadow: inset 0 0 0 2px currentcolor; }
+.contrast-high input { border-color: #000; accent-color: #000; }
+.contrast-high .refusal { color: #7a0000; }
+.contrast-high .reading { text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.contrast-high main.start { background: #fff; }

@@ -247,6 +247,13 @@ test('the new-game screen passes, wide and at 320 pixels', { timeout: 30_000 }, 
   await expect.poll(() => window.innerWidth).toBe(320);
   fits(page.querySelector('.start'), 'new-game screen at 320');
   audit(page, 'new-game screen at 320');
+  // Phase 9 Task 5: high contrast reaches the first screen too.
+  document.documentElement.classList.add('contrast-high');
+  try {
+    audit(page, 'new-game screen in high contrast at 320', { highContrast: true });
+  } finally {
+    document.documentElement.classList.remove('contrast-high');
+  }
 });
 
 test('the campaign panel, its founding question and an earlier chronicle pass, wide and at 320 pixels', { timeout: 60_000 }, async () => {
