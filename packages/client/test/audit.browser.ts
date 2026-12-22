@@ -106,3 +106,59 @@ test('the read-only banner passes, and fixed to nothing, it hides no control', {
   const banner = page.querySelector('.read-only');
   expect(banner && getComputedStyle(banner).position).not.toBe('fixed');
 });
+
+// Phase 7 Task 11: the same audit for what Phase 7 added, wide and at 320 pixels.
+test('the water panel, the Laboratory and the forecast form pass, wide and at 320 pixels', { timeout: 120_000 }, async () => {
+  const page = await mount(`audit-${crypto.randomUUID()}`);
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+  await userEvent.click(button(page, /^Play at 20 times speed$/));
+  await expect.poll(() => day(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(62);
+  await userEvent.click(button(page, /^Pause$/));
+
+  const screens: [RegExp, string, () => Promise<void>][] = [
+    [/^\s*Water/, 'water panel', async () => { await expect.poll(() => page.querySelector('.panel h2')?.textContent).toBe('Water'); }],
+    [/^\s*Laboratory/, 'Laboratory', async () => { await expect.poll(() => page.querySelectorAll('.lab-series input').length).toBeGreaterThan(10); }],
+    [/^\s*Day/, 'forecast form', async () => {
+      await expect.poll(() => page.querySelector('.forecast-from') !== null, { timeout: 5_000 }).toBe(true);
+      await userEvent.click(page.querySelector<HTMLElement>('.forecast-from') as HTMLElement);
+      await expect.poll(() => page.querySelector('.forecast-form') !== null).toBe(true);
+    }],
+  ];
+  for (const [reading, name, ready] of screens) {
+    await userEvent.click(button(page, reading));
+    await ready();
+    audit(page, name);
+    await browserPage.viewport(320, 640);
+    await expect.poll(() => window.innerWidth).toBe(320);
+    fits(page.querySelector('.panel'), `${name} at 320`);
+    audit(page, `${name} at 320`);
+    await browserPage.viewport(1280, 800);
+    await userEvent.click(button(page, /^Close/));
+  }
+});
+
+test('a paired forecast report passes, wide and at 320 pixels', { timeout: 30_000 }, async () => {
+  const { ForecastView } = await import('../forecast-view.tsx');
+  const page = document.createElement('div');
+  page.id = 'app';
+  document.body.append(page);
+  const outcomes = [0, 1, 2].flatMap((index) => [0, 1].map((plan) => ({
+    index, plan, food: 900 + plan * 50, water: 1000, timber: 600_000 + index, population: 22 + plan, knowledge: 983_000 + plan * 7_000_000, missedFood: plan === 0 ? 76_000 : 0, extinct: false,
+  })));
+  root = createRoot(page);
+  root.render(createElement('section', { className: 'panel', 'aria-label': 'Details' }, createElement(ForecastView, {
+    from: 'Before the drought, Day 330', progress: { done: 3, total: 3 },
+    run: {
+      jobId: 1, place: { branchId: 'main', slot: 100 }, forecastNumber: 1, seed: 'forecast:9327cc326913145d20e1331eb3f28ab38edac54d0ac0afa85876f64597136108:1',
+      method: 'exact', rulesVersion: 'phase-6.1', plans: [{ name: 'hold-course', hash: 'a' }, { name: 'dock-first', hash: 'b' }],
+      paths: 3, years: 25, until: 37_320 as never, done: 3, canceledTrials: 0, elapsedMs: 465_000, outcomes,
+    },
+    onStart: () => undefined, onCancel: () => undefined, onExport: () => undefined,
+  })));
+  await expect.poll(() => page.querySelectorAll('.forecast table').length).toBe(3);
+  audit(page, 'forecast report');
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  fits(page.querySelector('.panel'), 'forecast report at 320');
+  audit(page, 'forecast report at 320');
+});

@@ -87,12 +87,15 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .forecast-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.25rem; min-width: 0; }
 .forecast-form legend { font-weight: 600; padding: 0; }
 .forecast-form label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
-.forecast-form input[type='radio'] { min-height: 0; width: 1.25rem; height: 1.25rem; flex: none; }
+.forecast-form input[type='radio'] { width: 44px; height: 44px; margin: 0; flex: none; }
 .forecast-form label.off { color: var(--ink-soft); }
+/* Phase 7 Task 11: a seed is one 64-character word, so it breaks where it must at 320 pixels (WCAG 1.4.10). */
+.forecast p { overflow-wrap: anywhere; }
 .exploratory { font-weight: 600; }
 /* Phase 7 Task 8: the Laboratory's series and period pickers. */
 .lab-series label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
-.lab-series input[type='checkbox'] { min-height: 0; width: 1.25rem; height: 1.25rem; flex: none; }
+/* Phase 7 Task 11: the box itself is 44 pixels, as the audit asks of every field (Phase 6 checklist, 2.5.8). */
+.lab-series input[type='checkbox'] { width: 44px; height: 44px; margin: 0; flex: none; }
 .periods { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .period { border: 0; padding: 0; margin: 0; display: grid; gap: 0.25rem; min-width: 0; }
 .period legend { font-weight: 600; padding: 0; }

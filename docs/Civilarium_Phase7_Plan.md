@@ -155,7 +155,7 @@ None of these block Phase 7.
 ### 10. Forecast export ✅
 **Done when:** an exported forecast re-run from its seed gives identical results.
 
-### 11. Accessibility of the new screens
+### 11. Accessibility of the new screens ✅
 **Done when:** the Phase 6 audit's checklist passes for every new panel, with the same browser audit tests.
 
 ### 12. Phase 7 exit run
