@@ -133,7 +133,7 @@ None of these block Phase 8.
 - Wells draw from the aquifer, with proportional caps when requests exceed what is available, each draw in the ledger.
 - Every existing fixture and save hash is unchanged.
 
-### 2. M07 payoffs, trust and returns (RV1)
+### 2. M07 payoffs, trust and returns (RV1) ✅
 **Done when:** RV1 passes. The payoff table, the single-round result and the discounted 20-round returns are reproduced in integer arithmetic.
 
 ### 3. The annual water review

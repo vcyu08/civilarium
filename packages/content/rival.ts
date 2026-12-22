@@ -1,4 +1,5 @@
 import { units } from '@civilarium/contracts';
+import type { WaterChoice } from '@civilarium/contracts';
 import type { StockRule } from './ecology.ts';
 import type { Stock } from './ecology.ts';
 
@@ -14,3 +15,18 @@ export const RIVAL_STOCK_NAMES: readonly Stock[] = ['fish', 'forest', 'aquifer']
 
 /** Phase 8 Task 1, DRAFT: the village upriver asks a fixed 20 water a day, its 20 residents' need, until Task 4. */
 export const RIVAL_START = { waterRequest: units(20) } as const;
+
+/**
+ * TDD M07: "Payoffs for CC, CE, EC and EE are (4,4), (1,6), (6,1) and (2,2). Treat these as strategy scores." Row
+ * player first. They score a review; they never move water.
+ */
+export const PAYOFFS: Readonly<Record<WaterChoice, Readonly<Record<WaterChoice, readonly [number, number]>>>> = {
+  conserve: { conserve: [4, 4], extract: [1, 6] },
+  extract: { conserve: [6, 1], extract: [2, 2] },
+};
+
+/**
+ * TDD M07: perceived trust is 0.8 × prior + 0.2 × the last cooperation indicator, starting at 0.5, in thousandths;
+ * discounted returns use δ = 0.9 over 20 rounds.
+ */
+export const COOPERATION = { trustStart: 500, trustKeep: 800, discount: { over: 9, under: 10 }, rounds: 20 } as const;

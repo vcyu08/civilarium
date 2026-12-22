@@ -10,6 +10,7 @@ import { a09Ecology } from './a09-ecology.ts';
 import { a10Recovery } from './a10-recovery.ts';
 import { a11Money } from './a11-money.ts';
 import { liabilities } from './liabilities.ts';
+import { rv1Payoff } from './rv1-payoff.ts';
 
 /**
  * A release fixture from TDD section 11, or a phase's exit audit. `run` throws or rejects when its required result is
@@ -36,4 +37,6 @@ export const fixtures: readonly Fixture[] = [
   { id: 'A11', run: () => { a11Money(); } },
   { id: 'A11 20% tax', run: () => { a11Money(20); } },
   { id: 'Liabilities', run: liabilities },
+  // Phase 8 decision 11: the rival fixtures.
+  { id: 'RV1', run: rv1Payoff },
 ];

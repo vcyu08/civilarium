@@ -162,6 +162,9 @@ export type RenewableStock = 'fish' | 'forest' | 'aquifer';
  * Phase 8 decisions 1 and 2: the village upriver, off the map, that shares the aquifer. Only a rival game has one, so an
  * island game's state and hash are as they were.
  */
+/** M07: each side's choice at the annual water review (Phase 8 decision 3). */
+export type WaterChoice = 'conserve' | 'extract';
+
 export interface Rival {
   /** What it asks of the aquifer each day. PHASE-8 Task 4: the rival model sets this; until then a fixed DRAFT. */
   waterRequest: Milliunits;
