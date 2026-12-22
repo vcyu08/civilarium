@@ -132,6 +132,18 @@ export interface World {
   extraPlaces: ExtraPlace[];
   /** Phase 4 decision 8: victory streaks, their last resets and the victory won. */
   victory: VictoryState;
+  /** Phase 5 decision 2: what a building asked of a renewable stock and could not take, day by day. */
+  harvestShortfalls: HarvestShortfall[];
+}
+
+/** M10's renewable stocks (Phase 5 decision 1). */
+export type RenewableStock = 'fish' | 'forest';
+
+export interface HarvestShortfall {
+  readonly tick: Tick;
+  readonly buildingId: BuildingId;
+  readonly stock: RenewableStock;
+  readonly quantity: Milliunits;
 }
 
 export interface Payroll {

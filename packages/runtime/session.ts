@@ -17,7 +17,7 @@ const deltaParts = Object.keys({
   tick: true, nextId: true, revision: true, lastSequence: true, accounts: true, buildings: true, queue: true,
   tileRevisions: true, edgeRevisions: true, edges: true, topologyVersion: true,
   citizens: true, households: true, events: true, research: true, discoveries: true, policy: true, pendingPolicy: true, foodPrice: true, payroll: true,
-  trust: true, lowTrustMonths: true, proposals: true, lastFired: true, extraPlaces: true, victory: true,
+  trust: true, lowTrustMonths: true, proposals: true, lastFired: true, extraPlaces: true, victory: true, harvestShortfalls: true,
 } satisfies Record<keyof Changes, true>) as (keyof Changes)[];
 
 interface Sent {

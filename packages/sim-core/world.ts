@@ -44,6 +44,7 @@ export function createWorld(seed: string): World {
       resets: { prosperity: null, stewardship: null, learning: null },
       won: null,
     },
+    harvestShortfalls: [],
     households: [],
     shortages: [],
   };

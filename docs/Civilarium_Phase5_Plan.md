@@ -52,7 +52,7 @@ Water's price (Phase 4 decision 12). The M01 numbers and newborn weights (Phase 
 Fish and forest stocks as ledger accounts, regrowth after settlement from the opening buffer, and A09 as a fixture.
 **Done when:** A09 passes: fish starts at 500, two staffed docks take 30, and the stock is 490 after one day, with the same result when the buildings are processed in reverse order. B = 0 gives 0, and the peak increments are 20 fish and 5 wood.
 
-### 2. Docks and camps draw on the stocks
+### 2. Docks and camps draw on the stocks ✅
 Harvest limited to the stock above the floor, shared by request when short, with the shortfall recorded per building.
 **Done when:** a dock on a stock of 10 delivers 10, the shortfall is recorded, and no stock goes below its floor or below 0.
 

@@ -8,7 +8,8 @@ import { addEdge, reopenEdges } from './edges.ts';
 import { balance, openStore, post } from './ledger.ts';
 import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
-import { openingLevels, regrow, stockAccount, stockLevel } from './ecology.ts';
+import { openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel } from './ecology.ts';
+import { STOCK_NAMES } from '@civilarium/content';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
 import { dailyOutput } from './production.ts';
@@ -80,9 +81,10 @@ function produce(world: World): void {
   const worked = world.buildings.filter((b) => b.type === 'farm' && laborAt(world, b) > 0).map((b) => b.id);
   const watered = irrigate(world, worked, multiply(dailyNeed.water, population(world)));
   const boosts = runWorkshops(world);
-  world.buildings = world.buildings.map((building) => {
+  // First every building's day under M02, then each renewable stock shared among the buildings that ask of it.
+  const days = world.buildings.map((building) => {
     const base = recipeOf(building.type);
-    if (!base) return building;
+    if (!base) return null;
     const recipe = recipeIn(world, base);
     const labor = laborAt(world, building);
     const bonus = bonusAt(world, building.type, recipe, building.tileId) + (watered.has(building.id) ? EFFECTS.irrigationBonus : 0);
@@ -92,11 +94,29 @@ function produce(world: World): void {
       recipe, shiftsAt(world, building).length, day, building.remainder, labor,
       bonus, seam && seam.total > 0 ? seam.left / seam.total : seam ? 0 : 1, boosts.get(building.id),
     );
+    return { building, recipe, seam, made };
+  });
+  const granted = new Map<number, number>();
+  for (const stock of STOCK_NAMES) {
+    const asking = days.flatMap((d) => (d?.recipe.stock === stock && d.made.quantity > 0 ? [{ id: d.building.id, quantity: d.made.quantity }] : []));
+    if (asking.length === 0) continue;
+    // Phase 5 decision 2: the stock above its floor, as it stood when the day's settlement opened.
+    const shares = shareStock(Math.max(0, stockLevel(world, stock) - stockFloor()), asking);
+    for (const ask of asking) {
+      const got = shares.get(ask.id) ?? 0;
+      granted.set(ask.id, got);
+      if (got < ask.quantity) world.harvestShortfalls.push({ tick: world.tick, buildingId: ask.id as BuildingId, stock, quantity: milliunits(ask.quantity - got) });
+    }
+  }
+  world.buildings = world.buildings.map((building, index) => {
+    const today = days[index];
+    if (!today) return building;
+    const { recipe, seam, made } = today;
     // M02's hard limit: a seam gives no more than it holds, and once it would, it gives the rest and carries nothing.
-    // A renewable stock limits the same way (Phase 5 Task 1). PHASE-5 Task 2: shares by request when short.
-    const stockLeft = recipe.stock ? stockLevel(world, recipe.stock) : null;
+    // A stock that cannot meet a building's whole request limits it the same way.
+    const share = granted.get(building.id);
     const { quantity, remainder } = seam && made.quantity >= seam.left ? { quantity: seam.left, remainder: 0 }
-      : stockLeft !== null && made.quantity >= stockLeft ? { quantity: milliunits(stockLeft), remainder: 0 } : made;
+      : share !== undefined && share < made.quantity ? { quantity: milliunits(share), remainder: 0 } : made;
     const destination = deliveryStore(world, building);
     // The ledger takes only positive quantities, so an idle building posts nothing.
     if (quantity > 0) {

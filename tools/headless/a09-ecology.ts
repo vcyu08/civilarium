@@ -12,12 +12,12 @@ function same(actual: number, expected: number, what: string): void {
  * A09's start (TDD section 11): fish at 500 and two staffed docks beside the village, each crew knowing the work at full
  * M14 ramp, so each lands its reference 15 fish a day, as A02's dock does.
  */
-export function twoDocks(): World {
+export function twoDocks(fish = units(500), docks = 2): World {
   const world = createVillage('aurel');
-  openStocks(world, { fish: units(500) });
+  openStocks(world, { fish });
   // Six more adults, so both docks fill without emptying another workplace.
   for (let i = 0; i < 3; i += 1) settleHousehold(world, { adults: 2, children: 0 });
-  for (let dock = 0; dock < 2; dock += 1) {
+  for (let dock = 0; dock < docks; dock += 1) {
     // Beside a house, so no work is lost to the commute. Placement rules have their own tests.
     const taken = new Set(world.buildings.map((b) => b.tileId));
     const houses = new Set(world.buildings.filter((b) => b.type === 'house').map((b) => b.tileId));

@@ -18,6 +18,31 @@ export function regrowth(level: number, capacity: number, rate: number): number 
   return Math.floor((rate * level * (capacity - level)) / (1000 * capacity));
 }
 
+/**
+ * Phase 5 decision 2: the TDD's conflict rule for a scarce stock. Each request is met in full when the stock allows;
+ * otherwise each gets its proportional share rounded down, and the milliunits left go one each by largest fractional
+ * remainder, then by lower ID. Worked in ID order, so the order buildings are listed in cannot change a share.
+ */
+export function shareStock(available: number, requests: readonly { readonly id: number; readonly quantity: number }[]): Map<number, number> {
+  const sorted = [...requests].sort((a, b) => a.id - b.id);
+  const total = sorted.reduce((s, r) => s + r.quantity, 0);
+  if (total <= available) return new Map(sorted.map((r) => [r.id, r.quantity]));
+  const room = Math.max(0, available);
+  // Products stay below 2^53: a day's request and a stock are each at most a few million milliunits.
+  const shares = sorted.map((r) => ({ id: r.id, base: Math.floor((room * r.quantity) / total), rest: (room * r.quantity) % total }));
+  let left = room - shares.reduce((s, x) => s + x.base, 0);
+  const granted = new Map(shares.map((x) => [x.id, x.base]));
+  for (const x of [...shares].sort((a, b) => b.rest - a.rest || a.id - b.id)) {
+    if (left <= 0) break;
+    granted.set(x.id, x.base + 1);
+    left -= 1;
+  }
+  return granted;
+}
+
+/** The protected floor below which a stock is never harvested. PHASE-5 Task 3: the forest floor policy sets the forest's. */
+export const stockFloor = (): number => 0;
+
 /** Opens any stock not yet open, at its opening level or the one given (a fixture's start). */
 export function openStocks(world: World, levels: Partial<Record<Stock, number>> = {}): void {
   const fresh = STOCK_NAMES.filter((s) => !world.accounts[stockAccount(s)]);
