@@ -6,9 +6,14 @@ interface Actions {
   readonly cancel: () => void;
 }
 
+/** A field that takes typed text: Space and Enter belong to it there (Phase 6: the bookmark's name). */
+const typing = (target: EventTarget | null): boolean =>
+  (target instanceof HTMLInputElement && !['button', 'checkbox', 'radio', 'file', 'submit', 'reset'].includes(target.type))
+  || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
+
 /**
- * GDD section 06: Space pauses, Enter confirms and Escape cancels, wherever the focus is. Enter still presses a focused
- * button, and Space never does.
+ * GDD section 06: Space pauses, Enter confirms and Escape cancels, wherever the focus is, except in a text field.
+ * Enter still presses a focused button, and Space never does.
  */
 export function useKeys(actions: Actions): void {
   const latest = useRef(actions);
@@ -18,6 +23,7 @@ export function useKeys(actions: Actions): void {
     const { signal } = stop;
     document.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (typing(event.target) && (event.key === ' ' || event.key === 'Enter')) return;
       if (event.key === ' ') {
         event.preventDefault();
         if (!event.repeat) latest.current.pause();
@@ -25,7 +31,7 @@ export function useKeys(actions: Actions): void {
       else if (event.key === 'Enter' && !event.repeat && !(event.target instanceof HTMLButtonElement)) latest.current.confirm();
     }, { signal });
     // Firefox presses a focused button when Space comes up, not when it goes down.
-    document.addEventListener('keyup', (event) => { if (event.key === ' ') event.preventDefault(); }, { signal });
+    document.addEventListener('keyup', (event) => { if (event.key === ' ' && !typing(event.target)) event.preventDefault(); }, { signal });
     return () => { stop.abort(); };
   }, []);
 }

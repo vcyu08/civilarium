@@ -117,11 +117,11 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 
 ## Exit checklist
 
-- [ ] A07 passes at 1×, 5× and 20×, and a canceled comparison leaves its parent unchanged
-- [ ] A10 passes: prior checkpoint opens, export available, no silent deletion
-- [ ] Forking leaves every parent save byte-identical, and IDs never recycle within a branch
+- [x] A07 passes at 1×, 5× and 20×, and a canceled comparison leaves its parent unchanged
+- [x] A10 passes: prior checkpoint opens, export available, no silent deletion
+- [x] Forking leaves every parent save byte-identical, and IDs never recycle within a branch
 - [ ] The GDD's "Compare two futures" steps 1–4 run end to end, in a script and by hand
-- [ ] Older-schema saves migrate one step at a time; other rules and future versions are never silently changed
+- [x] Older-schema saves migrate one step at a time; other rules and future versions are never silently changed
 - [ ] Accessibility audit written and passed, reviewed by you
 - [ ] Newcomer test run by you on touch and desktop
 - [ ] Phase 7 plan written

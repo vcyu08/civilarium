@@ -192,3 +192,20 @@ test('the opening decision\'s research and its cost, and the reserve, with the k
   await press('{Enter}');
   await expect.poll(panel).toContain('Food reserve (from tomorrow)');
 });
+
+// Phase 6 exit run: typing a bookmark's name must not pause or play the game, and keeps its spaces.
+test('Space and Enter belong to a text field while it has the focus', { timeout: 30_000 }, async () => {
+  await tabTo(/^\s*Day/);
+  await press('{Enter}');
+  await expect.poll(panel).toContain('Bookmark this moment');
+  const field = page.querySelector<HTMLInputElement>('.panel input:not([type="file"])');
+  if (!field) throw new Error('no name field');
+  field.focus();
+  const before = paused();
+  await press('Before the drought');
+  expect(field.value).toBe('Before the drought');
+  expect(paused()).toBe(before);
+  await press('{Enter}');
+  await expect.poll(panel, { timeout: 5_000 }).toContain('Before the drought, Day');
+  expect(paused()).toBe(before);
+});
