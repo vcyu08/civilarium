@@ -6,6 +6,7 @@ export type { CommandContent } from './link.ts';
 export { openLab, openSimulation } from './open.ts';
 export type { LabLink } from './open.ts';
 export type { ForecastRun, LabRequest, LabResponse } from './lab-protocol.ts';
+export { forecastFile, parseForecastFile } from './forecast-export.ts';
 export type { PairedSummary, PlanName, PlanSummary, Share, Spread, SurvivorSpread, TrialOutcome } from '@civilarium/lab';
 // Phase 7 Task 7: the forecast report reads its numbers the way the lab aggregates them (TDD M11 steps 4-5).
 export { compare as pairedSummary, summarize as planSummary } from '@civilarium/lab';

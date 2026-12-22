@@ -8,7 +8,7 @@ const trial = (index: number, plan: number, population: number, missedFood: numb
   index, plan, food: 900, water: 1000, timber: 5_000_000, population, knowledge: 12_000, missedFood, extinct: population === 0,
 });
 const run = (over: Partial<ForecastRun> = {}): ForecastRun => ({
-  jobId: 1, place: { branchId: 'main', slot: 100 }, seed: 'forecast:ab:1', method: 'exact', rulesVersion: 'phase-6.1',
+  jobId: 1, place: { branchId: 'main', slot: 100 }, forecastNumber: 1, seed: 'forecast:ab:1', method: 'exact', rulesVersion: 'phase-6.1',
   plans: [{ name: 'hold-course', hash: 'h1' }], paths: 4, years: 10, until: 0 as never, done: 4, canceledTrials: 0, elapsedMs: 53_807,
   outcomes: [trial(0, 0, 20, 0), trial(1, 0, 0, 9000), trial(2, 0, 30, 500), trial(3, 0, 25, 0)],
   ...over,

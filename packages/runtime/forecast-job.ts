@@ -47,9 +47,9 @@ export async function runForecastJob(
     post({
       type: 'Forecast',
       run: {
-        jobId, place, seed, method: 'exact', rulesVersion, plans: plans.map(({ name, hash }) => ({ name, hash })), paths, years, until,
+        jobId, place, forecastNumber, seed, method: 'exact', rulesVersion, plans: plans.map(({ name, hash }) => ({ name, hash })), paths, years, until,
         done: forecast.done, canceledTrials: stopped ? (paths - forecast.done) * plans.length : 0,
-        elapsedMs: now() - started, outcomes: forecast.outcomes(),
+        elapsedMs: Math.round(now() - started), outcomes: forecast.outcomes(),
       },
     });
   } catch (error) {

@@ -1,5 +1,5 @@
 import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, canonicalText, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -432,6 +432,11 @@ export function App({ database, opening, recorder }: {
                       from={forecastFrom.label} progress={forecastProgress} run={forecastRun}
                       onStart={(choice) => { startForecast(forecastFrom.place, choice); }}
                       onCancel={() => { lab.current?.send({ type: 'CancelJob', jobId: forecastJob.current }); }}
+                      onExport={(run) => {
+                        const { fileName, text } = forecastFile(run, forecastFrom.label);
+                        download(fileName, text);
+                        setSaid(`Exported ${fileName}.`);
+                      }}
                     />
                   )}
                 </SavesPanel>

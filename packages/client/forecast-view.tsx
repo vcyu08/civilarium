@@ -20,6 +20,8 @@ interface Props {
   readonly run: ForecastRun | null;
   readonly onStart: (choice: ForecastChoice) => void;
   readonly onCancel: () => void;
+  /** Phase 7 Task 10: the result, its settings and its seed, to a local file. */
+  readonly onExport: (run: ForecastRun) => void;
 }
 
 const ORDER = Object.keys(PLAN_NAMES) as PlanName[];
@@ -62,7 +64,7 @@ function Table({ caption, rows }: { readonly caption: string; readonly rows: rea
   );
 }
 
-export function ForecastView({ from, progress, run, onStart, onCancel }: Props) {
+export function ForecastView({ from, progress, run, onStart, onCancel, onExport }: Props) {
   const id = useId();
   const [plan, setPlan] = useState<PlanName>('hold-course');
   const [against, setAgainst] = useState<PlanName | 'none'>('none');
@@ -105,6 +107,8 @@ export function ForecastView({ from, progress, run, onStart, onCancel }: Props) 
           <h3>{report.title}</h3>
           {report.exploratory && <p className="exploratory">Exploratory: horizons beyond ten years have not been checked separately.</p>}
           {report.facts.map((fact) => <p key={fact}>{fact}</p>)}
+          <Button onClick={() => { onExport(run); }}>Export the forecast</Button>
+          <p>The file holds the results with the seed and settings that made them, so running it again gives the same.</p>
           {report.plans.map((p) => (
             <div key={p.name}>
               <h4>{p.name}</h4>

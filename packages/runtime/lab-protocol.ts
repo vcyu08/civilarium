@@ -18,6 +18,8 @@ export type LabRequest =
 export interface ForecastRun {
   readonly jobId: number;
   readonly place: Place;
+  /** With the save's checksum it makes the seed; kept so the forecast can be run again (Phase 7 Task 10). */
+  readonly forecastNumber: number;
   readonly seed: string;
   readonly method: 'exact';
   readonly rulesVersion: string;
@@ -29,6 +31,7 @@ export interface ForecastRun {
   readonly done: number;
   /** Trials not run because the forecast was canceled, counted once per plan. */
   readonly canceledTrials: number;
+  /** Whole milliseconds. */
   readonly elapsedMs: number;
   readonly outcomes: readonly TrialOutcome[];
 }

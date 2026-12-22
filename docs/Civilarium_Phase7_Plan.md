@@ -152,7 +152,7 @@ None of these block Phase 7.
 ### 9. Overlays follow panels ✅
 **Done when:** each of the four overlays appears with its panel and leaves with it. Each has a text equivalent, and none is reachable only by a hotkey.
 
-### 10. Forecast export
+### 10. Forecast export ✅
 **Done when:** an exported forecast re-run from its seed gives identical results.
 
 ### 11. Accessibility of the new screens
