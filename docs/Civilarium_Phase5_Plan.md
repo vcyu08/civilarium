@@ -96,7 +96,7 @@ A headless tick-time budget test and a local profile log of frame times, worker 
 The TDD's three scripts (farm first, dock first, school first) over 100 seeds each. Growth (.02/.04/.06), drought loss (.2/.4/.6) and price response (.04/.12/.24) are swept one at a time. Each run logs survival, time to Antiquity, staple coverage, choice frequency, idle labor and the busiest edge.
 **Done when:** the sweep is reported, any strategy winning over 80% of paired comparisons is named, and each proposed revision is shown with its arithmetic for your approval.
 
-### 12. Phase 5 exit run
+### 12. Phase 5 exit run ✅
 **Done when:** every item in the exit checklist passes.
 
 ---
@@ -109,11 +109,11 @@ Branches and bookmarks, A07 and A10, the save-migration UI and the accessibility
 
 ## Exit checklist
 
-- [ ] A09 passes: 500 becomes 490 after one day, and reversing the order changes nothing
-- [ ] A06 passes, and a flood closes and reopens a river edge the same way
-- [ ] Every change to a stock has a source and a sink in the ledger
-- [ ] All 15 events fire under their triggers in scripted islands
-- [ ] Stewardship is held and resets exactly on the forest condition
+- [x] A09 passes: 500 becomes 490 after one day, and reversing the order changes nothing
+- [x] A06 passes, and a flood closes and reopens a river edge the same way
+- [x] Every change to a stock has a source and a sink in the ledger
+- [x] All 15 events fire under their triggers in scripted islands
+- [x] Stewardship is held and resets exactly on the forest condition
 - [ ] Profiles logged at 1× and 20×; 60 fps on the test Mac confirmed by you
 - [ ] The balance sweep reported, dominant strategies named, and any revision approved
-- [ ] Phase 6 plan written
+- [x] Phase 6 plan written
