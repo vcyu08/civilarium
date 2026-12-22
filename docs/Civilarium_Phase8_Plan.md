@@ -167,7 +167,7 @@ None of these block Phase 8.
 - Competing proposals resolve by score, then ID.
 - Reversing the cell order changes nothing.
 
-### 9. Forecasts and comparisons in a rival game
+### 9. Forecasts and comparisons in a rival game ✅
 **Done when:** a paired forecast in a rival game gives zero deltas for identical plans (A08 in the new scenario), and the rival's draws come from the trial key.
 
 ### 10. Speed

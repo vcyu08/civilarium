@@ -4,8 +4,9 @@ import { canonicalText, createVillage, drawKey, post, publicView, rivalChoice, r
 import { citizenRules } from '@civilarium/sim-systems';
 
 /**
- * RV2 (Phase 8 decision 7 and the exit evidence "prove no rival reads private future state"). On the boundary of a
- * year-5 review, where the rival chooses and searches, everything private is changed: every citizen's skills, ramps,
+ * RV2 (Phase 8 decision 7 and the exit evidence "prove no rival reads private future state"), over a 20-year rival
+ * game. On the boundary of every year's review, where the rival chooses (and every fifth year searches), everything
+ * private is changed: every citizen's skills, ramps,
  * study and preferences; the research target; every policy; the construction queue's order; and whatever the player
  * would do next. The public view, and with it the rival's choice, search, next pool and genes, must not change. Then
  * one public input, the aquifer, is changed, and they must: the check can fail.
@@ -15,8 +16,14 @@ import { citizenRules } from '@civilarium/sim-systems';
  */
 export function rv2Private(): void {
   const world = createVillage('aurel', { rival: true });
-  // The last tick of day 1,800: the year-5 review and search run as it closes.
-  runUntil(world, [], tick(firstTickOfDay(gameDay(5 * 360 + 1)) - 1), citizenRules);
+  for (let year = 1; year <= 20; year += 1) {
+    // The last tick of the year's last day: the review, and every fifth year the search, run as it closes.
+    runUntil(world, [], tick(firstTickOfDay(gameDay(year * 360 + 1)) - 1), citizenRules);
+    checkBoundary(world, year === 5);
+  }
+}
+
+function checkBoundary(world: World, alsoPublic: boolean): void {
   const decide = (w: World) => {
     const rival = w.rival;
     if (!rival) throw new Error('not a rival game');
@@ -37,8 +44,9 @@ export function rv2Private(): void {
   altered.queue = [...altered.queue].reverse();
   const after = decide(altered);
   for (const part of ['view', 'choice', 'search'] as const) {
-    if (canonicalText(after[part]) !== canonicalText(original[part])) throw new Error(`changing private state changed the rival's ${part}`);
+    if (canonicalText(after[part]) !== canonicalText(original[part])) throw new Error(`day ${original.view.day}: changing private state changed the rival's ${part}`);
   }
+  if (!alsoPublic) return;
 
   // A public input does reach it: a fifth of the aquifer gone moves the view and the search's scores.
   const drained = structuredClone(world);
