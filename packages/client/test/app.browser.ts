@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { firstTickOfDay, gameDay } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { balance, createVillage, HALL, runUntil, stateHash, villageRules } from '@civilarium/sim-core';
@@ -189,6 +190,8 @@ test('a save from other rules opens read-only, and Continue under these rules fo
   root = createRoot(page);
   root.render(createElement(App, { database }));
   await expect.poll(() => page.querySelector('.read-only')?.textContent, { timeout: 10_000 }).toContain('made under rules phase-5.9');
+  // Ready comes just before the world, so the banner can show a moment before the strip does.
+  await expect.poll(() => page.querySelector('.strip') !== null).toBe(true);
   press(page, /5 times/);
   await new Promise((resolve) => { setTimeout(resolve, 600); });
   expect(day(page)).toBe(1);
@@ -196,4 +199,16 @@ test('a save from other rules opens read-only, and Continue under these rules fo
   await expect.poll(() => page.querySelector('.read-only')).toBeNull();
   expect((await shelf.branches()).branches.map((b) => b.scenario)).toEqual([['rules-from:phase-5.9', expect.stringMatching(/^rules-to:/)]]);
   expect(JSON.stringify(await shelf.read('main'))).toBe(before);
+});
+
+// Phase 6 Task 11 (WCAG 3.3.1): an error the worker reports while a game runs is shown, not dropped.
+test('a file that is not a save is refused on screen, as an alert, and nothing opens', { timeout: 30_000 }, async () => {
+  const { page } = await open(createVillage('aurel'));
+  press(page, /^Day/);
+  await expect.poll(() => page.querySelector('input[type="file"]')).not.toBeNull();
+  const input = page.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error('no file field');
+  await userEvent.upload(input, new File(['not a save'], 'notes.txt', { type: 'text/plain' }));
+  await expect.poll(() => page.querySelector('.refusal[role="alert"]')?.textContent).toBe('That could not be done: this file is not a Civilarium save.');
+  expect(day(page)).toBe(1);
 });

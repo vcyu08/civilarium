@@ -105,7 +105,7 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, pic
           }}
         />
       </label>
-      <p>An imported save becomes a branch of its own. Nothing here is replaced.</p>
+      <p>Choosing a file opens it at once, as a branch of its own. Nothing here is replaced.</p>
       <h2>Compare two futures</h2>
       <p>Pick two saves with Compare. They are lined up at the last day both reached.</p>
       <Button disabled={picked.length !== 2} onClick={onCompare}>Compare the two</Button>

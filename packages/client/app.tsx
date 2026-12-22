@@ -104,6 +104,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
             goingBack.current = false;
             setRefusal(`That save could not be opened: ${packet.message}.`);
           } else if (packet.fatal || !sim.world) setProblem({ reason: packet.message, remedy: sim.world ? 'load' : 'start' });
+          // WCAG 3.3.1 (Phase 6 Task 11): anything else the worker could not do, an import or a delete, is said.
+          else setRefusal(`That could not be done: ${packet.message}.`);
           return;
         case 'Ready':
           // GDD section 02: a game starts paused, and so does a loaded one. Its save has just been made or read.
@@ -379,7 +381,7 @@ export function App({ database, opening }: { readonly database?: string; readonl
                   world={world} mode={mode} keys={listOpen} onCancel={close} onBuild={confirm}
                 />
               )}
-              {refusal !== null && <p className="refusal">{refusal}</p>}
+              {refusal !== null && <p className="refusal" role="alert">{refusal}</p>}
               {listOpen && !OFF_MAP.has(mode.kind) && (
                 <CellList
                   world={world} mode={mode} onPoint={setCursor} onConfirm={confirm}

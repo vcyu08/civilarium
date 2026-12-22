@@ -34,6 +34,7 @@ export function ComparisonView({ comparison, progress, onCancel }: Props) {
   return (
     <section className="comparison" aria-live="polite">
       <h2>{a} against {b}, aligned at {at}</h2>
+      <div className="table-scroll" role="region" aria-label="The change at the aligned day" tabIndex={0}>
       <table>
         <caption>At the close of {at}. The change is {b} less {a}.</caption>
         <thead><tr><th scope="col">Measure</th><th scope="col">{a}</th><th scope="col">{b}</th><th scope="col">Change</th></tr></thead>
@@ -43,6 +44,7 @@ export function ComparisonView({ comparison, progress, onCancel }: Props) {
           ))}
         </tbody>
       </table>
+      </div>
       <h3>Changed settings</h3>
       {comparison.changed.length === 0
         ? <p>None: both played the same commands after they parted.</p>

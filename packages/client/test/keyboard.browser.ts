@@ -4,6 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { App } from '../app.tsx';
+import { contrastOf } from './audit.ts';
 
 let root: Root;
 let page: HTMLElement;
@@ -133,22 +134,6 @@ test('no key is lost when arrow keys come faster than the browser gets to other 
   }
   await expect.poll(() => cells.findIndex((c) => c === chosen())).toBe(80);
 });
-
-type Color = readonly [number, number, number, number];
-const colorOf = (css: string): Color => {
-  const [r = 0, g = 0, b = 0, a = 1] = (css.match(/[\d.]+/g) ?? []).map(Number);
-  return [r, g, b, a];
-};
-const light = ([r, g, b]: Color): number => {
-  const part = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
-};
-function contrastOf(element: Element): number {
-  let behind: Element | null = element;
-  while (behind && colorOf(getComputedStyle(behind).backgroundColor)[3] < 1) behind = behind.parentElement;
-  const [a, b] = [light(colorOf(getComputedStyle(element).color)), behind ? light(colorOf(getComputedStyle(behind).backgroundColor)) : 1];
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
 
 // 60 s: on a slow CI machine 15 s ran out mid-loop, and the loop's leftover key presses then reached the next test.
 test('all text reaches 7:1 and every control is at least 44 pixels, in every panel', { timeout: 60_000 }, async () => {

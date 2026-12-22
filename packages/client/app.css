@@ -15,6 +15,11 @@ button { min-width: 44px; min-height: 44px; padding: 0 0.9rem; border: 0; border
 button:hover { background: var(--ink-soft); }
 button:focus-visible { outline: 3px solid var(--cream); outline-offset: -5px; }
 button:disabled, button[aria-disabled='true'] { cursor: default; }
+/* Phase 6 Task 11: fields are controls too: 44 pixels (WCAG 2.5.8 asks 24), a visible focus ring, readable hints. */
+input { min-height: 44px; padding: 0 0.6rem; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+input[type='file'] { padding: 0.5rem; }
+input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+input::placeholder { color: var(--ink-soft); }
 
 .strip {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--gap);
@@ -44,6 +49,8 @@ button.reading[aria-expanded='true']:focus-visible { outline-color: var(--ink); 
 .panel {
   left: calc(var(--gap) + env(safe-area-inset-left)); top: calc(var(--strip) + var(--gap) + env(safe-area-inset-top)); width: 20rem;
   max-height: calc(100dvh - var(--strip) - 10rem - 2 * var(--gap)); overflow-y: auto; display: grid; gap: 0.6rem;
+  /* Items may be narrower than their widest content, so a wide table scrolls in its own box (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
 }
 .panel h2 { padding-right: 2.5rem; }
 h2 { font-size: 1.15rem; line-height: 1.25; }
@@ -61,9 +68,14 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .saves { display: grid; gap: 0.5rem; }
 /* Phase 6 Task 4: each save opens on the left and can be deleted on the right; branches indent under their parent. */
-.saves > li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; align-items: center; }
-.saves > li > .card, .saves > li > .confirm, .saves > li > p { grid-column: 1 / -1; }
-.saves .open { width: 100%; text-align: left; }
+.saves > li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; }
+.saves > li > .card, .saves > li > .confirm, .saves > li > p { flex-basis: 100%; }
+/* At 320 pixels the open button takes its own line and Compare, Export and Delete wrap under it (WCAG 1.4.10). */
+.saves .open { flex: 1 1 12rem; text-align: left; }
+.panel form, .panel label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.panel input { flex: 1 1 10rem; min-width: 0; max-width: 100%; }
+/* A data table may scroll inside its own box (1.4.10 exempts it); the panel does not. */
+.table-scroll { overflow-x: auto; max-width: 100%; }
 .save-tree { list-style: none; padding-left: 0; }
 .save-tree .save-tree { padding-left: 1rem; border-left: 2px solid var(--line); }
 .save-tree h3 { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
@@ -71,7 +83,9 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .confirm p { flex-basis: 100%; margin: 0; }
 .danger { background: #8f2a21; color: #fff; }
 /* Phase 6 Task 8: a save from other rules is open. */
-.read-only { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); max-width: 32rem; background: var(--cream); border: 2px solid var(--ink); padding: 0.5rem 0.75rem; }
+/* In the flow under the strip, not fixed: a fixed box could cover a focused control (WCAG 2.4.11). */
+.read-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.5rem 0.75rem; }
+.read-only p { flex: 1 1 16rem; }
 /* Phase 6 Task 5: A is solid ink, B dashed teal, so the two lines differ by more than colour. */
 .comparison table { border-collapse: collapse; width: 100%; }
 .comparison th, .comparison td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--line); }

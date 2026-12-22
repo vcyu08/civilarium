@@ -1,0 +1,108 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { page as browserPage, userEvent } from 'vitest/browser';
+import { createVillage, stateHash } from '@civilarium/sim-core';
+import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
+import { makeSave } from '../../runtime/saves.ts';
+import { App } from '../app.tsx';
+import { audit } from './audit.ts';
+
+// Phase 6 Task 11 (decision 8): the audit's automated part for what Phase 6 added, with the real stylesheet. Contrast,
+// target size, names and labels (audit.ts), reflow at 320 pixels (WCAG 1.4.10), and nothing fixed over the controls
+// (2.4.11). The checklist is docs/Civilarium_Phase6_Accessibility.md.
+
+let root: Root | null = null;
+let styles: HTMLLinkElement;
+beforeEach(async () => {
+  styles = document.createElement('link');
+  styles.rel = 'stylesheet';
+  styles.href = new URL('../app.css', import.meta.url).href;
+  const ready = new Promise((done) => { styles.onload = done; });
+  document.head.append(styles);
+  await ready;
+});
+afterEach(async () => {
+  root?.unmount();
+  root = null;
+  document.body.replaceChildren();
+  styles.remove();
+  await browserPage.viewport(1280, 800);
+});
+
+async function mount(database: string): Promise<HTMLElement> {
+  const page = document.createElement('div');
+  page.id = 'app';
+  document.body.append(page);
+  root = createRoot(page);
+  root.render(createElement(App, { database }));
+  return page;
+}
+const button = (page: HTMLElement, name: RegExp): HTMLElement => {
+  const found = [...page.querySelectorAll<HTMLElement>('button')].find((b) => name.test(b.getAttribute('aria-label') ?? b.textContent));
+  if (!found) throw new Error(`no button ${String(name)}`);
+  return found;
+};
+const day = (page: HTMLElement): number => Number(page.querySelector('.reading b')?.textContent);
+const fits = (element: Element | null, where: string): void => {
+  if (!element) throw new Error(`${where}: nothing to measure`);
+  // A failure names what sticks out, outermost first, so the fix goes to the right place.
+  const edge = element.getBoundingClientRect().right;
+  const out = [...element.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > edge + 1 && !e.closest('.table-scroll > *'))
+    .slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${e.className} (${Math.round(e.getBoundingClientRect().width)})`);
+  expect(element.scrollWidth, `${where}: scrolls sideways: ${out.join(', ')}`).toBeLessThanOrEqual(element.clientWidth + 1);
+};
+
+test('the saves panel, its delete question, a comparison and a bookmark in the chronicle pass, wide and at 320 pixels', { timeout: 90_000 }, async () => {
+  const page = await mount(`audit-${crypto.randomUUID()}`);
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+  await userEvent.click(button(page, /^Play at 20 times speed$/));
+  await expect.poll(() => day(page), { timeout: 20_000 }).toBeGreaterThanOrEqual(33);
+  await userEvent.click(button(page, /^Pause$/));
+
+  await userEvent.click(button(page, /^\s*Day/));
+  await expect.poll(() => page.querySelectorAll('.saves .open').length, { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
+  const name = page.querySelector<HTMLInputElement>('.panel input:not([type="file"])');
+  if (!name) throw new Error('no name field');
+  await userEvent.type(name, 'Audit');
+  await userEvent.click(button(page, /^Bookmark$/));
+  await expect.poll(() => page.textContent).toContain('Seed aurel');
+  audit(page, 'saves panel');
+
+  await userEvent.click(page.querySelectorAll<HTMLElement>('.saves .delete')[0] as HTMLElement);
+  await expect.poll(() => page.querySelector('.confirm') !== null).toBe(true);
+  audit(page, 'delete question');
+  await userEvent.click(button(page, /^Keep$/));
+
+  const picks = [...page.querySelectorAll<HTMLElement>('.saves .pick')];
+  await userEvent.click(picks[0] as HTMLElement);
+  await userEvent.click(picks[1] as HTMLElement);
+  await userEvent.click(button(page, /^Compare the two$/));
+  await expect.poll(() => page.querySelector('.comparison table') !== null, { timeout: 20_000 }).toBe(true);
+  audit(page, 'comparison');
+
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  fits(page.querySelector('.panel'), 'saves panel at 320');
+  audit(page, 'comparison at 320');
+  await browserPage.viewport(1280, 800);
+
+  await userEvent.click(button(page, /^Close/));
+  await userEvent.click(button(page, /^Chronicle/));
+  await expect.poll(() => page.textContent).toContain('Bookmarked Audit.');
+  audit(page, 'chronicle with a bookmark');
+});
+
+test('the read-only banner passes, and fixed to nothing, it hides no control', { timeout: 30_000 }, async () => {
+  const database = `audit-${crypto.randomUUID()}`;
+  const shelf = new IndexedDbShelf(database);
+  const world = createVillage('aurel');
+  const snapshot = { ...world, rulesHash: 'earlier-rules' };
+  await shelf.apply({ save: { slot: 0, save: { ...makeSave(world, 0), snapshot, contentHash: 'earlier-rules', rulesVersion: 'phase-5.9', checksum: stateHash(snapshot) } }, active: 0 });
+  const page = await mount(database);
+  await expect.poll(() => page.querySelector('.read-only') !== null, { timeout: 10_000 }).toBe(true);
+  audit(page, 'read-only banner');
+  const banner = page.querySelector('.read-only');
+  expect(banner && getComputedStyle(banner).position).not.toBe('fixed');
+});
