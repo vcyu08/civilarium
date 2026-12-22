@@ -197,10 +197,26 @@ export interface RivalState {
   readonly genes: Genes;
 }
 
+/** One seed's run of a variant in the rival's search: its weighted score and its survival, in thousandths. */
+export interface SeedRun { readonly score: number; readonly survival: number }
+
+/** Phase 8 decision 6: one of the rival's five-yearly M12 searches, kept so the treaty details can show it. */
+export interface RivalSearch {
+  readonly year: number;
+  /** Each variant's mean training score, in pool order. */
+  readonly training: readonly number[];
+  readonly winner: Genes;
+  readonly heldOut: { readonly winner: readonly SeedRun[]; readonly incumbent: readonly SeedRun[] };
+  readonly adopted: boolean;
+}
+
 export interface Rival {
   /** Its daily ask of the aquifer: its people's need, set by the model each month. */
   waterRequest: Milliunits;
   state: RivalState;
+  /** The 16 genomes its next search scores; empty until the first. */
+  pool: Genes[];
+  searches: RivalSearch[];
   /** Your choice for the next review. It stands until changed. */
   choice: WaterChoice;
   /** The choices the last review settled, which govern this year's draws. */

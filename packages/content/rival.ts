@@ -1,5 +1,5 @@
 import { units } from '@civilarium/contracts';
-import type { Genes, WaterChoice } from '@civilarium/contracts';
+import type { GeneName, Genes, WaterChoice } from '@civilarium/contracts';
 import type { StockRule } from './ecology.ts';
 import type { Stock } from './ecology.ts';
 
@@ -55,3 +55,19 @@ export const PAYOFFS: Readonly<Record<WaterChoice, Readonly<Record<WaterChoice, 
  * discounted returns use δ = 0.9 over 20 rounds.
  */
 export const COOPERATION = { trustStart: 500, trustKeep: 800, discount: { over: 9, under: 10 }, rounds: 20 } as const;
+
+export const GENE_NAMES: readonly GeneName[] = ['research', 'conservation', 'trade', 'cooperation', 'farming', 'automation', 'services', 'risk'];
+/** The genes that spend: projected together onto the budget their neutral values fill (TDD M12). */
+export const SPENDING_GENES: readonly GeneName[] = ['research', 'trade', 'farming', 'automation', 'services'];
+
+/**
+ * TDD M12, with the Phase 8 decision 6 readings: every five years, 16 variants on 8 training seeds over ten years; two
+ * elites, tournaments of three, uniform crossover, 10% per-gene mutation by ±0.05; weights .40/.25/.20/.15 for survival,
+ * welfare, ecology and output; adopt on a mean held-out gain above .02 without worse survival. Thousandths throughout.
+ * `firstSpread` (DRAFT) is the first pool: the incumbent and 15 variants with every gene moved by ±0.05.
+ */
+export const M12 = {
+  everyYears: 5, variants: 16, trainingSeeds: 8, heldOutSeeds: 8, years: 10, elites: 2, tournament: 3,
+  mutationRate: 100, mutationStep: 50, firstSpread: 1000, adoptGain: 20, budget: 2500,
+  weights: { survival: 400, welfare: 250, ecology: 200, output: 150 },
+} as const;

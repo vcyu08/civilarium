@@ -51,7 +51,10 @@ export function publicView(world: WorldView): PublicView {
 const share = (part: number, whole: number): number => (whole <= 0 ? 1000 : Math.min(1000, Math.floor((part * 1000) / whole)));
 
 /** One month of the rival: what it grows, eats and drinks, and who stays, from its state and two public readings. */
-export function stepRival(state: RivalState, { weather, aquiferShare }: Pick<PublicView, 'weather' | 'aquiferShare'>): RivalState {
+export const stepRival = (state: RivalState, inputs: Pick<PublicView, 'weather' | 'aquiferShare'>): RivalState => monthOf(state, inputs).next;
+
+/** The same month, with the food it grew, which the search scores as output. */
+export function monthOf(state: RivalState, { weather, aquiferShare }: Pick<PublicView, 'weather' | 'aquiferShare'>): { readonly next: RivalState; readonly grown: number } {
   const m = RIVAL_MODEL;
   const { genes, people } = state;
   const labor = people * m.workShare;
@@ -68,7 +71,7 @@ export function stepRival(state: RivalState, { weather, aquiferShare }: Pick<Pub
   const happiness = people === 0 ? 0 : Math.floor((foodCover + waterCover + services) / 3);
   const leaves = people > 0 && (foodCover < m.leaveBelow || waterCover < m.leaveBelow);
   const born = !leaves && people > 0 && happiness >= m.birthHappiness && food >= need * m.birthStoreMonths && people < m.peopleCap;
-  return {
+  const next: RivalState = {
     people: people + (born ? 1 : 0) - (leaves ? 1 : 0),
     food,
     wealth: state.wealth + Math.floor((people * m.tradeRate * genes.trade) / 1000),
@@ -78,6 +81,7 @@ export function stepRival(state: RivalState, { weather, aquiferShare }: Pick<Pub
     waterGot: 0,
     genes,
   };
+  return { next, grown };
 }
 
 /**

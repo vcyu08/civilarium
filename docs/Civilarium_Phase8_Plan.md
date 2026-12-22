@@ -148,7 +148,7 @@ None of these block Phase 8.
 - Its numbers are reviewed by you (DRAFT until then).
 - It lives at least 20 years under a fixed, neutral strategy on Aurel.
 
-### 5. M12 strategy search
+### 5. M12 strategy search ✅
 **Done when:**
 - Every five years 16 variants are scored on 8 training seeds over 10 years.
 - The winner is tested on 8 held-out seeds and adopted only by the TDD's rule.

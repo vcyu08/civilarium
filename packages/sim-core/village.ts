@@ -44,6 +44,7 @@ export function createVillage(seed: string, options: { readonly rival?: boolean 
         people: RIVAL_START.people, food: RIVAL_START.food, wealth: 0, knowledge: 0, happiness: 1000,
         environment: Math.floor((AQUIFER.opening * 1000) / AQUIFER.capacity), waterGot: 0, genes: NEUTRAL_GENES,
       },
+      pool: [], searches: [],
     };
   }
   for (const site of world.map.sites) {
