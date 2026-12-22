@@ -99,7 +99,7 @@ test('Compare two futures, steps 1 to 4, by keyboard in the real game', { timeou
   await press('Before the drought');
   await press('{Enter}');
   // The bookmark's card: seed, rule version, stocks and household count. A pause can land mid-day ("Day 330, 12:00").
-  await expect.poll(() => page.querySelector('.saves .card')?.textContent, { timeout: 5_000 }).toMatch(/^Seed aurel, rules phase-[\d.]+Stores: [\d.]+ food, .* stoneFish [\d.]+, forest [\d.]+\d+ households?$/);
+  await expect.poll(() => page.querySelector('.saves .card')?.textContent, { timeout: 20_000 }).toMatch(/^Seed aurel, rules phase-[\d.]+Stores: [\d.]+ food, .* stoneFish [\d.]+, forest [\d.]+\d+ households?$/);
   expect(page.querySelector('.saves .open')?.textContent).toMatch(/^Before the drought, Day \d+(, \d\d:00)?$/);
   const marked = Number(/Before the drought, Day (\d+)/.exec(panel())?.[1]);
   await press('{Escape}');
@@ -128,7 +128,8 @@ test('Compare two futures, steps 1 to 4, by keyboard in the real game', { timeou
   // Step 4: align both at the last day both reached, with the deltas and the changed setting.
   await tabTo(/^\s*Day/);
   await press('{Enter}');
-  await expect.poll(panel, { timeout: 5_000 }).toContain(`Branch 2, from Day ${marked}`);
+  // The saves list comes from the worker after both branches' saves are written; CI is slower than this Mac.
+  await expect.poll(panel, { timeout: 20_000 }).toContain(`Branch 2, from Day ${marked}`);
   const branches = [...page.querySelectorAll('.save-tree > li')];
   expect(branches.length).toBeGreaterThan(0);
   await enter('.save-tree > li > .saves > li:first-child .pick');
