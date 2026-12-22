@@ -1,9 +1,9 @@
 import { dailyNeed, EVENT_RULES } from '@civilarium/content';
 import { EXTRACT_SHARE, GENE_NAMES, M12, SPENDING_GENES } from '@civilarium/content/rival';
 import { DAYS_PER_MONTH, dayOfTick } from '@civilarium/contracts';
-import type { Genes, RivalSearch, RivalState, SeedRun, Tick, WaterChoice, World } from '@civilarium/contracts';
+import type { Genes, Rival, RivalSearch, RivalState, SeedRun, Tick, WaterChoice, World } from '@civilarium/contracts';
 import { nextTrust } from './cooperation.ts';
-import { regrowth, RULES, shareStock, stockLevel } from './ecology.ts';
+import { regrowth, RULES, shareStock } from './ecology.ts';
 import { drawKey, randomFraction, streams } from './random.ts';
 import type { SeedKey } from './random.ts';
 import { monthOf, publicView, rivalChoice } from './rival.ts';
@@ -121,26 +121,27 @@ function mutate(genes: Genes, rate: number, next: () => number): Genes {
   return projectGenes(changed);
 }
 
-/** At the close of every fifth year: score, test, adopt by the rule, and breed the next pool. */
-export function searchRival(world: World): void {
-  const rival = world.rival;
-  const day = dayOfTick(world.tick);
-  if (!rival || day % (360 * M12.everyYears) !== 0) return;
-  const key = drawKey(world);
-  const next = draws(key, world.tick);
+/** What one search decides. */
+export interface SearchResult { readonly search: RivalSearch; readonly pool: readonly Genes[]; readonly genes: Genes }
+
+/**
+ * One search, from the rival's own record, the public view, and its own dice (the world's draw key on the rival
+ * stream, at this tick). Nothing else of the world reaches it, which RV2 checks (decision 7).
+ */
+export function runSearch(rival: Readonly<Rival>, view: PublicView, key: SeedKey, at: Tick): SearchResult {
+  const next = draws(key, at);
   const incumbent = rival.state.genes;
   const pool = rival.pool.length === M12.variants ? rival.pool
     : [incumbent, ...Array.from({ length: M12.variants - 1 }, () => mutate(incumbent, M12.firstSpread, next))];
-  const view = publicView(world);
-  const aquifer = stockLevel(world, 'aquifer');
-  const seeds = (from: number, count: number) => Array.from({ length: count }, (_, s) => weatherOf(key, world.tick, from + s));
+  const aquifer = view.aquifer;
+  const seeds = (from: number, count: number) => Array.from({ length: count }, (_, s) => weatherOf(key, at, from + s));
   const [training, heldOut] = [seeds(0, M12.trainingSeeds), seeds(100, M12.heldOutSeeds)];
   const trained = score(pool.map((genes) => training.map((weather) => simulate(rival.state, genes, view, aquifer, weather)))).map(meanScore);
   const best = trained.reduce((top, s, i) => (s > (trained[top] ?? -1) ? i : top), 0);
   const winner = pool[best] ?? incumbent;
   const [winnerRuns, incumbentRuns] = score([winner, incumbent].map((genes) => heldOut.map((weather) => simulate(rival.state, genes, view, aquifer, weather))));
   const adopted = winner !== incumbent && adopts(winnerRuns ?? [], incumbentRuns ?? []);
-  const search: RivalSearch = { year: day / 360, training: trained, winner, heldOut: { winner: winnerRuns ?? [], incumbent: incumbentRuns ?? [] }, adopted };
+  const search: RivalSearch = { year: Math.floor(view.day / 360), training: trained, winner, heldOut: { winner: winnerRuns ?? [], incumbent: incumbentRuns ?? [] }, adopted };
   // The next generation: two elites, then children of tournaments of three by uniform crossover and mutation.
   const ranked = pool.map((genes, i) => ({ genes, s: trained[i] ?? 0, i })).sort((a, b) => b.s - a.s || a.i - b.i);
   const pick = (): Genes => {
@@ -154,7 +155,15 @@ export function searchRival(world: World): void {
     for (const name of GENE_NAMES) child[name] = next() < 0.5 ? a[name] : b[name];
     return mutate(child, M12.mutationRate, next);
   });
-  rival.pool = [...ranked.slice(0, M12.elites).map((r) => r.genes), ...children];
+  return { search, pool: [...ranked.slice(0, M12.elites).map((r) => r.genes), ...children], genes: adopted ? winner : incumbent };
+}
+
+/** At the close of every fifth year: score, test, adopt by the rule, and breed the next pool. */
+export function searchRival(world: World): void {
+  const rival = world.rival;
+  if (!rival || dayOfTick(world.tick) % (360 * M12.everyYears) !== 0) return;
+  const { search, pool, genes } = runSearch(rival, publicView(world), drawKey(world), world.tick);
+  rival.pool = [...pool];
   rival.searches = [...rival.searches, search];
-  if (adopted) rival.state = { ...rival.state, genes: winner };
+  rival.state = { ...rival.state, genes };
 }

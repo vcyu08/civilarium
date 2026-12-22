@@ -36,7 +36,7 @@ test('the dry season cuts its harvest by the island\'s weather, and an empty lar
 
 test('its choice at a review comes from its cooperation gene and its trust of you, and it guards a low aquifer', () => {
   const view = (trust: number, aquiferShare = 750): PublicView => ({
-    day: 360, yourPopulation: 22, yourFood: 1000, yourWater: 1000, aquiferShare, weather: 1000, reviews: [], trust: { mine: 500, theirs: trust },
+    day: 360, yourPopulation: 22, yourFood: 1000, yourWater: 1000, aquifer: aquiferShare * 8_000, aquiferShare, weather: 1000, reviews: [], trust: { mine: 500, theirs: trust },
   });
   expect(rivalChoice(NEUTRAL_GENES, view(500))).toBe('conserve');
   expect(rivalChoice(NEUTRAL_GENES, view(400))).toBe('extract');

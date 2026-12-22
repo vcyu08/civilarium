@@ -20,7 +20,8 @@ export interface PublicView {
   /** Your published 30-day food and water coverage, in thousandths. */
   readonly yourFood: number;
   readonly yourWater: number;
-  /** The aquifer's level over its capacity, in thousandths. */
+  /** The aquifer's level in milliunits, and over its capacity in thousandths. */
+  readonly aquifer: number;
   readonly aquiferShare: number;
   /** The island's weather for crops today, in thousandths: the dry season and a drought cut it. */
   readonly weather: number;
@@ -41,6 +42,7 @@ export function publicView(world: WorldView): PublicView {
     yourPopulation: population(world),
     yourFood: rollingCoverage(world, 'food'),
     yourWater: rollingCoverage(world, 'water'),
+    aquifer: stockLevel(world, 'aquifer'),
     aquiferShare: Math.floor((stockLevel(world, 'aquifer') * 1000) / capacity),
     weather: islandWeather(world),
     reviews: world.rival?.reviews ?? [],

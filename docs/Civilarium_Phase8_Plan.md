@@ -154,7 +154,7 @@ None of these block Phase 8.
 - The winner is tested on 8 held-out seeds and adopted only by the TDD's rule.
 - The whole search replays to the same genes.
 
-### 6. Public information only (RV2)
+### 6. Public information only (RV2) ✅
 **Done when:** RV2 passes. Changing every private input leaves the rival's choices and genes unchanged.
 
 ### 7. Reputation and treaty details
