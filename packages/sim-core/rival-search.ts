@@ -3,7 +3,7 @@ import { EXTRACT_SHARE, GENE_NAMES, M12, SPENDING_GENES } from '@civilarium/cont
 import { DAYS_PER_MONTH, dayOfTick } from '@civilarium/contracts';
 import type { Genes, PendingSearch, PublicView, Rival, RivalSearch, RivalState, SearchRun, SeedRun, Tick, WaterChoice, World } from '@civilarium/contracts';
 import { nextTrust } from './cooperation.ts';
-import { regrowth, RULES, shareStock } from './ecology.ts';
+import { aquiferFloor, regrowth, RULES, shareStock } from './ecology.ts';
 import { drawKey, randomFraction, streams } from './random.ts';
 import type { SeedKey } from './random.ts';
 import { monthOf, publicView, rivalChoice } from './rival.ts';
@@ -53,8 +53,9 @@ function weatherOf(key: SeedKey, at: Tick, subject: number): number[] {
  * Ten years of the rival under one genome on one seed's weather, sharing the aquifer day by day with a player who
  * keeps their last review's choice and their present size, as the public view shows them.
  */
-function simulate(start: RivalState, genes: Genes, view: PublicView, aquifer: number, weather: readonly number[]): SearchRun {
+export function simulateRival(start: RivalState, genes: Genes, view: PublicView, aquifer: number, weather: readonly number[]): SearchRun {
   const { capacity, regrowth: rate } = RULES.aquifer;
+  const floor = aquiferFloor();
   const yours: WaterChoice = view.reviews.at(-1)?.mine ?? 'conserve';
   const yourAsk = Math.floor((dailyNeed.water * view.yourPopulation * (yours === 'extract' ? EXTRACT_SHARE : 1000)) / 1000);
   let state: RivalState = { ...start, genes, waterGot: 0 };
@@ -69,7 +70,8 @@ function simulate(start: RivalState, genes: Genes, view: PublicView, aquifer: nu
     let got = 0;
     for (let day = 0; day < DAYS_PER_MONTH; day += 1) {
       const opening = level;
-      const shares = shareStock(level, [{ id: 0, quantity: ask }, { id: 1, quantity: yourAsk }]);
+      // The game's floor holds here too: only what lies above it is shared.
+      const shares = shareStock(Math.max(0, level - floor), [{ id: 0, quantity: ask }, { id: 1, quantity: yourAsk }]);
       const drawn = (shares.get(0) ?? 0) + (shares.get(1) ?? 0);
       got += shares.get(0) ?? 0;
       level = Math.min(capacity, level - drawn + regrowth(opening, capacity, rate));
@@ -145,7 +147,7 @@ const trainedScores = (search: PendingSearch): number[] => {
 };
 const bestOf = (trained: readonly number[]): number => trained.reduce((top, s, i) => (s > (trained[top] ?? -1) ? i : top), 0);
 const runOf = (search: PendingSearch, key: SeedKey, genes: Genes, seed: number): SearchRun =>
-  simulate(search.start, genes, search.view, search.view.aquifer, weatherOf(key, search.at, seed));
+  simulateRival(search.start, genes, search.view, search.view.aquifer, weatherOf(key, search.at, seed));
 
 /** Takes up to `budget` more runs: the training runs first, then, once the winner is known, the held-out runs. */
 export function stepSearch(search: PendingSearch, key: SeedKey, budget: number): PendingSearch {

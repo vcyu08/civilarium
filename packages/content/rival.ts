@@ -10,6 +10,13 @@ import type { Stock } from './ecology.ts';
 /** DRAFT: the aquifer a rival game shares. Its peak sustained increment, aB/4, is 100 a day. */
 export const AQUIFER: StockRule = { commodity: 'water', opening: units(6000), capacity: units(8000), regrowth: 50 };
 
+/**
+ * The designer's decision after the Phase 9 rival sweep: the aquifer keeps a protected floor, this share of its
+ * capacity in thousandths, which no draw goes below (0.25 × 8,000 = 2,000), so overuse rations water instead of
+ * draining the aquifer for good. Logistic regrowth at the floor is 75 a day.
+ */
+export const AQUIFER_FLOOR = 250;
+
 /** A rival game's stocks: the island's and the shared aquifer. */
 export const RIVAL_STOCK_NAMES: readonly Stock[] = ['fish', 'forest', 'aquifer'];
 
@@ -30,12 +37,14 @@ export const NEUTRAL_GENES: Genes = {
  *   coverage and services.
  * - Below `leaveBelow` coverage of food or water, one person leaves a month. At `birthHappiness` or above, with
  *   `birthStoreMonths` of food stored and fewer than `peopleCap` people, one is born.
+ * - Food beyond `storeMonths` of its people's need spoils at the month's end (the designer's decision after the
+ *   Phase 9 rival sweep), so a village at its cap stops hoarding.
  * - Knowledge grows by `researchRate` milliunits a person a month at full research; wealth by `tradeRate`
  *   hundredths a person a month at full trade.
  */
 export const RIVAL_MODEL = {
   workShare: 600, farmBase: 400, farmGene: 200, riskGene: 200, yieldPerWorker: 3_200, automationBoost: 200, servicesBase: 500,
-  leaveBelow: 900, birthHappiness: 800, birthStoreMonths: 2, peopleCap: 40, researchRate: 250, tradeRate: 200,
+  leaveBelow: 900, birthHappiness: 800, birthStoreMonths: 2, storeMonths: 12, peopleCap: 40, researchRate: 250, tradeRate: 200,
 } as const;
 
 /** Decision 3, DRAFT: a side that conserves draws its need of the aquifer; one that extracts, this share of it. */

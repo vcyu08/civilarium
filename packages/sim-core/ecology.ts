@@ -1,6 +1,6 @@
 import { EFFECTS, recipeOf, STOCK_NAMES, STOCKS } from '@civilarium/content';
 import type { StockRule } from '@civilarium/content';
-import { AQUIFER, RIVAL_STOCK_NAMES } from '@civilarium/content/rival';
+import { AQUIFER, AQUIFER_FLOOR, RIVAL_STOCK_NAMES } from '@civilarium/content/rival';
 import { bonusAt, recipeIn } from './discoveries.ts';
 import { dailyOutput } from './production.ts';
 import { isDiscovered } from './research.ts';
@@ -47,10 +47,15 @@ export function shareStock(available: number, requests: readonly { readonly id: 
 
 /**
  * The protected floor below which a stock is never harvested (Phase 5 decision 4): the forest floor policy's share of
- * the forest's habitat capacity B, so 20% keeps 100 of 500. Fish has no floor.
+ * the forest's habitat capacity B, so 20% keeps 100 of 500. The aquifer keeps a fixed quarter of its capacity (the
+ * designer's decision after the Phase 9 rival sweep). Fish has no floor.
  */
 export const stockFloor = (world: WorldView, stock: Stock): number =>
-  stock === 'forest' ? Math.floor((RULES.forest.capacity * world.policy.forestFloorPercent) / 100) : 0;
+  stock === 'forest' ? Math.floor((RULES.forest.capacity * world.policy.forestFloorPercent) / 100)
+    : stock === 'aquifer' ? aquiferFloor() : 0;
+
+/** The aquifer's protected floor in milliunits: 2,000 of 8,000. */
+export const aquiferFloor = (): number => Math.floor((RULES.aquifer.capacity * AQUIFER_FLOOR) / 1000);
 
 /** a in thousandths: Forestry adds 20% to the forest's (GDD section 04). */
 export const regrowthRate = (world: WorldView, stock: Stock): number =>

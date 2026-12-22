@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import * as content from '@civilarium/content';
 import * as rival from '@civilarium/content/rival';
 import {
-  auditLedger, balance, createVillage, currentRulesFor, describeRules, openStocks, regrowth, rivalRulesHash, rulesHash, runUntil, shareStock, stateHash, stockAccount, villageRules,
+  auditLedger, balance, createVillage, currentRulesFor, describeRules, openStocks, regrowth, rivalRulesHash, rulesHash, runUntil, shareStock, stateHash, stockAccount, stockFloor, villageRules,
 } from '../index.ts';
 
 // Phase 8 Task 1 (decisions 1 and 2): a rival game shares one aquifer, an M10 stock beside fish and forest. In a rival
@@ -51,7 +51,8 @@ test('in a rival game the well and the village upriver both draw from the aquife
 
 test('a short aquifer is shared between the well and the village upriver in proportion to what each asks', () => {
   const world = createVillage('aurel', { rival: true });
-  openStocks(world, { aquifer: units(10) });
+  // 10 above the floor of 2,000 (see the floor test below): what is left to share.
+  openStocks(world, { aquifer: units(2010) });
   runUntil(world, [], DAY2, villageRules);
   const well = world.buildings.find((b) => b.type === 'well');
   if (!well) throw new Error('Aurel starts with a well');
@@ -65,6 +66,27 @@ test('a short aquifer is shared between the well and the village upriver in prop
   expect(wellGot + rivalGot).toBe(units(10));
   expect(new Map([[0, rivalGot], [well.id, wellGot]])).toEqual(shareStock(units(10), [{ id: 0, quantity: units(20) }, { id: well.id, quantity: asked }]));
   expect(auditLedger(world)).toEqual([]);
+});
+
+// The designer's decision after the Phase 9 rival sweep: the aquifer, like the forest, keeps a protected floor, 25% of
+// its capacity, which no well and no village draws below. 0.25 × 8,000 = 2,000.
+test('no draw takes the aquifer below its floor of 2,000, a quarter of its capacity', () => {
+  const world = createVillage('aurel', { rival: true });
+  expect(stockFloor(world, 'aquifer')).toBe(units(2000));
+  expect(stockFloor(createVillage('aurel'), 'aquifer')).toBe(units(2000));
+  openStocks(world, { aquifer: units(2000) });
+  runUntil(world, [], DAY2, villageRules);
+  // At the floor nothing is drawn: the well goes short and the village upriver gets nothing; regrowth still comes.
+  // 0.05 × 2,000 × (1 − 2,000/8,000) = 75.
+  expect(drawsFrom(world)).toEqual([]);
+  const well = world.buildings.find((b) => b.type === 'well');
+  expect(world.harvestShortfalls.some((s) => s.buildingId === well?.id && s.stock === 'aquifer')).toBe(true);
+  expect(balance(world, stockAccount('aquifer'), 'water')).toBe(units(2075));
+  expect(auditLedger(world)).toEqual([]);
+});
+
+test('the aquifer\'s floor is a rival table, a quarter of its capacity', () => {
+  expect(rival.AQUIFER_FLOOR).toBe(250);
 });
 
 test('a rival game runs on its own rules hash, which covers the rival tables; the island\'s leaves them out', () => {

@@ -52,7 +52,8 @@ export function monthOf(state: RivalState, { weather, aquiferShare }: Pick<Publi
   const grown = perDay * DAYS_PER_MONTH;
   const need = people * dailyNeed.food * DAYS_PER_MONTH;
   const eaten = Math.min(state.food + grown, need);
-  const food = state.food + grown - eaten;
+  // Food beyond `storeMonths` of need spoils (the designer's decision after the Phase 9 rival sweep).
+  const food = Math.min(state.food + grown - eaten, need * m.storeMonths);
   const foodCover = share(eaten, need);
   const waterCover = share(state.waterGot, people * dailyNeed.water * DAYS_PER_MONTH);
   const services = m.servicesBase + Math.floor(((1000 - m.servicesBase) * genes.services) / 1000);

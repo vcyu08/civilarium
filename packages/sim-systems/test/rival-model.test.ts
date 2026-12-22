@@ -4,6 +4,7 @@ import type { RivalState } from '@civilarium/contracts';
 import { createVillage, NEUTRAL_GENES, publicView, rivalChoice, runUntil, stepRival } from '@civilarium/sim-core';
 import type { PublicView } from '@civilarium/sim-core';
 import { citizenRules } from '../index.ts';
+import { RIVAL_MODEL } from '@civilarium/content/rival';
 
 // Phase 8 Task 4 (decision 5): the village upriver is a small monthly model, driven by its eight genes and the public
 // view alone. Every number here is DRAFT, from content/rival.ts, until the designer has reviewed them.
@@ -32,6 +33,20 @@ test('the dry season cuts its harvest by the island\'s weather, and an empty lar
   // nothing stored, eat 456.18: coverage 0.760, so a household leaves.
   const after = stepRival({ ...start, food: 0 }, { ...fair, weather: 600 });
   expect([after.food, after.people, after.happiness]).toEqual([0, 19, Math.floor((760 + 1000 + 750) / 3)]);
+});
+
+// The designer's decision after the Phase 9 rival sweep: food beyond 12 months of the village's need spoils, so the
+// store stops growing without end once the village is at its cap. 40 people need 40 a day, 1,200 a month: 14,400.
+test('food beyond twelve months of need spoils at the month\'s end', () => {
+  const full: RivalState = { ...start, people: 40, food: units(20_000), waterGot: units(40) * 30 };
+  const after = stepRival(full, fair);
+  expect(after.food).toBe(units(14_400));
+  // Under the limit nothing spoils: the first test's store keeps everything it grew.
+  expect(stepRival(start, fair).food).toBe(units(1200) + 760_320 - units(600));
+});
+
+test('the store limit is a rival table: twelve months', () => {
+  expect(RIVAL_MODEL.storeMonths).toBe(12);
 });
 
 test('its choice at a review comes from its cooperation gene and its trust of you, and it guards a low aquifer', () => {
