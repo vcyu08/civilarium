@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { beats, SCRIPT_NAMES } from './sweep.ts';
+import { beats, SCRIPT_NAMES, TIES } from './sweep.ts';
 import type { ScriptName, SweepRun } from './sweep.ts';
 
 // Phase 5 Task 11: reads reports/sweep/*.json and writes reports/sweep.md.
@@ -9,7 +9,7 @@ const variants = files.map((f) => JSON.parse(readFileSync(`reports/sweep/${f}`, 
 
 const mean = (xs: readonly number[]) => (xs.length === 0 ? 0 : xs.reduce((s, x) => s + x, 0) / xs.length);
 const median = (xs: readonly number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length === 0 ? null : s[Math.floor(s.length / 2)] ?? null; };
-const lines: string[] = ['# Phase 5 balance sweep', '', `${variants[0]?.runs.length ?? 0} runs per variant: 3 scripts × 100 seeds, 720 days each.`, ''];
+const lines: string[] = ['# Phase 5 balance sweep', '', `${variants[0]?.runs.length ?? 0} runs per variant: 3 scripts × 100 seeds, 720 days each. Paired comparisons count coverage within ${TIES.coverage}‰, residents within ${TIES.residents} and Antiquity within ${TIES.antiquityDays} days as ties.`, ''];
 const verdicts: string[] = [];
 
 for (const { variant, runs } of variants) {

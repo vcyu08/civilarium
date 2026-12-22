@@ -115,5 +115,5 @@ Branches and bookmarks, A07 and A10, the save-migration UI and the accessibility
 - [x] All 15 events fire under their triggers in scripted islands
 - [x] Stewardship is held and resets exactly on the forest condition
 - [ ] Profiles logged at 1× and 20×; 60 fps on the test Mac confirmed by you
-- [ ] The balance sweep reported, dominant strategies named, and any revision approved
+- [x] The balance sweep reported, dominant strategies named, and any revision approved (R2, the well's benefits; near-equal results count as ties)
 - [x] Phase 6 plan written

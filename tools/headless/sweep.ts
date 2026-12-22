@@ -139,13 +139,20 @@ export function sweepRun(seed: string, script: ScriptName, variant: Variant): Sw
   });
 }
 
+/** The designer's ruling on the Phase 5 sweep (option A): differences no larger than these are ties at their step. */
+export const TIES = { coverage: 10, residents: 1, antiquityDays: 30 } as const;
+
 /**
  * Paired comparison on one seed under one variant (Phase 5 decision 10's reading): survival first, then the lower of
- * food and water coverage, then residents, then the earlier Antiquity. Equal on all four is a tie.
+ * food and water coverage, then residents, then the earlier Antiquity. A near-equal step (TIES) passes to the next.
  */
 export function beats(a: SweepRun, b: SweepRun): -1 | 0 | 1 {
-  const key = (r: SweepRun) => [r.survived ? 1 : 0, Math.min(r.food, r.water), r.residents, -(r.antiquityDay ?? 100_000)];
-  const [x, y] = [key(a), key(b)];
-  for (let i = 0; i < x.length; i += 1) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0) ? 1 : -1;
+  if (a.survived !== b.survived) return a.survived ? 1 : -1;
+  const steps: [number, number, number][] = [
+    [Math.min(a.food, a.water), Math.min(b.food, b.water), TIES.coverage],
+    [a.residents, b.residents, TIES.residents],
+    [-(a.antiquityDay ?? 100_000), -(b.antiquityDay ?? 100_000), TIES.antiquityDays],
+  ];
+  for (const [x, y, tie] of steps) if (Math.abs(x - y) > tie) return x > y ? 1 : -1;
   return 0;
 }
