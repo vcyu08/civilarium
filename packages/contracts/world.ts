@@ -176,9 +176,31 @@ export interface WaterReview {
   readonly trust: { readonly mine: number; readonly theirs: number };
 }
 
+/** TDD M12's eight genes, each in thousandths of [0, 1]. */
+export type GeneName = 'research' | 'conservation' | 'trade' | 'cooperation' | 'farming' | 'automation' | 'services' | 'risk';
+export type Genes = Readonly<Record<GeneName, number>>;
+
+/**
+ * Phase 8 decision 5: the village upriver as a small monthly model, TDD M10's state vector (trust is kept with the
+ * reviews). Food, water and knowledge in milliunits, wealth in hundredths, happiness and environment in thousandths.
+ */
+export interface RivalState {
+  readonly people: number;
+  readonly food: number;
+  readonly wealth: number;
+  readonly knowledge: number;
+  readonly happiness: number;
+  /** The aquifer's share of its capacity, as it last saw it. */
+  readonly environment: number;
+  /** Water it has drawn this month so far. */
+  readonly waterGot: number;
+  readonly genes: Genes;
+}
+
 export interface Rival {
-  /** Its daily need of the aquifer. PHASE-8 Task 4: the rival model sets this; until then a fixed DRAFT. */
+  /** Its daily ask of the aquifer: its people's need, set by the model each month. */
   waterRequest: Milliunits;
+  state: RivalState;
   /** Your choice for the next review. It stands until changed. */
   choice: WaterChoice;
   /** The choices the last review settled, which govern this year's draws. */

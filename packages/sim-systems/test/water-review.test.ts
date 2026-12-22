@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { dailyNeed } from '@civilarium/content';
 import { firstTickOfDay, gameDay, tick, units } from '@civilarium/contracts';
 import type { Command, World, WaterChoice } from '@civilarium/contracts';
-import { applyCommand, createVillage, population, reviewDue, runUntil, stateHash, stockAccount } from '@civilarium/sim-core';
+import { applyCommand, createVillage, NEUTRAL_GENES, population, reviewDue, runUntil, stateHash, stockAccount } from '@civilarium/sim-core';
 import { citizenRules } from '../index.ts';
 
 // Phase 8 Task 3 (decisions 3 and 4): once a year, at the year's close, each side's choice to conserve or extract is
@@ -20,6 +20,8 @@ const beforeClose = (year: number) => tick(firstTickOfDay(gameDay(360 * year + 1
 test('a rival game starts with both sides conserving, no reviews yet and each trusting the other at 0.5', () => {
   expect(createVillage('aurel', { rival: true }).rival).toEqual({
     waterRequest: units(20), choice: 'conserve', inForce: { mine: 'conserve', theirs: 'conserve' }, reviews: [], trust: { mine: 500, theirs: 500 },
+    // Task 4's model: 20 people, Aurel's 1,200 food, the aquifer at 6,000 of 8,000, neutral genes.
+    state: { people: 20, food: units(1200), wealth: 0, knowledge: 0, happiness: 1000, environment: 750, waterGot: 0, genes: NEUTRAL_GENES },
   });
 });
 

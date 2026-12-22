@@ -2,6 +2,7 @@ import { COOPERATION, PAYOFFS } from '@civilarium/content/rival';
 import { dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { CommandRefusal, SetWaterChoice, WaterChoice, World, WorldView } from '@civilarium/contracts';
 import type { Plan } from './clock.ts';
+import { publicView, rivalChoice } from './rival.ts';
 
 // Phase 8 Task 2 (TDD M07, cooperation): the payoff table, perceived trust and discounted returns, in integer
 // arithmetic. Trust and returns are in thousandths.
@@ -71,11 +72,8 @@ const DAYS_PER_YEAR = 360;
 export const reviewDue = (world: WorldView): boolean =>
   world.rival !== undefined && world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 && dayOfTick(world.tick) % DAYS_PER_YEAR === 0;
 
-/**
- * The village upriver's choice, from public information only (decision 7). PHASE-8 Task 4: the rival model chooses;
- * until then it is reciprocal, conserving first and then doing what you did in the year before.
- */
-const theirChoice = (world: WorldView): WaterChoice => world.rival?.reviews.at(-1)?.mine ?? 'conserve';
+/** The village upriver's choice, from its genes and the public view alone (decisions 5 and 7). */
+const theirChoice = (world: WorldView): WaterChoice => (world.rival ? rivalChoice(world.rival.state.genes, publicView(world)) : 'conserve');
 
 /** At the year's close, after settlement: both choices are scored, both trusts move, and the choices take force. */
 export function holdWaterReview(world: World): void {

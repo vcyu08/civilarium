@@ -10,7 +10,7 @@ import { bonusAt, capacityOf, irrigate, recipeIn } from './discoveries.ts';
 import { runWorkshops } from './facilities.ts';
 import { expireEffects, yieldShare } from './effects.ts';
 import { campsAllowed, openingLevels, regrow, shareStock, stockAccount, stockFloor, stockLevel, stocksIn } from './ecology.ts';
-import { COOPERATION, EXTRACT_SHARE, RIVAL_START } from '@civilarium/content/rival';
+import { AQUIFER, COOPERATION, EXTRACT_SHARE, NEUTRAL_GENES, RIVAL_START } from '@civilarium/content/rival';
 import { rivalRulesHash, rulesHash } from './rules.ts';
 import { applyPolicies, marketDay } from './market.ts';
 import { hasCurrency, payWages, planBudgets } from './money.ts';
@@ -38,8 +38,12 @@ export function createVillage(seed: string, options: { readonly rival?: boolean 
   const world = createWorld(seed, options.rival ? rivalRulesHash : rulesHash);
   if (options.rival) {
     world.rival = {
-      ...RIVAL_START, choice: 'conserve', inForce: { mine: 'conserve', theirs: 'conserve' }, reviews: [],
+      waterRequest: RIVAL_START.waterRequest, choice: 'conserve', inForce: { mine: 'conserve', theirs: 'conserve' }, reviews: [],
       trust: { mine: COOPERATION.trustStart, theirs: COOPERATION.trustStart },
+      state: {
+        people: RIVAL_START.people, food: RIVAL_START.food, wealth: 0, knowledge: 0, happiness: 1000,
+        environment: Math.floor((AQUIFER.opening * 1000) / AQUIFER.capacity), waterGot: 0, genes: NEUTRAL_GENES,
+      },
     };
   }
   for (const site of world.map.sites) {
@@ -140,6 +144,7 @@ function produce(world: World): void {
       if (got < ask.quantity) world.harvestShortfalls.push({ tick: world.tick, buildingId: ask.id as BuildingId, stock, quantity: milliunits(ask.quantity - got) });
     }
   }
+  if (upriver > 0 && world.rival) world.rival.state = { ...world.rival.state, waterGot: world.rival.state.waterGot + upriver };
   if (upriver > 0) post(world, { causeId: 'rival:water', transfers: [{ source: stockAccount('aquifer'), destination: 'external:rival', commodity: 'water', quantity: milliunits(upriver) }] });
   world.buildings = world.buildings.map((building, index) => {
     const today = days[index];

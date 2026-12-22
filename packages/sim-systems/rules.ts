@@ -1,6 +1,6 @@
 import { coins } from '@civilarium/contracts';
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
-import { balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
+import { advanceRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
 import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
 import { record } from './events.ts';
@@ -47,6 +47,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
   monthClose: (world: World) => {
     // Phase 8 decision 4: the year's water review comes first, so the year's other changes follow its choices.
     holdWaterReview(world);
+    advanceRival(world);
     updateTrust(world);
     const rates = ratesNow(world);
     resolveDeaths(world, monthlyChance(rates.deathHazard));
