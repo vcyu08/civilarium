@@ -69,5 +69,7 @@ export const SPENDING_GENES: readonly GeneName[] = ['research', 'trade', 'farmin
 export const M12 = {
   everyYears: 5, variants: 16, trainingSeeds: 8, heldOutSeeds: 8, years: 10, elites: 2, tournament: 3,
   mutationRate: 100, mutationStep: 50, firstSpread: 1000, adoptGain: 20, budget: 2500,
+  /** Phase 8 Task 10: model runs a tick while a search is under way, a fixed count so replays match (TDD section 10). */
+  runsPerTick: 8,
   weights: { survival: 400, welfare: 250, ecology: 200, output: 150 },
 } as const;

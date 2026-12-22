@@ -1,6 +1,6 @@
 import { coins } from '@civilarium/contracts';
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
-import { advanceRival, proposeDevelopment, searchRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
+import { advanceRival, continueSearch, proposeDevelopment, searchRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
 import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
 import { record } from './events.ts';
@@ -37,6 +37,8 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     dawnWorks(world);
     seekJobs(world);
   },
+  // Phase 8 Task 10: a rival's search runs a fixed slice a tick after the review that starts it.
+  everyTick: (world: World) => { continueSearch(world); },
   // M13 migration replaces the village's fixed arrivals. Deaths, departures, births and arrivals resolve in that
   // order (TDD section 03), from rates read first; then this month's illnesses.
   dayClose: (world: World) => {

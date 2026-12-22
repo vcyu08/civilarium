@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
-import { allocateId, firstTickOfDay, gameDay, milliunits, units } from '@civilarium/contracts';
+import { allocateId, firstTickOfDay, gameDay, milliunits, tick, units } from '@civilarium/contracts';
 import type { BuildingId, BuildingType, TileId, Transfer, World } from '@civilarium/contracts';
-import { advance, balance, createVillage, fillJobs, HALL, population, post, settleHousehold } from '@civilarium/sim-core';
+import { advance, balance, createVillage, drawKey, fillJobs, HALL, population, post, publicView, runSearch, runUntil, settleHousehold } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 
 // Phase 5 Task 10, TDD section 10: p95 tick below 6 ms and every tick below 12.5 ms at 20×. Headless ticks run as fast
@@ -57,8 +57,9 @@ function topUp(world: World): void {
 const at = (sorted: readonly number[], share: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] ?? 0;
 
 /** Times every tick of `days` days. A first run of the same island warms the code up, as a long session would be. */
-export function tickTimes(island: 'aurel' | 'crowded', days: number): TickTimes {
-  const make = () => (island === 'aurel' ? createVillage('aurel') : crowdedIsland());
+export function tickTimes(island: 'aurel' | 'crowded' | 'rival', days: number): TickTimes {
+  // Phase 8 Task 10: a rival game, Aurel with the village upriver, its reviews and its strategy searches.
+  const make = () => (island === 'aurel' ? createVillage('aurel') : island === 'rival' ? createVillage('aurel', { rival: true }) : crowdedIsland());
   const warm = make();
   while (warm.tick < firstTickOfDay(gameDay(31))) advance(warm, citizenRules);
   const world = make();
@@ -68,12 +69,12 @@ export function tickTimes(island: 'aurel' | 'crowded', days: number): TickTimes 
   let slowest = { day: 0, quarter: 0, ms: 0 };
   while (world.tick < end) {
     if (island === 'crowded' && world.tick % 4 === 0) topUp(world);
-    const tick = world.tick;
+    const at = world.tick;
     const began = performance.now();
     advance(world, citizenRules);
     const ms = performance.now() - began;
     times.push(ms);
-    if (ms > slowest.ms) slowest = { day: Math.floor(tick / 4) + 1, quarter: tick % 4, ms };
+    if (ms > slowest.ms) slowest = { day: Math.floor(at / 4) + 1, quarter: at % 4, ms };
   }
   const sorted = [...times].sort((a, b) => a - b);
   const [p95, max] = [at(sorted, 0.95), sorted.at(-1) ?? 0];
@@ -81,4 +82,21 @@ export function tickTimes(island: 'aurel' | 'crowded', days: number): TickTimes 
     island, ticks: times.length, residents: { start, end: population(world) }, p50: at(sorted, 0.5), p95, max,
     slowest: { day: slowest.day, quarter: slowest.quarter }, within: p95 < BUDGET.p95 && max < BUDGET.max,
   };
+}
+
+/**
+ * Phase 8 Task 10: "A review year's M12 search finishes in under a second." The whole year-5 search at once, timed
+ * after one warm-up, though the game spreads it over 18 ticks.
+ */
+export function searchTime(): { readonly ms: number; readonly within: boolean } {
+  const world = createVillage('aurel', { rival: true });
+  runUntil(world, [], tick(firstTickOfDay(gameDay(1801)) - 1), citizenRules);
+  const rival = world.rival;
+  if (!rival) throw new Error('not a rival game');
+  const go = () => runSearch(rival, publicView(world), drawKey(world), world.tick);
+  go();
+  const began = performance.now();
+  go();
+  const ms = performance.now() - began;
+  return { ms, within: ms < 1000 };
 }

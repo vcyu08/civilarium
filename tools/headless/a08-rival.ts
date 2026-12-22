@@ -37,7 +37,9 @@ export function a08Rival(): void {
     const view = publicView(world);
     const fromTrial = canonicalText(runSearch(rival, view, seedKey(trialSeed(seed, index)), world.tick).search);
     const fromSave = canonicalText(runSearch(rival, view, seedKey(save.seed), world.tick).search);
-    holdCourse.play(world, tick(searchDay + 1));
+    // The search starts at that month close and runs a fixed slice a tick (Task 10); five days covers it.
+    holdCourse.play(world, tick(firstTickOfDay(gameDay(1806))));
+    if (world.rival?.pending !== null) throw new Error(`trial ${index}: the search had not finished`);
     const held = world.rival?.searches.at(-1);
     if (canonicalText(held) !== fromTrial) throw new Error(`trial ${index}: the rival's search did not come from the trial key`);
     if (fromTrial === fromSave) throw new Error(`trial ${index}: the trial key and the save's give the same search, so the check proves nothing`);

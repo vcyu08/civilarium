@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
 import type { Genes } from '@civilarium/contracts';
-import { adopts, createVillage, GENE_NAMES, NEUTRAL_GENES, projectGenes, runUntil, stateHash } from '@civilarium/sim-core';
+import { adopts, advance, createVillage, drawKey, GENE_NAMES, M12, NEUTRAL_GENES, projectGenes, publicView, runSearch, runUntil, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '../index.ts';
 
 // Phase 8 Task 5 (decision 6; TDD M12): every five years the village upriver scores 16 variants on 8 training seeds over
@@ -9,6 +9,8 @@ import { citizenRules } from '../index.ts';
 // worse survival. Scores are in thousandths.
 
 const afterYear = (year: number) => tick(firstTickOfDay(gameDay(year * 360 + 1)));
+/** Task 10 spreads a search over the ticks after the review (TDD section 10); five days covers it. */
+const searched = (year: number) => tick(firstTickOfDay(gameDay(year * 360 + 6)));
 
 test('spending genes are projected onto the budget their neutral values fill; the others are left alone', () => {
   expect(projectGenes(NEUTRAL_GENES)).toEqual(NEUTRAL_GENES);
@@ -34,7 +36,7 @@ test('at the close of year 5 the rival searches: 16 variants, 8 training and 8 h
   const world = createVillage('aurel', { rival: true });
   runUntil(world, [], afterYear(4), citizenRules);
   expect(world.rival?.searches).toEqual([]);
-  runUntil(world, [], afterYear(5), citizenRules);
+  runUntil(world, [], searched(5), citizenRules);
   const rival = world.rival;
   if (!rival) throw new Error('not a rival game');
   const [search] = rival.searches;
@@ -60,7 +62,7 @@ test('at the close of year 5 the rival searches: 16 variants, 8 training and 8 h
 test('the whole search replays to the same genes and the same state', { timeout: 120_000 }, () => {
   const run = () => {
     const world = createVillage('aurel', { rival: true });
-    runUntil(world, [], afterYear(5), citizenRules);
+    runUntil(world, [], searched(5), citizenRules);
     return world;
   };
   const [a, b] = [run(), run()];
@@ -73,7 +75,34 @@ test('a forecast trial searches on its own key, so its rival can differ from the
   const live = createVillage('aurel', { rival: true });
   runUntil(live, [], afterYear(4), citizenRules);
   const trial = { ...structuredClone(live), drawSeed: 'forecast:test:1#trial:0' };
-  runUntil(live, [], afterYear(5), citizenRules);
-  runUntil(trial, [], afterYear(5), citizenRules);
+  runUntil(live, [], searched(5), citizenRules);
+  runUntil(trial, [], searched(5), citizenRules);
   expect(trial.rival?.searches[0]?.training).not.toEqual(live.rival?.searches[0]?.training);
+});
+
+test('the search is spread over the ticks after the review, a fixed slice a tick, and decides as the one-shot search does', { timeout: 120_000 }, () => {
+  const world = createVillage('aurel', { rival: true });
+  // The last tick of day 1,800, whose month close starts the search.
+  runUntil(world, [], tick(afterYear(5) - 1), citizenRules);
+  const before = world.rival;
+  if (!before) throw new Error('not a rival game');
+  const reference = runSearch(before, publicView(world), drawKey(world), world.tick);
+  advance(world, citizenRules);
+  // 16 × 8 training runs and 2 × 8 held-out runs, M12.runsPerTick a tick.
+  const runs = M12.variants * M12.trainingSeeds + 2 * M12.heldOutSeeds;
+  let ticks = 0;
+  let done = (world.rival?.pending?.training.length ?? 0) + (world.rival?.pending?.heldOut.length ?? 0);
+  expect(world.rival?.pending).not.toBeNull();
+  expect(done).toBe(0);
+  while (world.rival?.pending) {
+    advance(world, citizenRules);
+    ticks += 1;
+    const now = (world.rival.pending?.training.length ?? runs) + (world.rival.pending?.heldOut.length ?? 0);
+    expect(now - done).toBeLessThanOrEqual(M12.runsPerTick);
+    done = world.rival.pending ? now : runs;
+  }
+  expect(ticks).toBe(Math.ceil(runs / M12.runsPerTick));
+  expect(world.rival?.searches).toEqual([reference.search]);
+  expect(world.rival?.pool).toEqual(reference.pool);
+  expect(world.rival?.state.genes).toEqual(reference.genes);
 });

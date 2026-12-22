@@ -1,7 +1,9 @@
 import { dailyNeed, recipeOf } from '@civilarium/content';
 import { NEUTRAL_GENES, RIVAL_MODEL } from '@civilarium/content/rival';
 import { DAYS_PER_MONTH, dayOfTick, multiply } from '@civilarium/contracts';
-import type { Genes, RivalState, WaterChoice, WaterReview, World, WorldView } from '@civilarium/contracts';
+import type { Genes, PublicView, RivalState, WaterChoice, World, WorldView } from '@civilarium/contracts';
+
+export type { PublicView };
 import { rollingCoverage } from './distribution.ts';
 import { RULES, stockLevel } from './ecology.ts';
 import { activeEffects } from './effects.ts';
@@ -12,22 +14,6 @@ import { isDrySeason } from './view.ts';
 // view alone (decision 7). Its numbers are DRAFT (content/rival.ts) until reviewed.
 
 export { NEUTRAL_GENES };
-
-/** Everything the rival may know of the world (decision 7). Task 6 proves it reads nothing else. */
-export interface PublicView {
-  readonly day: number;
-  readonly yourPopulation: number;
-  /** Your published 30-day food and water coverage, in thousandths. */
-  readonly yourFood: number;
-  readonly yourWater: number;
-  /** The aquifer's level in milliunits, and over its capacity in thousandths. */
-  readonly aquifer: number;
-  readonly aquiferShare: number;
-  /** The island's weather for crops today, in thousandths: the dry season and a drought cut it. */
-  readonly weather: number;
-  readonly reviews: readonly WaterReview[];
-  readonly trust: { readonly mine: number; readonly theirs: number };
-}
 
 /** A farm's weather today, as M02 reads it, before terrain: the dry season's share, times any drought's. */
 export function islandWeather(world: WorldView): number {

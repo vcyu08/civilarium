@@ -226,6 +226,41 @@ export interface RivalSearch {
   readonly adopted: boolean;
 }
 
+/** Everything the rival may know of the world (Phase 8 decision 7). RV2 proves it reads nothing else. */
+export interface PublicView {
+  readonly day: number;
+  readonly yourPopulation: number;
+  /** Your published 30-day food and water coverage, in thousandths. */
+  readonly yourFood: number;
+  readonly yourWater: number;
+  /** The aquifer's level in milliunits, and over its capacity in thousandths. */
+  readonly aquifer: number;
+  readonly aquiferShare: number;
+  /** The island's weather for crops today, in thousandths: the dry season and a drought cut it. */
+  readonly weather: number;
+  readonly reviews: readonly WaterReview[];
+  readonly trust: { readonly mine: number; readonly theirs: number };
+}
+
+/** One ten-year run of a genome on one seed in the rival's model (M12), before scoring. */
+export interface SearchRun { readonly alive: number; readonly happiness: number; readonly ecology: number; readonly grown: number }
+
+/**
+ * Phase 8 Task 10 (TDD section 10, "Spread month-close work"): a search under way, its inputs frozen at the review.
+ * Runs are taken a fixed number a tick, training first (genome-major, seed-minor), then the held-out runs (winner's
+ * seeds, then the incumbent's).
+ */
+export interface PendingSearch {
+  readonly at: Tick;
+  readonly view: PublicView;
+  readonly start: RivalState;
+  readonly pool: readonly Genes[];
+  /** How many of the search's own draws the first spread took, so breeding continues the same stream. */
+  readonly drawn: number;
+  readonly training: readonly SearchRun[];
+  readonly heldOut: readonly SearchRun[];
+}
+
 export interface Rival {
   /** Its daily ask of the aquifer: its people's need, set by the model each month. */
   waterRequest: Milliunits;
@@ -233,6 +268,8 @@ export interface Rival {
   /** The 16 genomes its next search scores; empty until the first. */
   pool: Genes[];
   searches: RivalSearch[];
+  /** The search under way, or null. */
+  pending: PendingSearch | null;
   /** Your choice for the next review. It stands until changed. */
   choice: WaterChoice;
   /** The choices the last review settled, which govern this year's draws. */

@@ -170,7 +170,7 @@ None of these block Phase 8.
 ### 9. Forecasts and comparisons in a rival game ✅
 **Done when:** a paired forecast in a rival game gives zero deltas for identical plans (A08 in the new scenario), and the rival's draws come from the trial key.
 
-### 10. Speed
+### 10. Speed ✅
 **Done when:**
 - A rival game stays within the Phase 5 tick budget at 20×.
 - A review year's M12 search finishes in under a second.

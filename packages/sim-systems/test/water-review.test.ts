@@ -23,7 +23,7 @@ test('a rival game starts with both sides conserving, no reviews yet and each tr
     // Task 4's model: 20 people, Aurel's 1,200 food, the aquifer at 6,000 of 8,000, neutral genes.
     state: { people: 20, food: units(1200), wealth: 0, knowledge: 0, happiness: 1000, environment: 750, waterGot: 0, genes: NEUTRAL_GENES },
     // Task 5: no search has run yet.
-    pool: [], searches: [],
+    pool: [], searches: [], pending: null,
   });
 });
 
