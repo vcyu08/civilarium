@@ -7,7 +7,7 @@ import { citizenRules } from '../index.ts';
 import { RIVAL_MODEL } from '@civilarium/content/rival';
 
 // Phase 8 Task 4 (decision 5): the village upriver is a small monthly model, driven by its eight genes and the public
-// view alone. Every number here is DRAFT, from content/rival.ts, until the designer has reviewed them.
+// view alone. Every number here is from content/rival.ts, approved by the designer.
 
 const start: RivalState = {
   people: 20, food: units(1200), wealth: 0, knowledge: 0, happiness: 1000, environment: 750, waterGot: units(20) * 30, genes: NEUTRAL_GENES,

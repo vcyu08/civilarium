@@ -7,7 +7,7 @@ import type { Stock } from './ecology.ts';
 // game's rules hash, and with it every island save, is as it was; a rival game's hash covers these as well
 // (sim-core rules.ts).
 
-/** DRAFT: the aquifer a rival game shares. Its peak sustained increment, aB/4, is 100 a day. */
+/** Approved (Phase 8 Task 4): the aquifer a rival game shares. Its peak sustained increment, aB/4, is 100 a day. */
 export const AQUIFER: StockRule = { commodity: 'water', opening: units(6000), capacity: units(8000), regrowth: 50 };
 
 /**
@@ -20,7 +20,7 @@ export const AQUIFER_FLOOR = 250;
 /** A rival game's stocks: the island's and the shared aquifer. */
 export const RIVAL_STOCK_NAMES: readonly Stock[] = ['fish', 'forest', 'aquifer'];
 
-/** DRAFT: the village upriver starts with 20 people, Aurel's 1,200 food, and asks the aquifer their daily need. */
+/** Approved: the village upriver starts with 20 people, Aurel's 1,200 food, and asks the aquifer their daily need. */
 export const RIVAL_START = { people: 20, food: units(1200), waterRequest: units(20) } as const;
 
 /** TDD M12's genes, each at the middle of [0, 1]: the rival a game starts with. */
@@ -29,7 +29,7 @@ export const NEUTRAL_GENES: Genes = {
 };
 
 /**
- * Phase 8 decision 5, DRAFT for the designer's review: the rival's monthly model. Shares are in thousandths.
+ * Phase 8 decision 5, approved by the designer after the Phase 9 rival sweep: the rival's monthly model. Shares are in thousandths.
  * - Labor: `workShare` of its people work. Of them, `farmBase` + `farmGene` × farming + `riskGene` × (1 − risk) farm.
  * - Each farmer grows `yieldPerWorker` a day (milliunits), times the island's weather, times 1 + `automationBoost`
  *   × automation. Everyone needs one food and one water a day.
@@ -47,7 +47,7 @@ export const RIVAL_MODEL = {
   leaveBelow: 900, birthHappiness: 800, birthStoreMonths: 2, storeMonths: 12, peopleCap: 40, researchRate: 250, tradeRate: 200,
 } as const;
 
-/** Decision 3, DRAFT: a side that conserves draws its need of the aquifer; one that extracts, this share of it. */
+/** Decision 3, approved: a side that conserves draws its need of the aquifer; one that extracts, this share of it. */
 export const EXTRACT_SHARE = 1500;
 
 /**
@@ -73,7 +73,7 @@ export const SPENDING_GENES: readonly GeneName[] = ['research', 'trade', 'farmin
  * TDD M12, with the Phase 8 decision 6 readings: every five years, 16 variants on 8 training seeds over ten years; two
  * elites, tournaments of three, uniform crossover, 10% per-gene mutation by ±0.05; weights .40/.25/.20/.15 for survival,
  * welfare, ecology and output; adopt on a mean held-out gain above .02 without worse survival. Thousandths throughout.
- * `firstSpread` (DRAFT) is the first pool: the incumbent and 15 variants with every gene moved by ±0.05.
+ * `firstSpread` (approved) is the first pool: the incumbent and 15 variants with every gene moved by ±0.05.
  */
 export const M12 = {
   everyYears: 5, variants: 16, trainingSeeds: 8, heldOutSeeds: 8, years: 10, elites: 2, tournament: 3,

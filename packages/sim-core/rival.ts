@@ -11,7 +11,7 @@ import { population } from './people.ts';
 import { isDrySeason } from './view.ts';
 
 // Phase 8 Task 4 (decision 5): the village upriver as a small monthly model, driven by its genes and by the public
-// view alone (decision 7). Its numbers are DRAFT (content/rival.ts) until reviewed.
+// view alone (decision 7). Its numbers (content/rival.ts) are approved.
 
 export { NEUTRAL_GENES };
 

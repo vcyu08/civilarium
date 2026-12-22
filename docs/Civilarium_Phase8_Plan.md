@@ -142,10 +142,11 @@ None of these block Phase 8.
 - Your choice is a replayed command, and a skipped review keeps last year's choice.
 - Conserving and extracting move the water as decision 3 says.
 
-### 4. The rival model
+### 4. The rival model ✅
 **Done when:**
 - The rival advances monthly from its genes and the public view.
 - Its numbers are reviewed by you (DRAFT until then).
+- *Approved after the Phase 9 rival sweep: the numbers as they stand, plus a 25% aquifer floor and spoilage of the rival's food beyond 12 months of need.*
 - It lives at least 20 years under a fixed, neutral strategy on Aurel.
 
 ### 5. M12 strategy search ✅
