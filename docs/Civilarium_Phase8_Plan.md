@@ -1,6 +1,6 @@
 # Civilarium: Phase 8 build plan (Rivals)
 
-**Draft for your approval.** This plan covers TDD section 12, Phase 8 only. I write the Phase 9 plan once every item in the exit checklist below passes.
+**Approved, with every recommended decision. M06 (decision 9) was left unanswered, so it takes the smaller reading: rival games only.** This plan covers TDD section 12, Phase 8 only. I write the Phase 9 plan once every item in the exit checklist below passes.
 
 **Phase 8 goal:** a second community shares the island's water with you.
 - Once a year you and the rival each choose to conserve or extract. Each side remembers how the other behaved.
