@@ -34,6 +34,8 @@ function resourceFactor(recipe: Recipe, share: number): number {
 }
 
 export const isDry = (day: GameDay): boolean => day >= drySeason.firstDay && day <= drySeason.lastDay;
+/** The island's dry season, for readers outside the rules (Phase 6 Task 12). */
+export const DRY_SEASON: { readonly firstDay: number; readonly lastDay: number } = { firstDay: drySeason.firstDay, lastDay: drySeason.lastDay };
 
 /**
  * M02's A in thousandths: (1 + terrain bonuses) × weather, rounded down once. A river-front farm in the dry season

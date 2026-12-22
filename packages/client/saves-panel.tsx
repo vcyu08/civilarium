@@ -29,13 +29,15 @@ interface Props {
   /** Phase 6 Task 9: a save to a file, and a file back to a save. */
   readonly onExport: (place: Place) => void;
   readonly onImport: (text: string) => void;
+  /** Phase 6 Task 12: only in a playtest the player agreed to record. */
+  readonly onExportSummary?: () => void;
   readonly children?: ReactNode;
 }
 
 const keyOf = (entry: SaveEntry): string => `${entry.branchId}:${entry.slot}`;
 
 /** Bookmarks and autosaves by lineage (Phase 6 Task 4): plain nested lists and headings, every action a button. */
-export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, onExport, onImport, children }: Props) {
+export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, onExport, onImport, onExportSummary, children }: Props) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
   const submit = (): void => {
@@ -106,6 +108,11 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, pic
         />
       </label>
       <p>Choosing a file opens it at once, as a branch of its own. Nothing here is replaced.</p>
+      {onExportSummary && <>
+        <h2>Playtest session</h2>
+        <p>The summary you agreed to keep. It stays on this device until you export it.</p>
+        <Button onClick={onExportSummary}>Export the session summary</Button>
+      </>}
       <h2>Compare two futures</h2>
       <p>Pick two saves with Compare. They are lined up at the last day both reached.</p>
       <Button disabled={picked.length !== 2} onClick={onCompare}>Compare the two</Button>

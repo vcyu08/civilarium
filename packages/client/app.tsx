@@ -23,6 +23,8 @@ import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Place } from './saves-panel.tsx';
 import { ComparisonView } from './comparison-view.tsx';
 import { download } from './download.ts';
+import { SUMMARY_KEY } from './playtest.ts';
+import type { Recorder } from './playtest.ts';
 import { historyBookmarks } from './save-tree.ts';
 import type { Preview } from './scene.ts';
 import { TilePanel } from './tile-panel.tsx';
@@ -61,7 +63,11 @@ const selectedIn = (world: World, mode: Mode, cursor: TileId | null): TileId[] =
 const byKeyboard = (event: { readonly detail: number }): boolean => event.detail === 0;
 
 /** `database` names where saves are kept, so a test can bring its own. */
-export function App({ database, opening }: { readonly database?: string; readonly opening?: 'greybox' }) {
+export function App({ database, opening, recorder }: {
+  readonly database?: string; readonly opening?: 'greybox';
+  /** Phase 6 Task 12: the playtest's session summary, kept only with consent. */
+  readonly recorder?: Recorder | null;
+}) {
   const link = useRef<SimLink | null>(null);
   const [world, setWorld] = useState<World | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -81,6 +87,26 @@ export function App({ database, opening }: { readonly database?: string; readonl
   const lastSpeed = useRef<Speed>(1);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [startingOver, setStartingOver] = useState(false);
+  // Phase 6 Task 12: with consent, every input and world change goes into the summary, kept on this device only.
+  useEffect(() => {
+    if (!recorder) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener('pointerdown', (event) => {
+      const kind = event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse';
+      recorder.input(performance.now(), kind);
+    }, { signal, capture: true });
+    document.addEventListener('keydown', () => { recorder.input(performance.now(), 'keyboard'); }, { signal, capture: true });
+    return () => { controller.abort(); };
+  }, [recorder]);
+  const kept = useRef('');
+  useEffect(() => {
+    if (!recorder || !world) return;
+    const now = performance.now();
+    recorder.world(world, now);
+    const text = JSON.stringify(recorder.summary(now));
+    if (text !== kept.current) { kept.current = text; localStorage.setItem(SUMMARY_KEY, text); }
+  }, [recorder, world]);
   /** Phase 6 Task 8: set while a save from other rules is open, with where it is kept. */
   const [readOnly, setReadOnly] = useState<{ readonly rulesVersion: string; readonly branchId: string; readonly slot: number } | null>(null);
   const [picked, setPicked] = useState<readonly Place[]>([]);
@@ -336,7 +362,8 @@ export function App({ database, opening }: { readonly database?: string; readonl
               {mode.kind === 'saves' && (
                 <SavesPanel
                   entries={entries} lineage={lineage} onOpen={goBack}
-                  onBookmark={(name) => { link.current?.bookmark(name); link.current?.listSaves(); }}
+                  onBookmark={(name) => { recorder?.bookmark(); link.current?.bookmark(name); link.current?.listSaves(); }}
+                  {...(recorder ? { onExportSummary: () => { download('civilarium-playtest-summary.json', JSON.stringify(recorder.summary(performance.now()), null, 2)); } } : {})}
                   onDelete={({ branchId, slot }) => {
                     setPicked((now) => now.filter((p) => p.branchId !== branchId || p.slot !== slot));
                     link.current?.deleteSave(branchId, slot);
