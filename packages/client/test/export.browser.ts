@@ -21,7 +21,7 @@ test('Export names the save, and a chosen file is imported as its text', async (
     entries: [{ branchId: 'main', slot: 2, tick: 1800 as never, name: null, card, problem: null, otherRules: null }],
     lineage: { branches: [], current: 'main' }, picked: [], onPick: () => undefined, onCompare: () => undefined,
     onOpen: () => undefined, onBookmark: () => undefined, onDelete: () => undefined,
-    onExport: (place: unknown) => { exported.push(place); }, onImport: (text: string) => { imported.push(text); },
+    onExport: (place: unknown) => { exported.push(place); }, onForecast: () => undefined, onImport: (text: string) => { imported.push(text); },
   }));
   await expect.poll(() => page.querySelector('[aria-label="Export Day 451"]')).not.toBeNull();
   page.querySelector<HTMLElement>('[aria-label="Export Day 451"]')?.focus();

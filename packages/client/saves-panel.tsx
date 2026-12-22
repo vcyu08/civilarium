@@ -28,6 +28,8 @@ interface Props {
   readonly onCompare: () => void;
   /** Phase 6 Task 9: a save to a file, and a file back to a save. */
   readonly onExport: (place: Place) => void;
+  /** Phase 7 Task 7: start a forecast from this save. */
+  readonly onForecast: (place: Place, label: string) => void;
   readonly onImport: (text: string) => void;
   /** Phase 6 Task 12: only in a playtest the player agreed to record. */
   readonly onExportSummary?: () => void;
@@ -37,7 +39,7 @@ interface Props {
 const keyOf = (entry: SaveEntry): string => `${entry.branchId}:${entry.slot}`;
 
 /** Bookmarks and autosaves by lineage (Phase 6 Task 4): plain nested lists and headings, every action a button. */
-export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, onExport, onImport, onExportSummary, children }: Props) {
+export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, picked, onPick, onCompare, onExport, onForecast, onImport, onExportSummary, children }: Props) {
   const [name, setName] = useState('');
   const [asking, setAsking] = useState<string | null>(null);
   const submit = (): void => {
@@ -66,6 +68,9 @@ export function SavesPanel({ entries, lineage, onOpen, onBookmark, onDelete, pic
               aria-pressed={picked.some((p) => p.branchId === entry.branchId && p.slot === entry.slot)}
               onClick={() => { onPick({ branchId: entry.branchId, slot: entry.slot }); }}
             >Compare</Button>
+          )}
+          {entry.problem === null && entry.otherRules === null && (
+            <Button className="forecast-from" aria-label={`Forecast from ${label}`} onClick={() => { onForecast({ branchId: entry.branchId, slot: entry.slot }, label); }}>Forecast</Button>
           )}
           <Button className="export" aria-label={`Export ${label}`} onClick={() => { onExport({ branchId: entry.branchId, slot: entry.slot }); }}>Export</Button>
           <Button className="delete" aria-label={`Delete ${label}`} onClick={() => { setAsking(keyOf(entry)); }}>Delete</Button>

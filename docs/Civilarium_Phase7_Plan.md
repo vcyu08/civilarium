@@ -137,7 +137,7 @@ None of these block Phase 7.
 - Failed presets are disabled in the interface.
 - Horizons beyond ten years are labeled "exploratory".
 
-### 7. Forecasts in the interface, and "Compare two futures" step 5
+### 7. Forecasts in the interface, and "Compare two futures" step 5 ✅
 **Done when:**
 - From a save you choose plans, paths and horizon.
 - You see the report from decision 5, with progress and cancel, by keyboard alone.

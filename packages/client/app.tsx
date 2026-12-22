@@ -1,6 +1,6 @@
 import type { Branch, CitizenId, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openSimulation, vacancies } from '@civilarium/runtime/messages';
-import type { Comparison, SaveEntry } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, canonicalText, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
@@ -22,6 +22,8 @@ import { ResearchPanel } from './research-panel.tsx';
 import { SavesPanel, whenText } from './saves-panel.tsx';
 import type { Place } from './saves-panel.tsx';
 import { ComparisonView } from './comparison-view.tsx';
+import { ForecastView } from './forecast-view.tsx';
+import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
 import { SUMMARY_KEY } from './playtest.ts';
 import type { Recorder } from './playtest.ts';
@@ -113,6 +115,32 @@ export function App({ database, opening, recorder }: {
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [progress, setProgress] = useState<{ readonly jobId: number; readonly done: number; readonly total: number; readonly canceled?: true } | null>(null);
   const job = useRef(0);
+  // Phase 7 Task 7: the lab worker, opened at the first forecast, and what it is doing.
+  const lab = useRef<LabLink | null>(null);
+  const [forecastFrom, setForecastFrom] = useState<{ readonly place: Place; readonly label: string } | null>(null);
+  const [forecastRun, setForecastRun] = useState<ForecastRun | null>(null);
+  const [forecastProgress, setForecastProgress] = useState<{ readonly done: number; readonly total: number; readonly canceled?: true } | null>(null);
+  const forecastJob = useRef(0);
+  /** Decision 1: each save numbers its forecasts, so the first from a save always has the same seed. */
+  const forecastNumbers = useRef(new Map<string, number>());
+  useEffect(() => () => { lab.current?.close(); lab.current = null; }, [database]);
+  const startForecast = (place: Place, choice: ForecastChoice): void => {
+    lab.current ??= openLab((packet) => {
+      if (packet.type === 'Fault') {
+        if (packet.jobId === forecastJob.current || packet.jobId === -1) { setForecastProgress(null); setRefusal(`The forecast could not run: ${packet.message}.`); }
+        return;
+      }
+      if (packet.type === 'Progress') { if (packet.jobId === forecastJob.current) setForecastProgress(packet); return; }
+      if (packet.run.jobId === forecastJob.current) setForecastRun(packet.run);
+    }, database);
+    const key = `${place.branchId}:${place.slot}`;
+    const forecastNumber = (forecastNumbers.current.get(key) ?? 0) + 1;
+    forecastNumbers.current.set(key, forecastNumber);
+    forecastJob.current += 1;
+    setForecastRun(null);
+    setForecastProgress({ done: 0, total: choice.paths });
+    lab.current.send({ type: 'Forecast', jobId: forecastJob.current, place, forecastNumber, ...choice });
+  };
   const [lineage, setLineage] = useState<{ readonly branches: readonly Branch[]; readonly current: string } | null>(null);
   /** The player has asked for an earlier save, and it is still loading. */
   const goingBack = useRef(false);
@@ -370,6 +398,11 @@ export function App({ database, opening, recorder }: {
                   }}
                   picked={picked}
                   onExport={(place) => { link.current?.exportSave(place); }}
+                  onForecast={(place, label) => {
+                    setForecastFrom({ place, label });
+                    setForecastRun(null);
+                    setForecastProgress(null);
+                  }}
                   onImport={(text) => { link.current?.importSave(text); }}
                   onPick={(place) => {
                     setPicked((now) => (now.some((p) => p.branchId === place.branchId && p.slot === place.slot)
@@ -385,6 +418,13 @@ export function App({ database, opening, recorder }: {
                   }}
                 >
                   <ComparisonView comparison={comparison} progress={progress} onCancel={() => { link.current?.cancelJob(job.current); }} />
+                  {forecastFrom && (
+                    <ForecastView
+                      from={forecastFrom.label} progress={forecastProgress} run={forecastRun}
+                      onStart={(choice) => { startForecast(forecastFrom.place, choice); }}
+                      onCancel={() => { lab.current?.send({ type: 'CancelJob', jobId: forecastJob.current }); }}
+                    />
+                  )}
                 </SavesPanel>
               )}
               {mode.kind === 'jobs' && <JobBoard world={world} onCommand={send} />}

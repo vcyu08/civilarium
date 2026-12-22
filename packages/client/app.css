@@ -82,6 +82,14 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 .confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .confirm p { flex-basis: 100%; margin: 0; }
 .danger { background: #8f2a21; color: #fff; }
+/* Phase 7 Task 7: a forecast's choices, one radio group each, every option a 44-pixel row. */
+.forecast-form { display: grid; gap: 0.75rem; }
+.forecast-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0.25rem; min-width: 0; }
+.forecast-form legend { font-weight: 600; padding: 0; }
+.forecast-form label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.forecast-form input[type='radio'] { min-height: 0; width: 1.25rem; height: 1.25rem; flex: none; }
+.forecast-form label.off { color: var(--ink-soft); }
+.exploratory { font-weight: 600; }
 /* Phase 6 Task 12: the playtest's consent screen, the only thing on screen until it is answered. */
 .consent-page { display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
 .consent { display: grid; gap: 0.75rem; max-width: 32rem; background: var(--cream); color: var(--ink); border-radius: 12px; padding: 1.25rem; }
