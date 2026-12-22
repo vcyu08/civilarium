@@ -143,3 +143,10 @@ test('at month close a worker moves for a better job when the gain beats the swi
   expect(jobOf(world, 'Joss')).toBe('farm');
   expect(named(world, 'Corin').lastChoiceTick).toBe(tick(firstTickOfDay(gameDay(30)) + 3));
 });
+
+// Phase 5 Task 11 revision R2, approved by the designer: the well's benefits equal the farm's, so an island's only well
+// is no longer a job every farmer scores below their own.
+test('the well scores as the farm does on every benefit', () => {
+  expect(JOB_BENEFITS.well).toEqual(JOB_BENEFITS.farm);
+  expect(JOB_BENEFITS.well).toEqual({ security: 800, income: 500, learning: 200, relationships: 500, creativity: 200 });
+});

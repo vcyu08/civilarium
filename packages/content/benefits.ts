@@ -14,7 +14,9 @@ const b = (security: number, income: number, learning: number, relationships: nu
 export const JOB_BENEFITS: Readonly<Record<JobType | 'study' | 'none', Record<Benefit, number>>> = {
   farm: b(800, 500, 200, 500, 200),
   dock: b(500, 500, 300, 400, 300),
-  well: b(700, 500, 100, 300, 100),
+  // Phase 5 revision R2 (designer's approval): equal to the farm, which was above it on every benefit, so no farmer
+  // ever moved to an empty well and 84 of 300 swept islands ran dry.
+  well: b(800, 500, 200, 500, 200),
   lumberCamp: b(500, 500, 300, 400, 300),
   quarry: b(500, 500, 200, 300, 200),
   hall: b(600, 500, 400, 600, 600),
