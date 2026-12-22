@@ -1,6 +1,6 @@
 # Civilarium: Phase 9 build plan (Release)
 
-**Draft, awaiting your approval.** This plan covers TDD section 12, Phase 9 only. Phase 9 is the TDD's last phase, so once its exit checklist passes I write a release report instead of another plan.
+**Approved, with every recommended decision:** the campaign is a chain of settlements on one island (decision 1), and every mouse action has a keyboard equivalent (decision 4). This plan covers TDD section 12, Phase 9 only. Phase 9 is the TDD's last phase, so once its exit checklist passes I write a release report instead of another plan.
 
 **Phase 9 goal:** a release you can hand to someone. It runs offline, it is measured, its rules are frozen, its limits are published, and you have what you need to decide how to package it.
 
