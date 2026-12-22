@@ -153,7 +153,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - With Archives, every discovery carries over. Without it, none do.
 - A fixture replays a two-settlement campaign to the same hashes.
 
-### 4. Sound
+### 4. Sound ✅
 **Done when:**
 - The bell and the ambience play, with captions.
 - The sliders and mute work and are saved.

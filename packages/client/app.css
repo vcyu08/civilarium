@@ -108,6 +108,15 @@ dd { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;
 /* In the flow under the strip, not fixed: a fixed box could cover a focused control (WCAG 2.4.11). */
 .read-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.5rem 0.75rem; }
 .read-only p { flex: 1 1 16rem; }
+/* Phase 9 Task 4: a warning bell's caption, above the strip and in the flow, so it never covers a control. */
+.caption { display: flex; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.4rem 0.75rem; }
+.caption p { flex: 1 1 auto; min-width: 0; }
+.caption button { background: none; color: inherit; padding: 0 0.5rem; font-size: 1.4rem; }
+.caption button:focus-visible { outline-color: var(--ink); }
+/* The sound settings: each slider on its own line, label above at narrow widths. */
+.settings { border: 0; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; min-width: 0; }
+.settings legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
+.settings output { min-width: 3rem; text-align: right; }
 /* Phase 6 Task 5: A is solid ink, B dashed teal, so the two lines differ by more than colour. */
 .comparison table { border-collapse: collapse; width: 100%; }
 .comparison th, .comparison td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--line); }

@@ -16,6 +16,7 @@ const strip = (world: World) => textOf(renderToStaticMarkup(createElement(TopStr
   world, speed: null, lag: 0, warning: null, foodOpen: false, savesOpen: false, onSaves: () => undefined, onFood: () => undefined, onSpeed: () => undefined,
   pinned: null, onFind: () => undefined, jobsOpen: false, onJobs: () => undefined,
   researchOpen: false, onResearch: () => undefined, budgetOpen: false, onBudget: () => undefined, chronicleOpen: false, onChronicle: () => undefined, laboratoryOpen: false, onLaboratory: () => undefined, waterOpen: false, onWater: () => undefined, hasRival: false, rivalOpen: false, onRival: () => undefined,
+  settingsOpen: false, onSettings: () => undefined,
 })));
 
 test('A02 in the inspector: with a dock, the food left is what the headless run reports', () => {

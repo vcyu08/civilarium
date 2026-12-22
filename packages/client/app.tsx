@@ -1,5 +1,5 @@
 import type { Branch, CitizenId, Founding, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, canonicalText, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, canonicalText, dryOutlook, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, Opening, SettlementRead, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -41,6 +41,11 @@ import { dryWarning, TopStrip } from './top-strip.tsx';
 import { useKeys } from './keys.ts';
 import { buildingNames, refusalText, workNames } from './words.ts';
 import { activeProfile } from './profile.ts';
+import { SettingsPanel } from './settings-panel.tsx';
+import { loadSettings, saveSettings } from './settings.ts';
+import type { Settings } from './settings.ts';
+import { playing, SoundEngine } from './sound.ts';
+import { mix, soundscape } from './sound-plan.ts';
 
 const SEED = 'aurel';
 
@@ -51,7 +56,7 @@ interface Problem {
 }
 
 /** Panels that are not about a place on the map. */
-const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory', 'rival', 'campaign']);
+const OFF_MAP: ReadonlySet<Mode['kind']> = new Set(['food', 'water', 'saves', 'jobs', 'research', 'budget', 'chronicle', 'laboratory', 'rival', 'campaign', 'settings']);
 
 function previewOf(world: World, mode: Mode): Preview | null {
   const draft = draftOf(world, mode);
@@ -109,6 +114,16 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   const lastSpeed = useRef<Speed>(1);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [startingOver, setStartingOver] = useState(false);
+  /** Phase 9 Task 4: the settings, kept on this device, and the sound, started at the first press of Play. */
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(localStorage));
+  const sound = useRef<SoundEngine | null>(null);
+  const [caption, setCaption] = useState<string | null>(null);
+  useEffect(() => () => { sound.current?.close(); sound.current = null; playing.engine = null; }, []);
+  /** A warning bell, and its caption, shown whether or not sound is on (decision 3). */
+  const ring = useCallback((words: string) => {
+    sound.current?.bell();
+    setCaption(words);
+  }, []);
   // Phase 6 Task 12: with consent, every input and world change goes into the summary, kept on this device only.
   useEffect(() => {
     if (!recorder) return undefined;
@@ -190,6 +205,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
           setSpeed(null);
           setMode({ kind: 'water' });
           setSaid('The year is closing. The island is paused for the water review: choose, then play on.');
+          ring('The year is closing. The water review waits for your choice.');
           return;
         case 'Ready':
           // GDD section 02: a game starts paused, and so does a loaded one. Its save has just been made or read.
@@ -266,6 +282,11 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   const changeSpeed = (next: Speed | null): void => {
     if (next === null) pauseAndSave();
     else {
+      // Browsers allow sound only after the player does something; pressing Play is the first such thing.
+      if (!sound.current && typeof AudioContext !== 'undefined') {
+        sound.current = new SoundEngine();
+        playing.engine = sound.current;
+      }
       if (mode.kind === 'saves') close();
       link.current?.setSpeed(next);
       lastSpeed.current = next;
@@ -339,16 +360,28 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
     if (!last) return;
     const lines = announce(world, last.events);
     if (now.dry && !last.dry) lines.push(dryWarning(world) ?? '');
+    // Phase 9 Task 4: the warnings among them ring the bell, once each, with a caption.
+    const bells: string[] = [];
+    if (now.dry && !last.dry) bells.push(`The dry season starts in ${dryOutlook(world)?.daysUntil ?? 30} days.`);
     // Phase 9 Task 2: a campaign's settlement that ends is told how the campaign goes on.
     const ended = campaign ? endingOf(world) : null;
-    if (ended && ended.how !== last.ended) lines.push(`${ended.how === 'won' ? 'A victory is won' : 'The settlement has died out'}. The campaign can go on: settlement ${(campaign?.record.settlements.length ?? 0) + 1} can be founded from the Campaign panel.`);
+    if (ended && ended.how !== last.ended) {
+      lines.push(`${ended.how === 'won' ? 'A victory is won' : 'The settlement has died out'}. The campaign can go on: settlement ${(campaign?.record.settlements.length ?? 0) + 1} can be founded from the Campaign panel.`);
+      if (ended.how === 'died-out') bells.push('The settlement has died out.');
+    }
     if (last.shortages === 0 && now.shortages > 0) {
       pauseAndSave();
       const missed = world.shortages[0]?.commodity === 'water' ? 'water' : 'food';
       lines.push(`The village has gone without ${missed} for the first time. The island is paused.`);
+      bells.push(`The village has gone without ${missed}.`);
     }
     if (lines.length > 0) setSaid(lines.join(' '));
-  }, [world, pauseAndSave, campaign]);
+    if (bells.length > 0) ring(bells.join(' '));
+  }, [world, pauseAndSave, campaign, ring]);
+  // The ambience follows the speed and the season; the sliders and the mute apply at once.
+  useEffect(() => {
+    if (world) sound.current?.set(mix(settings, soundscape(world, speed)));
+  }, [world, speed, settings]);
   /** The greybox build's own two commands, each sent once (PHASE-2, GDD section 08). */
   const greybox = useRef(opening === 'greybox' ? new Set<string>() : null);
   useEffect(() => {
@@ -375,6 +408,14 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   const panelOpen = mode.kind !== 'look' || mode.tile !== null || listOpen;
   return (
     <main>
+      {caption !== null && (
+        // Phase 9 Task 4: the bell's caption, at the top of the screen for those who cannot hear it. The status
+        // region below says it aloud.
+        <section className="caption" aria-label="Caption">
+          <p><b>Warning bell.</b> {caption}</p>
+          <Button aria-label="Dismiss the caption" onClick={() => { setCaption(null); }}>×</Button>
+        </section>
+      )}
       {world && (
         <>
           <TopStrip
@@ -392,6 +433,8 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
             onBudget={(event) => { if (mode.kind === 'budget') close(); else begin({ kind: 'budget' }, event); }}
             waterOpen={mode.kind === 'water'}
             onWater={(event) => { if (mode.kind === 'water') close(); else begin({ kind: 'water' }, event); }}
+            settingsOpen={mode.kind === 'settings'}
+            onSettings={(event) => { if (mode.kind === 'settings') close(); else begin({ kind: 'settings' }, event); }}
             hasCampaign={campaign !== undefined}
             campaignOpen={mode.kind === 'campaign'}
             onCampaign={(event) => { if (mode.kind === 'campaign') close(); else begin({ kind: 'campaign' }, event); }}
@@ -435,6 +478,12 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'water' && <WaterPanel world={world} onCommand={send} />}
               {mode.kind === 'rival' && <RivalPanel world={world} />}
+              {mode.kind === 'settings' && (
+                <SettingsPanel
+                  settings={settings} started={sound.current !== null}
+                  onChange={(next) => { setSettings(next); saveSettings(localStorage, next); }}
+                />
+              )}
               {mode.kind === 'campaign' && campaign && (
                 <CampaignPanel
                   record={campaign.record} world={world} read={campaign.read}

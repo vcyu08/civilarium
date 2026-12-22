@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page as browserPage, userEvent } from 'vitest/browser';
-import { createVillage, stateHash } from '@civilarium/sim-core';
+import { firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
+import { createVillage, runUntil, stateHash } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
 import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
 import { makeSave } from '../../runtime/saves.ts';
 import { App } from '../app.tsx';
@@ -280,4 +282,24 @@ test('the campaign panel, its founding question and an earlier chronicle pass, w
   await press(/^Back to the campaign$/);
   fits(page.querySelector('.panel'), 'campaign panel at 320');
   audit(page, 'campaign panel at 320');
+});
+
+test('the sound settings and a bell caption pass, wide and at 320 pixels', { timeout: 60_000 }, async () => {
+  // Phase 9 Task 4: the end of day 330, so pressing Play brings the dry-season bell and its caption.
+  const world = createVillage('aurel');
+  runUntil(world, [], tick(firstTickOfDay(gameDay(331)) - 1), citizenRules);
+  const database = `audit-${crypto.randomUUID()}`;
+  await new IndexedDbShelf(database).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
+  const page = await mount(database);
+  await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
+  await userEvent.click(button(page, /Settings\s*sound/));
+  await userEvent.click(button(page, /^Play at 20 times speed$/));
+  await expect.poll(() => page.querySelector('.caption') !== null, { timeout: 15_000 }).toBe(true);
+  await userEvent.click(button(page, /^Pause$/));
+  audit(page, 'sound settings and caption');
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  fits(page.querySelector('.panel'), 'sound settings at 320');
+  fits(page.querySelector('.caption'), 'caption at 320');
+  audit(page, 'sound settings and caption at 320');
 });

@@ -42,6 +42,9 @@ interface Props {
   readonly hasCampaign?: boolean;
   readonly campaignOpen?: boolean;
   readonly onCampaign?: (event: MouseEvent<HTMLElement>) => void;
+  /** Phase 9 Task 4: the settings, with the sound. */
+  readonly settingsOpen: boolean;
+  readonly onSettings: (event: MouseEvent<HTMLElement>) => void;
   /** Phase 7 Task 8. */
   readonly laboratoryOpen: boolean;
   readonly onLaboratory: (event: MouseEvent<HTMLElement>) => void;
@@ -63,7 +66,7 @@ const LOW_DAYS = 5;
 export function TopStrip({
   world, speed, lag, warning, onExport, savesOpen, onSaves, foodOpen, onFood, onSpeed, pinned, onFind, jobsOpen, onJobs, researchOpen, onResearch, budgetOpen, onBudget,
   chronicleOpen, onChronicle, laboratoryOpen, onLaboratory, waterOpen, onWater, hasRival, rivalOpen, onRival,
-  hasCampaign = false, campaignOpen = false, onCampaign,
+  hasCampaign = false, campaignOpen = false, onCampaign, settingsOpen, onSettings,
 }: Props) {
   // Island proposals and, in a rival game, proposed houses (Phase 8 Task 8) both wait in the budget panel.
   const waiting = world.proposals.length + (world.development?.proposals.length ?? 0);
@@ -101,6 +104,9 @@ export function TopStrip({
         )}
         <Button className="reading" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
           <span>Laboratory</span> <b>records</b>
+        </Button>
+        <Button className="reading" aria-expanded={settingsOpen} onClick={onSettings}>
+          <span>Settings</span> <b>sound</b>
         </Button>
       </div>
       <div className="speeds" role="group" aria-label="Speed">
