@@ -2,11 +2,16 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
 // Headless Firefox cannot start WebGL on a Linux machine without a graphics card, so CI gives it a window on a virtual
-// display (xvfb-run), and the preference lets it use software graphics there.
+// display (xvfb-run), and the preference lets it use software graphics there. On CI, Firefox also kept sound suspended
+// after the click on Play (Phase 9 Task 11), so its autoplay blocking is turned off, as Chromium and WebKit run it.
 const firefox = {
   browser: 'firefox' as const,
   headless: process.env['CI'] === undefined,
-  provider: playwright({ launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } } }),
+  provider: playwright({
+    launchOptions: {
+      firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0, 'media.autoplay.block-webaudio': false },
+    },
+  }),
 };
 
 // TDD section 03: the simulation must agree on V8, SpiderMonkey and JavaScriptCore.

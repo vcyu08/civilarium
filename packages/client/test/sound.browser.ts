@@ -75,7 +75,9 @@ test('the dry season warning rings the bell once, with a caption on screen that 
   const database = `sound-${crypto.randomUUID()}`;
   await new IndexedDbShelf(database).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
   const shown = mount(database);
-  await press(shown, /^Play at 20 times speed$/);
+  // At 1x, not 20x: the first food shortage comes at the end of day 443, and at 20x a slow machine reached its warning
+  // before the poll saw this one (Phase 9 Task 11). At 1x it is nearly two minutes away.
+  await press(shown, /^Play at 1 times speed$/);
   await expect.poll(() => shown.querySelector('.caption')?.textContent ?? '', { timeout: 15_000 }).toContain('Warning bell. The dry season starts in 30 days.');
   expect(playing.engine?.heard.bells).toBe(1);
   // The same warning does not ring again as the days go on.

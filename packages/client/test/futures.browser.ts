@@ -55,14 +55,17 @@ async function arrowTo(name: RegExp): Promise<void> {
   throw new Error(`the arrow keys never reached ${String(name)}`);
 }
 /**
- * Plays at 20x until the day shown reaches `until`, then pauses with Space. The game pauses itself at the first
- * shortage (by design), so play is pressed again whenever it has stopped short.
+ * Plays at 20x until 40 days short of `until`, then at 5x until the day shown reaches it, then pauses with Space. At
+ * 20x a slow CI machine let the pause land 10 days late (Phase 9 Task 11); at 5x it lands within a day or two. The game
+ * pauses itself at the first shortage (by design), so play is pressed again whenever it has stopped short.
  */
+const SLOW_DAYS = 40;
 async function playTo(until: number): Promise<void> {
-  for (let tries = 0; tries < 5 && day() < until; tries += 1) {
-    await tabTo(/^Play at 20/);
+  for (let tries = 0; tries < 8 && day() < until; tries += 1) {
+    const fast = until - day() > SLOW_DAYS;
+    await tabTo(fast ? /^Play at 20 times/ : /^Play at 5 times/);
     await press('{Enter}');
-    await expect.poll(() => day() >= until || paused(), { timeout: 40_000 }).toBe(true);
+    await expect.poll(() => day() >= (fast ? until - SLOW_DAYS : until) || paused(), { timeout: 40_000 }).toBe(true);
   }
   expect(day()).toBeGreaterThanOrEqual(until);
   if (!paused()) await press(' ');

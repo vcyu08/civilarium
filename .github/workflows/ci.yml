@@ -5,7 +5,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Phase 9 Task 11: two runs were cancelled at 15 minutes with the browser suite still going.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -23,3 +24,17 @@ jobs:
       - run: xvfb-run --auto-servernum pnpm test:browsers
       # Phase 9 Task 7: the built game loads and plays offline, and a new build replaces the cached one.
       - run: xvfb-run --auto-servernum pnpm test:offline
+  # Phase 9 Task 11: the same browser suite under touch emulation, beside the desktop run.
+  touch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: xvfb-run --auto-servernum pnpm test:touch

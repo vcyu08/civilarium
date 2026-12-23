@@ -137,19 +137,20 @@ test('going back opens an earlier save, and playing on from it gives the same fo
   const world = dockedStart();
   runUntil(world, [], end as World['tick'], citizenRules);
   const stored = `In store ${amount(balance(world, HALL, 'food'))} of`;
-  await expect.poll(() => page.querySelector('.panel')?.textContent).toContain(stored);
+  // Each wait below is on the worker; CI is slower than this Mac (Phase 9 Task 11).
+  await expect.poll(() => page.querySelector('.panel')?.textContent, { timeout: 10_000 }).toContain(stored);
 
   press(page, /^Day/);
   // The newest save is the one the pause made, wherever the pause landed; it is named exactly as stored.
-  await expect.poll(() => [...page.querySelectorAll('.saves .open')].map((b) => b.textContent)).toEqual([whenText(end as World['tick']), 'Day 361']);
+  await expect.poll(() => [...page.querySelectorAll('.saves .open')].map((b) => b.textContent), { timeout: 10_000 }).toEqual([whenText(end as World['tick']), 'Day 361']);
   [...page.querySelectorAll<HTMLElement>('.saves .open')].at(-1)?.click();
-  await expect.poll(() => day(page)).toBe(361);
+  await expect.poll(() => day(page), { timeout: 10_000 }).toBe(361);
   expect(page.querySelector('.panel')).toBeNull();
   expect(page.querySelector('[aria-label="Pause"]')?.getAttribute('aria-pressed')).toBe('true');
   expect(await ticks()).toEqual(saved);
   // The first save was not used up, so it can be opened again.
   press(page, /^Day/);
-  await expect.poll(() => page.querySelectorAll('.saves .open').length).toBe(2);
+  await expect.poll(() => page.querySelectorAll('.saves .open').length, { timeout: 10_000 }).toBe(2);
 });
 
 // Phase 6 Task 4: starting over deletes every save, so it asks first, and Keep leaves them all.

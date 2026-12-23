@@ -13,6 +13,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:browsers": "vitest run --config vitest.browser.config.ts",
+    "test:touch": "vitest run --config vitest.touch.config.ts",
     "test:offline": "node tools/offline/run.ts",
     "check:safari": "vite tools/browser-check --host 127.0.0.1",
     "fixtures": "node tools/headless/run.ts",
