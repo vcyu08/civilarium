@@ -60,7 +60,7 @@ async function apply(condition: Condition | null): Promise<void> {
     document.head.append(style);
   }
   await browserPage.viewport(width, height);
-  await expect.poll(() => window.innerWidth).toBe(width);
+  await expect.poll(() => [window.innerWidth, window.innerHeight]).toEqual([width, height]);
   await new Promise((done) => { requestAnimationFrame(() => { requestAnimationFrame(done); }); });
 }
 
@@ -234,9 +234,15 @@ test('on a narrow screen the bottom sheet never covers a focused control', { tim
       const focused = document.activeElement;
       if (!focused || focused === document.body || seen.has(focused)) break;
       seen.add(focused);
-      const box = focused.getBoundingClientRect();
-      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      expect(top !== null && (focused === top || focused.contains(top)), `${condition.name}: ${nameOf(focused)} is covered by ${top?.tagName.toLowerCase()}.${top?.className} at ${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}×${Math.round(box.height)}`).toBe(true);
+      // WebKit on CI scrolled the focused control into view a frame or more after Tab (Phase 9 Task 11), so this waits
+      // for it; a control the sheet covers is still covered when the wait ends.
+      // The poll gives '' once the control shows its middle, or else what covers it.
+      await expect.poll(() => {
+        const box = focused.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return top !== null && (focused === top || focused.contains(top)) ? ''
+          : `${condition.name}: ${nameOf(focused)} is covered by ${top?.tagName.toLowerCase()}.${top?.className} at ${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}×${Math.round(box.height)}`;
+      }).toBe('');
     }
     expect(seen.size, `${condition.name}: controls reached`).toBeGreaterThan(10);
     expect([...seen].some((e) => e.closest('.tray')), `${condition.name}: the tray is reached`).toBe(true);
