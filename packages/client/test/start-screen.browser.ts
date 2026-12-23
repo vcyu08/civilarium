@@ -4,6 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
 import { page as browserPage, userEvent } from 'vitest/browser';
 import { KNOWN_LIMITS } from '../known-limits.ts';
+import { DEFAULT_SETTINGS, SETTINGS_KEY, settingsText } from '../settings.ts';
 import { Shell } from '../start-screen.tsx';
 import { audit } from './audit.ts';
 
@@ -11,7 +12,7 @@ import { audit } from './audit.ts';
 
 let root: Root | null = null;
 let page: HTMLElement | null = null;
-afterEach(() => { root?.unmount(); page?.remove(); root = null; page = null; });
+afterEach(() => { root?.unmount(); page?.remove(); root = null; page = null; localStorage.removeItem(SETTINGS_KEY); });
 
 function mount(): HTMLElement {
   page = document.createElement('div');
@@ -46,6 +47,23 @@ test('by keyboard: the rival game opens with the village upriver, and the saves 
   await expect.poll(() => shown.querySelector('h1')?.textContent).toBe('Civilarium');
   // Focus returns to the game just left.
   expect(document.activeElement).toBe(buttons(shown)[1]);
+});
+
+// Phase 9 Task 5 (decision 4), from the Phase 9 review: the games move with the keys chosen for the list of cells,
+// so no key on this screen is fixed.
+test('the games move with the keys chosen for the next and previous cell', async () => {
+  localStorage.setItem(SETTINGS_KEY, settingsText({ ...DEFAULT_SETTINGS, keys: { ...DEFAULT_SETTINGS.keys, cellNext: 'j', cellPrevious: 'k', cellLast: 'l' } }));
+  const shown = mount();
+  await expect.poll(() => buttons(shown).length).toBe(3);
+  await userEvent.keyboard('j');
+  expect(document.activeElement).toBe(buttons(shown)[1]);
+  await userEvent.keyboard('k');
+  expect(document.activeElement).toBe(buttons(shown)[0]);
+  await userEvent.keyboard('l');
+  expect(document.activeElement).toBe(buttons(shown)[2]);
+  // The arrows are no one's now.
+  await userEvent.keyboard('{ArrowUp}');
+  expect(document.activeElement).toBe(buttons(shown)[2]);
 });
 
 test('by touch: the island opens without the village upriver', { timeout: 30_000 }, async () => {

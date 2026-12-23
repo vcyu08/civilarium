@@ -24,6 +24,13 @@ test('it lists what decision 10 asks for', () => {
   ]);
 });
 
+// Phase 9 decision 1: "The 10–50 hours come from replaying, not from new content, and the release notes say so."
+test('it says the long play comes from replaying, not from new content', () => {
+  const text = limitsMarkdown(KNOWN_LIMITS);
+  expect(text).toContain('10 to 50 hours');
+  expect(text).toContain('from replaying');
+});
+
 test('the markdown has a title, a heading for each section, its items and its table', () => {
   const text = limitsMarkdown([
     { heading: 'One', lines: ['A line.'], items: [{ lead: 'Lead.', text: 'Text.' }], table: { head: ['a', 'b'], rows: [['1', '2']] } },

@@ -150,7 +150,9 @@ test('residents die at month close exactly when their keyed draw is under the mo
   expect(peopleProblems(world)).toEqual([]);
 });
 
-test('ten years of the game rules keep every house within its beds and every record consistent', () => {
+// Ten simulated years take under a second on the test Mac but passed Vitest's 5-second limit once on CI's runner
+// (Phase 9 Task 12), so this test alone has 30 seconds.
+test('ten years of the game rules keep every house within its beds and every record consistent', { timeout: 30_000 }, () => {
   const world = createVillage('aurel');
   for (let month = 1; month <= 120; month++) {
     runUntil(world, [], tick(closeOf(30 * month) + 1), citizenRules);

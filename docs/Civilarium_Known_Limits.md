@@ -47,6 +47,8 @@ No document gave these numbers. They were drafted during development and approve
 
 The game is built and measured for 20 to 300 people. Aurel’s land and food hold far fewer: the 49-year profile ended with 24. The GDD’s stop at 300 people, with its notice, is not built, because no game has come near it.
 
+There is content for one island and three eras, a scenario of 20 to 30 minutes. The 10 to 50 hours of a campaign come from replaying, settlement after settlement, not from new content.
+
 ## The rival is a small model
 
 - **No citizens.** The village upriver is a handful of numbers updated each month: its people, food, knowledge and wealth. It has at most 40 people.

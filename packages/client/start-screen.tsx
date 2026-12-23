@@ -4,7 +4,9 @@ import { readSettlement } from '@civilarium/runtime/messages';
 import type { Opening } from '@civilarium/runtime/messages';
 import { App } from './app.tsx';
 import { Button } from './button.tsx';
+import { actionOf } from './key-map.ts';
 import { KnownLimits } from './known-limits-view.tsx';
+import { loadSettings } from './settings.ts';
 import { CAMPAIGN_DATABASE, CAMPAIGN_RECORD_KEY, currentSettlement, foundNext, loadCampaign, saveCampaign } from './campaign.ts';
 import type { CampaignRecord } from './campaign.ts';
 
@@ -30,14 +32,18 @@ export const GAMES: readonly Game[] = [
 export function StartScreen({ last, onChoose }: { readonly last: number; readonly onChoose: (index: number) => void }) {
   const list = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { list.current?.querySelectorAll('button')[last]?.focus(); }, [last]);
-  // The choices are one group: the arrow keys move between them, Tab leaves it.
+  // The choices are one group: the keys the player chose for the list of cells move between them (Phase 9 Task 5,
+  // decision 4: every keyboard action can be remapped), and Tab leaves it.
+  const [keys] = useState(() => loadSettings(localStorage).keys);
   const onKeyDown = (event: KeyboardEvent): void => {
-    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
+    const action = actionOf(keys, event);
     const all = [...(list.current?.querySelectorAll('button') ?? [])];
     const at = all.findIndex((b) => b === document.activeElement);
-    all[(at + step + all.length) % all.length]?.focus();
+    const to = action === 'cellNext' ? (at + 1) % all.length : action === 'cellPrevious' ? (at - 1 + all.length) % all.length
+      : action === 'cellFirst' ? 0 : action === 'cellLast' ? all.length - 1 : null;
+    if (to === null) return;
+    event.preventDefault();
+    all[to]?.focus();
   };
   return (
     <main className="start">

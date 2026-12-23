@@ -10,6 +10,8 @@ Civilarium 1.0 is a browser game. It runs offline once loaded, and its rules are
 - **With a rival upriver:** the island, sharing an aquifer with a village that learns.
 - **A campaign:** settlements in a chain on one island. Each new one lands among the last one's ruins, and keeps every discovery if the last one had Archives.
 
+There is content for one island and three eras, a scenario of 20 to 30 minutes. The 10 to 50 hours of a campaign come from replaying, settlement after settlement, not from new content.
+
 The start screen also shows the known limits. The same page is in `docs/Civilarium_Known_Limits.md`.
 
 To build it: `pnpm install`, then `pnpm build`. The game is in `packages/client/dist` and can be served from any static host. `pnpm exec vite preview` serves it locally.
