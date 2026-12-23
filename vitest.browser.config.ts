@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 // Headless Firefox cannot start WebGL on a Linux machine without a graphics card, so CI gives it a window on a virtual
 // display (xvfb-run), and the preference lets it use software graphics there. On CI, Firefox also kept sound suspended
-// after the click on Play (Phase 9 Task 11), so its autoplay blocking is turned off, as Chromium and WebKit run it.
+// after the click on Play (Phase 9 Task 11): its autoplay blocking is turned off here, and CI gives it a silent sound
+// device (ci.yml), which Chromium and WebKit do without.
 const firefox = {
   browser: 'firefox' as const,
   headless: process.env['CI'] === undefined,

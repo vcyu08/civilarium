@@ -62,12 +62,18 @@ test('the saves panel, its delete question, a comparison and a bookmark in the c
   await userEvent.click(button(page, /^Play at 20 times speed$/));
   await expect.poll(() => day(page), { timeout: 20_000 }).toBeGreaterThanOrEqual(33);
   await userEvent.click(button(page, /^Pause$/));
-  // The Day button is found by its name, which changes with the day, so the pause must have taken hold first: on CI
-  // the day moved on between finding the button and clicking it (Phase 9 Task 11).
+  // The Day button is found by its name, which changes with the day, so the day must have stopped first: on CI the
+  // day moved on between finding the button and clicking it, and after the pause showed, the screen still caught up
+  // with ticks the worker had already sent (Phase 9 Task 11). Wait until the day holds for half a second.
   await expect.poll(() => button(page, /^Pause$/).getAttribute('aria-pressed'), { timeout: 10_000 }).toBe('true');
-  const stopped = day(page);
-  await new Promise((resolve) => { setTimeout(resolve, 500); });
-  expect(day(page)).toBe(stopped);
+  let last = -1;
+  await expect.poll(async () => {
+    const before = day(page);
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+    const held = day(page) === before && before === last;
+    last = day(page);
+    return held;
+  }, { timeout: 10_000 }).toBe(true);
 
   await userEvent.click(button(page, /^\s*Day/));
   await expect.poll(() => page.querySelectorAll('.saves .open').length, { timeout: 5_000 }).toBeGreaterThanOrEqual(2);
