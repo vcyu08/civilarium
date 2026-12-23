@@ -2,6 +2,8 @@
 
 *Phase 9 Task 12 (decision 11). The decision is the designer's. Building either package needs new dependencies and toolchains, so nothing is added without approval.*
 
+**Decided:** option 1. Civilarium 1.0 is released in the browser only, and packaging is decided later. The iOS question waits with it.
+
 ## What the documents say
 
 - **TDD:** "Plan Capacitor and Tauri packaging only after browser performance and save portability pass."

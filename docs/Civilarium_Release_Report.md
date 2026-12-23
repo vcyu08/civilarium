@@ -1,0 +1,84 @@
+# Civilarium 1.0 — Release report
+
+*Phase 9, the TDD's last phase, is done. Every item on its exit checklist passes. This report takes the place of a Phase 10 plan.*
+
+## What is released
+
+Civilarium 1.0 is a browser game. It runs offline once loaded, and its rules are frozen at `phase-6.1`. The start screen offers three games:
+
+- **Aurel island:** twenty settlers, one island, three eras.
+- **With a rival upriver:** the island, sharing an aquifer with a village that learns.
+- **A campaign:** settlements in a chain on one island. Each new one lands among the last one's ruins, and keeps every discovery if the last one had Archives.
+
+The start screen also shows the known limits. The same page is in `docs/Civilarium_Known_Limits.md`.
+
+To build it: `pnpm install`, then `pnpm build`. The game is in `packages/client/dist` and can be served from any static host. `pnpm exec vite preview` serves it locally.
+
+## The exit checklist
+
+| Item | Evidence |
+|---|---|
+| The full suite passes on desktop and touch | Desktop: 1,944 browser tests pass in Chromium 161, Firefox 162 and WebKit 27.2. Touch: 648 pass under touch emulation. CI passed three times running (8873d1f, c787175, bf47286). |
+| Prior-version saves restore (A12) | Fixture A12 restores an island save made under the current rules and plays it on to the same state. It also opens a rival save made under earlier rules read-only and continues it under these rules. |
+| Known limits are published | On the start screen and in `docs/`, written from one source. A test keeps the two equal. |
+| The game loads and plays offline | `pnpm test:offline` passes in three engines. A new build replaces the cached one. |
+| Profiles of 15-minute sessions at 1× and 20× are logged | On the island and in the rival game, on the test Mac's GPU: 60 frames a second and p99 frame time 16.8 ms. Worker lag was 0 ticks at p95, peaking at 54 at 20×. Peak page memory was 136 MB and the largest save 27.6 MB. |
+| The content is frozen at a pinned rules hash | Every DRAFT was approved as it stood. A test pins the island, rival and campaign rules hashes. |
+| The packaging note is written and the decision is recorded | `docs/Civilarium_Packaging_Note.md`. Decided: browser only for 1.0, with packaging and iOS decided later. |
+| New screens and the earlier gaps pass the accessibility checklist | The automated audits pass in every new screen. They also pass at 200% zoom, with text spacing, at 320 pixels and in the narrow bottom sheet. |
+
+Also passing at release: 778 unit tests, all 19 headless fixtures (A01–A12, RV1–RV2 and C1 among them), the type check, the lint and the build.
+
+## Phase 9 in brief
+
+| Task | Commits |
+|---|---|
+| 1. The new-game screen | b500d54 |
+| 2. The campaign record | 70b12d4 |
+| 3. Ruins and Archives | 93ef33f |
+| 4. Sound | 84b7712 |
+| 5. Settings: remapping, high contrast and reduced motion | d410460 |
+| 6. The earlier accessibility gaps | 0633f5e |
+| 7. The offline build | 5432a39 |
+| 8. Prior-version saves (A12) | 43c5cd2, ceb8ede |
+| 9. Profiling | 44c2409 |
+| 10. Content freeze | 17362ca, 5f0fdba |
+| 11. The full suite, desktop and touch | 34b4f8a, 567b26c, 8ec00c3, 8873d1f, 1d130b6 |
+| 12. Known limits, the packaging note and the exit run | bc3bca4 and this report |
+
+Phase 8's rival model was approved during Phase 9, after a 96-run sweep (2a885a2, ecefe7d). It gained an aquifer floor at 25% and spoilage of the rival's food beyond 12 months of need.
+
+## Decisions made in Phase 9
+
+- **The campaign** is a chain of settlements on one island. Every mouse action has a keyboard equivalent.
+- **The rival's numbers** are approved as they stood, with the aquifer floor and food spoilage. A village loses at most one person a month.
+- **Save cards and the read-only banner** name the rules with the start of their hash, for example `phase-6.1 · 18f12767`.
+- **Fifteen DRAFTs** are approved as they stood. Edge capacity, M01's missing death effects and the stand-in look and sound are known limits.
+- **The rules version** stays `phase-6.1` for 1.0, so every earlier save stays playable.
+- **The GDD's stop at 300 people** is not built and is listed as a known limit. Aurel's beds and food keep it far below that.
+- **Packaging:** browser only for 1.0. Tauri, Capacitor and iOS are decided later.
+
+## Still the designer's
+
+These are not needed to release, and they are not done:
+
+- **The real touch device run:** a 15-minute profile at 1× and 20× on a midrange touch device, following `docs/Civilarium_Touch_Profile_Sheet.md`. The 30 frames a second touch target is unconfirmed until then.
+- **From Phases 6 and 7:**
+  - steps 1–4 and step 5 by hand;
+  - the audit review and the VoiceOver passes;
+  - the newcomer test on touch and desktop;
+  - whether to add axe-core.
+- **The Phase 6 accessibility checklist rows** can be brought up to date with Phase 9's results, with your approval.
+
+## What comes after 1.0
+
+Nothing is planned, because the TDD ends at Phase 9. These are open for whenever you want them:
+
+- packaging (Tauri for Steam, Capacitor for touch), and the free browser opening the GDD's pricing implies;
+- the Phase 9 "Out of scope" list: later eras, more than 300 people, the monthly cohort model, writing your own plan of play, the three views and sandbox branches, more rivals, generated islands, and real music and sound.
+
+## What I would watch
+
+- **Save size in long games:** about 27 MB after about 49 years at 20×. It loads quickly on the Mac, but no phone has tried it yet.
+- **CI's speed:** the desktop browser job takes 9–13 minutes of its 25.
+- **Firefox on CI** needs the silent sound device in `ci.yml`. If a later runner image changes, the sound test is the first that would show it.

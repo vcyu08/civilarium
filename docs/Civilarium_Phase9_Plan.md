@@ -192,7 +192,8 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - The CI waits are fixed so the suite passes on CI three times running.
 - The real touch device run is yours.
 
-### 12. Known limits, the packaging note and the exit run
+### 12. Known limits, the packaging note and the exit run ✅
+*Decided: 1.0 is released in the browser only, and packaging is decided later (option 1 of the packaging note); the iOS question waits with it. The GDD's stop at 300 people stays unbuilt, listed as a known limit.*
 **Done when:**
 - The known limits page is published, in the game and in `docs/`.
 - The packaging note is written.
@@ -226,5 +227,5 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 - [x] The game loads and plays offline
 - [x] Profiles of 15-minute sessions at 1× and 20× are logged
 - [x] The content is frozen at a pinned rules hash
-- [ ] The packaging note is written and the decision is recorded
+- [x] The packaging note is written and the decision is recorded
 - [x] New screens and the earlier gaps pass the accessibility checklist
