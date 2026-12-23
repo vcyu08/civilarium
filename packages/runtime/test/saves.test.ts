@@ -60,7 +60,7 @@ test('a save from other rules opens only read-only, and one from a newer or unkn
   const otherShelf = new MemoryShelf();
   const other = makeSave({ ...createVillage('aurel'), rulesHash: 'other' }, 0);
   await otherShelf.apply({ save: { slot: 0, save: other }, active: 0 });
-  expect((await new SaveFile(otherShelf).load()).otherRules).toBe(other.rulesVersion);
+  expect((await new SaveFile(otherShelf).load()).otherRules).toBe(`${other.rulesVersion ?? ''} · other`);
   expect((await otherShelf.read()).saves).toEqual([{ slot: 0, save: other }]);
   for (const [change, reason] of [[{ schemaVersion: '4' }, 'newer version'], [{ schemaVersion: '1' }, 'earlier version']] as const) {
     const shelf = new MemoryShelf();

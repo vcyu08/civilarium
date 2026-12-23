@@ -189,7 +189,7 @@ test('a save from other rules opens read-only, and Continue under these rules fo
   document.body.append(page);
   root = createRoot(page);
   root.render(createElement(App, { database }));
-  await expect.poll(() => page.querySelector('.read-only')?.textContent, { timeout: 10_000 }).toContain('made under rules phase-5.9');
+  await expect.poll(() => page.querySelector('.read-only')?.textContent, { timeout: 10_000 }).toContain('made under rules phase-5.9 · earlier-');
   // Ready comes just before the world, so the banner can show a moment before the strip does.
   await expect.poll(() => page.querySelector('.strip') !== null).toBe(true);
   press(page, /5 times/);
@@ -197,7 +197,7 @@ test('a save from other rules opens read-only, and Continue under these rules fo
   expect(day(page)).toBe(1);
   press(page, /^Continue under these rules$/);
   await expect.poll(() => page.querySelector('.read-only')).toBeNull();
-  expect((await shelf.branches()).branches.map((b) => b.scenario)).toEqual([['rules-from:phase-5.9', expect.stringMatching(/^rules-to:/)]]);
+  expect((await shelf.branches()).branches.map((b) => b.scenario)).toEqual([['rules-from:phase-5.9 · earlier-', expect.stringMatching(/^rules-to:/)]]);
   expect(JSON.stringify(await shelf.read('main'))).toBe(before);
 });
 

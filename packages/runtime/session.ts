@@ -8,7 +8,7 @@ import { AUTOSAVE_STOPPED } from './protocol.ts';
 import type { Changes, Request, Response, ResponseContent } from './protocol.ts';
 import { alignedDay, changedSettings, partingTick, seriesFor, startDay } from './compare.ts';
 import type { Place } from './compare.ts';
-import { makeSave, SaveFile } from './saves.ts';
+import { makeSave, rulesLabel, SaveFile } from './saves.ts';
 import type { Save, Shelf } from './shelf.ts';
 
 /** TDD section 10: a checkpoint every 30 days. */
@@ -263,7 +263,7 @@ export class Session {
         const { save, commands, otherRules } = await this.#file.peek(branchId, slot);
         if (otherRules === null) throw new Error('this save was made with these rules already');
         this.#file.use(branchId);
-        const { world } = await this.#file.fork(save, undefined, { rulesHash: currentRulesFor(save.snapshot), scenario: [`rules-from:${otherRules}`, `rules-to:${rulesVersion}`] });
+        const { world } = await this.#file.fork(save, undefined, { rulesHash: currentRulesFor(save.snapshot), scenario: [`rules-from:${otherRules}`, `rules-to:${rulesLabel({ rulesVersion, contentHash: currentRulesFor(save.snapshot) })}`] });
         this.#nextBranch = await this.#file.nextBranch();
         this.#open(world, commands.slice(0, save.logCursor), [], false, 0);
         this.#stored = save.logCursor;

@@ -16,6 +16,8 @@ import { citizenRules } from '@civilarium/sim-systems';
 // on, to the state a headless run of its log reaches. The rival save opens read-only and says so; it refuses a
 // command, and "Continue under these rules" forks a branch that plays (Phase 6 decision 4).
 
+/** The Phase 8 rival save's rules, as the game labels them: its version and the start of its rules hash. */
+const RIVAL_RULES = 'phase-6.1 · 18f12767';
 const SAVED = firstTickOfDay(gameDay(201));
 const LATER = firstTickOfDay(gameDay(211));
 
@@ -95,7 +97,7 @@ export async function a12Saves(): Promise<void> {
   const rivalText = read('phase8-rival.json');
   const rivalFile = JSON.parse(rivalText) as { readonly save: { readonly snapshot: World } };
   const rival = await importBeside(rivalText, true);
-  if (rival.link.readOnly?.rulesVersion !== 'phase-6.1' || rival.old.otherRules !== 'phase-6.1') throw new Error('the rival save did not open read-only, naming its rules');
+  if (rival.link.readOnly?.rulesVersion !== RIVAL_RULES || rival.old.otherRules !== RIVAL_RULES) throw new Error('the rival save did not open read-only, naming its rules');
   await lookAndCompare(rival, 'rival', rivalFile.save.snapshot);
   const [from, to] = [tileIdAt(0, 1), tileIdAt(0, 2)];
   if (from === null || to === null) throw new Error('Aurel has no cells at 0,1 and 0,2');
@@ -110,5 +112,5 @@ export async function a12Saves(): Promise<void> {
   rival.link.listSaves();
   await rival.session.settled();
   const branch = rival.link.branches?.branches.find((b) => b.id === rival.world().branchId);
-  if (!rival.world().rival || branch?.scenario.includes('rules-from:phase-6.1') !== true) throw new Error('the continued rival game lost its rival or its label');
+  if (!rival.world().rival || branch?.scenario.includes(`rules-from:${RIVAL_RULES}`) !== true) throw new Error('the continued rival game lost its rival or its label');
 }

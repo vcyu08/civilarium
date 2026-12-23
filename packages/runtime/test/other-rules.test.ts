@@ -3,7 +3,7 @@ import { tick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { createVillage, rulesHash, rulesVersion, runUntil, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
-import { makeSave } from '../saves.ts';
+import { makeSave, rulesLabel } from '../saves.ts';
 import type { Save } from '../shelf.ts';
 import { MemoryShelf } from '../shelf.ts';
 import { at, connect, worldOf } from './connect.ts';
@@ -33,8 +33,8 @@ test('a save from earlier rules is listed with its version and opens read-only: 
   const { shelf, before, game } = await opened([earlier(played(120))]);
   game.link.restore({ replay: true });
   await game.session.settled();
-  expect(game.seen.find((p) => p.type === 'Ready')).toMatchObject({ readOnly: { rulesVersion: 'phase-5.9' } });
-  expect(game.link.readOnly).toEqual({ rulesVersion: 'phase-5.9', branchId: 'main', slot: 0 });
+  expect(game.seen.find((p) => p.type === 'Ready')).toMatchObject({ readOnly: { rulesVersion: 'phase-5.9 · earlier-' } });
+  expect(game.link.readOnly).toEqual({ rulesVersion: 'phase-5.9 · earlier-', branchId: 'main', slot: 0 });
   expect(worldOf(game.link).tick).toBe(120);
   game.link.setSpeed(20);
   game.run(2000);
@@ -47,7 +47,17 @@ test('a save from earlier rules is listed with its version and opens read-only: 
   expect(JSON.stringify(await shelf.read())).toBe(before);
   game.link.listSaves();
   await game.session.settled();
-  expect(game.link.saves?.[0]).toMatchObject({ problem: null, otherRules: 'phase-5.9', card: { rules: 'phase-5.9' } });
+  expect(game.link.saves?.[0]).toMatchObject({ problem: null, otherRules: 'phase-5.9 · earlier-', card: { rules: 'phase-5.9 · earlier-' } });
+});
+
+// Phase 9 Task 8, the designer's option A: a version name can stay the same while the rules change (the rival's
+// numbers after the Phase 8 review did), so the label adds the first 8 characters of the save's rules hash.
+test('a save is labeled with its rules version and the start of its rules hash, so different rules always read differently', () => {
+  const save = makeSave(played(0), 0);
+  expect(rulesLabel(save)).toBe(`${rulesVersion} · ${rulesHash.slice(0, 8)}`);
+  expect(rulesLabel(earlier(played(0)))).toBe('phase-5.9 · earlier-');
+  expect(rulesLabel({ ...save, contentHash: 'abcdef0123456789' })).not.toBe(rulesLabel(save));
+  expect(rulesLabel({ contentHash: 'abcdef0123456789' })).toBe('unknown · abcdef01');
 });
 
 test('a save from earlier rules can be compared with one from these rules', async () => {
@@ -68,7 +78,7 @@ test('continuing under these rules forks a branch labeled with both versions, an
   expect(game.link.readOnly).toBeNull();
   expect(worldOf(game.link)).toMatchObject({ branchId: 'b2', rulesHash, tick: 120 });
   expect(await shelf.branches()).toMatchObject({
-    current: 'b2', branches: [{ id: 'b2', parentId: 'main', forkTick: 120, scenario: ['rules-from:phase-5.9', `rules-to:${rulesVersion}`] }],
+    current: 'b2', branches: [{ id: 'b2', parentId: 'main', forkTick: 120, scenario: ['rules-from:phase-5.9 · earlier-', `rules-to:${rulesVersion} · ${rulesHash.slice(0, 8)}`] }],
   });
   game.link.setSpeed(20);
   game.runToTick(200);

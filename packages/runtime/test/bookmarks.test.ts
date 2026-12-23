@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { tick } from '@civilarium/contracts';
-import { balance, createVillage, HALL, runUntil, rulesVersion, stockLevel } from '@civilarium/sim-core';
+import { balance, createVillage, HALL, rulesHash, runUntil, rulesVersion, stockLevel } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
 import { makeSave, SaveFile, saveCard } from '../saves.ts';
 import { MemoryShelf } from '../shelf.ts';
@@ -33,7 +33,7 @@ test("a bookmark's card shows seed, rule version, stocks and household count fro
   const world = at(120);
   const card = saveCard(makeSave(world, 0, undefined, 'Before the drought'));
   expect(card).toEqual({
-    name: 'Before the drought', tick: 120, seed: 'aurel', rules: rulesVersion,
+    name: 'Before the drought', tick: 120, seed: 'aurel', rules: `${rulesVersion} · ${rulesHash.slice(0, 8)}`,
     stocks: {
       food: balance(world, HALL, 'food'), water: balance(world, HALL, 'water'), wood: balance(world, HALL, 'wood'), stone: balance(world, HALL, 'stone'),
       fish: stockLevel(world, 'fish'), forest: stockLevel(world, 'forest'),

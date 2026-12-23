@@ -99,7 +99,7 @@ test('Compare two futures, steps 1 to 4, by keyboard in the real game', { timeou
   await press('Before the drought');
   await press('{Enter}');
   // The bookmark's card: seed, rule version, stocks and household count. A pause can land mid-day ("Day 330, 12:00").
-  await expect.poll(() => page.querySelector('.saves .card')?.textContent, { timeout: 20_000 }).toMatch(/^Seed aurel, rules phase-[\d.]+Stores: [\d.]+ food, .* stoneFish [\d.]+, forest [\d.]+\d+ households?$/);
+  await expect.poll(() => page.querySelector('.saves .card')?.textContent, { timeout: 20_000 }).toMatch(/^Seed aurel, rules phase-[\d.]+ · [0-9a-f]{8}Stores: [\d.]+ food, .* stoneFish [\d.]+, forest [\d.]+\d+ households?$/);
   expect(page.querySelector('.saves .open')?.textContent).toMatch(/^Before the drought, Day \d+(, \d\d:00)?$/);
   const marked = Number(/Before the drought, Day (\d+)/.exec(panel())?.[1]);
   await press('{Escape}');

@@ -34,12 +34,19 @@ export const ROOT = 99;
 export const FIRST_BOOKMARK = 100;
 const isBookmark = (slot: number): boolean => slot >= FIRST_BOOKMARK;
 
+/**
+ * How a save's rules are shown (Phase 9 Task 8, the designer's option A): the version name and the first 8 characters
+ * of its rules hash. A name can stay while the rules change, as the rival's numbers did; the hash always moves.
+ */
+export const rulesLabel = (save: Pick<Save, 'contentHash'> & { readonly rulesVersion?: string }): string =>
+  `${save.rulesVersion ?? 'unknown'} · ${save.contentHash.slice(0, 8)}`;
+
 /** The GDD's four facts, read from the snapshot. */
 export function saveCard(save: Save): SaveCard {
   const world = save.snapshot;
   const hall = (commodity: 'food' | 'water' | 'wood' | 'stone') => (world.accounts[HALL] ? balance(world, HALL, commodity) : 0);
   return {
-    name: save.name ?? null, tick: save.tick, seed: world.seed, rules: save.rulesVersion ?? 'unknown',
+    name: save.name ?? null, tick: save.tick, seed: world.seed, rules: rulesLabel(save),
     stocks: { food: hall('food'), water: hall('water'), wood: hall('wood'), stone: hall('stone'), fish: stockLevel(world, 'fish'), forest: stockLevel(world, 'forest') },
     households: world.households.filter((h) => h.memberIds.length > 0).length,
   };
@@ -68,7 +75,7 @@ export function readable(stored: Save, { otherRules = false } = {}): Readable {
   // TDD section 02: broken references are refused at load. The hash is checked first, so this reads only trusted bytes.
   const [problem] = peopleProblems(save.snapshot);
   if (problem !== undefined) return refuse(`this save is damaged: ${problem}`);
-  return { ok: true, save, otherRules: other ? save.rulesVersion ?? 'unknown' : null };
+  return { ok: true, save, otherRules: other ? rulesLabel(save) : null };
 }
 
 /** Why a save cannot be used, or null. */
