@@ -184,6 +184,12 @@ main.start { display: block; overflow-y: auto; padding: 1.5rem 1rem; background:
 .start h1 { margin-block: 0 0.5rem; font-size: 2rem; }
 .start > p { margin-bottom: 1rem; }
 .games { display: flex; flex-direction: column; gap: var(--gap); }
+/* Phase 9 Task 12: the known limits, below the games; the summary is a 44-pixel target like every control. */
+.limits { margin-top: 1.5rem; }
+.limits summary { display: list-item; min-height: 44px; line-height: 44px; cursor: pointer; font-weight: 600; }
+.limits h2 { font-size: 1.1rem; margin-block: 1.25rem 0.5rem; }
+.limits ul { padding-inline-start: 1.25rem; }
+.limits li { margin-bottom: 0.4rem; }
 .game { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; width: 100%; padding: 0.9rem 1rem; text-align: left; }
 .game b { font-size: 1.15rem; }
 /* Phones on their side have room for a panel but not for a tall tray. */

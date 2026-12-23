@@ -1,0 +1,34 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { KNOWN_LIMITS, limitsMarkdown } from '../../packages/client/known-limits.ts';
+
+// Phase 9 Task 12 (decision 10): one known limits page, in the game and in docs/. The game's data is the source; the
+// page in docs/ is written from it (node tools/known-limits/write.ts), so the two cannot drift apart.
+
+const page = new URL('../../docs/Civilarium_Known_Limits.md', import.meta.url);
+
+test('the page in docs/ is the one the game shows', () => {
+  expect(readFileSync(page, 'utf8')).toBe(limitsMarkdown(KNOWN_LIMITS));
+});
+
+test('it lists what decision 10 asks for', () => {
+  expect(KNOWN_LIMITS.map((s) => s.heading)).toEqual([
+    'Saves grow with history',
+    'Numbers approved as they stood',
+    'What the simulation does not model',
+    'At most 300 people',
+    'The rival is a small model',
+    'Forecasts',
+    'Browsers tested',
+    'Look and sound',
+  ]);
+});
+
+test('the markdown has a title, a heading for each section, its items and its table', () => {
+  const text = limitsMarkdown([
+    { heading: 'One', lines: ['A line.'], items: [{ lead: 'Lead.', text: 'Text.' }], table: { head: ['a', 'b'], rows: [['1', '2']] } },
+  ]);
+  expect(text).toBe('# Civilarium — Known limits\n\n' + KNOWN_LIMITS_INTRO_FOR_TEST + '\n\n## One\n\nA line.\n\n- **Lead.** Text.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n');
+});
+
+const KNOWN_LIMITS_INTRO_FOR_TEST = '*Civilarium 1.0, rules phase-6.1. The game shows this page from its start screen.*';

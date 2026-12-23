@@ -9,7 +9,7 @@ export interface Axial {
   readonly r: number;
 }
 
-/** PHASE-5: forest, fish and ore stocks join this record with the ecology models. */
+/** A cell of the map. The forest, fish and stone stocks are kept by the ecology models, not here (Phase 5). */
 export interface Tile extends Axial {
   readonly id: TileId;
   readonly terrain: Terrain;

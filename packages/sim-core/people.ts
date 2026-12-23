@@ -167,8 +167,8 @@ export function settleHousehold(world: World, size: { readonly adults: number; r
 }
 
 /**
- * A child is born into a household, in its house, if a bed is still free there; returns them, or null. PHASE-2:
- * newborns take the arrivals' even weights until M09 (Task 8) says otherwise.
+ * A child is born into a household, in its house, if a bed is still free there; returns them, or null. Newborns
+ * take the arrivals' even weights; no document gives them their own (a known limit for 1.0).
  */
 export function bear(world: World, householdId: HouseholdId, parentIds: readonly CitizenId[]): Citizen | null {
   const household = world.households.find((h) => h.id === householdId);

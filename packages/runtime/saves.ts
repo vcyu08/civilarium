@@ -10,9 +10,9 @@ import type { Migrated } from './migrate.ts';
 import { MAIN } from './shelf.ts';
 import type { Save, SaveCard, SaveEntry, Shelf } from './shelf.ts';
 
-/** TDD section 10: three rotating autosaves. PHASE-6: named saves and export. */
+/** TDD section 10: three rotating autosaves. Named saves and export came in Phase 6. */
 const SLOTS = [0, 1, 2] as const;
-/** Version 2 added citizens and households, version 3 the branch ID. PHASE-6: migrating older saves (Task 7); until then they are refused, untouched. */
+/** Version 2 added citizens and households, version 3 the branch ID. Older saves are migrated one version at a time (migrate.ts, Phase 6 Task 7). */
 
 /** Copies the world, so play can go on while the save is written. A name makes it a bookmark. */
 export function makeSave(world: World, logCursor: number, checksum = stateHash(world), name?: string): Save {

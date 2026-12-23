@@ -19,7 +19,7 @@ const verb = (choice: WaterChoice): string => (choice === 'conserve' ? 'conserve
 
 /**
  * Phase 8 Task 3 (decisions 3 and 4): in a rival game, the year's water review. The clock holds before each year
- * closes and opens this, so the choice is made before the review settles it. PHASE-8 Task 7: the full treaty details.
+ * closes and opens this, so the choice is made before the review settles it. The full treaty details came with Phase 8 Task 7.
  */
 function WaterReview({ world, onCommand }: { readonly world: World; readonly onCommand: (command: CommandContent) => void }) {
   const rival = world.rival;

@@ -311,8 +311,7 @@ export interface Policy {
   /** Taken from each wage at payment; 20 needs Ledgers (GDD section 04). */
   readonly incomeTaxPercent: number;
   /**
-   * Phase 4 decision 6: saved and replayed, but with no effect until M10's forest stock arrives in Phase 5.
-   * PHASE-5: the share of the forest kept from felling, and how many lumber camps may work.
+   * Phase 4 decision 6: the share of the forest kept from felling. It acts on M10's forest stock from Phase 5 on.
    */
   readonly forestFloorPercent: number;
   readonly extractionPermits: number;

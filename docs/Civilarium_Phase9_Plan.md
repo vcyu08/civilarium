@@ -220,11 +220,11 @@ If a task seems to need any of these, I hard-code the smallest stand-in and add 
 
 ## Exit checklist
 
-- [ ] The full suite passes on desktop and touch
-- [ ] Prior-version saves restore (A12)
-- [ ] Known limits are published
-- [ ] The game loads and plays offline
-- [ ] Profiles of 15-minute sessions at 1× and 20× are logged
-- [ ] The content is frozen at a pinned rules hash
+- [x] The full suite passes on desktop and touch
+- [x] Prior-version saves restore (A12)
+- [x] Known limits are published
+- [x] The game loads and plays offline
+- [x] Profiles of 15-minute sessions at 1× and 20× are logged
+- [x] The content is frozen at a pinned rules hash
 - [ ] The packaging note is written and the decision is recorded
-- [ ] New screens and the earlier gaps pass the accessibility checklist
+- [x] New screens and the earlier gaps pass the accessibility checklist

@@ -4,6 +4,7 @@ import { readSettlement } from '@civilarium/runtime/messages';
 import type { Opening } from '@civilarium/runtime/messages';
 import { App } from './app.tsx';
 import { Button } from './button.tsx';
+import { KnownLimits } from './known-limits-view.tsx';
 import { CAMPAIGN_DATABASE, CAMPAIGN_RECORD_KEY, currentSettlement, foundNext, loadCampaign, saveCampaign } from './campaign.ts';
 import type { CampaignRecord } from './campaign.ts';
 
@@ -50,6 +51,7 @@ export function StartScreen({ last, onChoose }: { readonly last: number; readonl
           </button>
         ))}
       </div>
+      <KnownLimits />
     </main>
   );
 }

@@ -2,8 +2,10 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page as browserPage, userEvent } from 'vitest/browser';
+import { KNOWN_LIMITS } from '../known-limits.ts';
 import { Shell } from '../start-screen.tsx';
+import { audit } from './audit.ts';
 
 // Phase 9 Task 1: choose a game by keyboard or touch, play it, and come back to choose another.
 
@@ -52,4 +54,35 @@ test('by touch: the island opens without the village upriver', { timeout: 30_000
   await userEvent.click(buttons(shown)[0] as HTMLElement);
   await expect.poll(() => shown.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
   expect([...shown.querySelectorAll('.strip button')].some((b) => /Upriver/.test(b.textContent))).toBe(false);
+});
+
+// Phase 9 Task 12 (decision 10): the known limits, read from the start screen by keyboard, passing the audit.
+test('the known limits open from the start screen by keyboard, every section shown', async () => {
+  // The audit measures the page as drawn, so this test loads the game's styles.
+  const styles = document.createElement('link');
+  styles.rel = 'stylesheet';
+  styles.href = new URL('../app.css', import.meta.url).href;
+  const ready = new Promise((done) => { styles.onload = done; });
+  document.head.append(styles);
+  await ready;
+  const shown = mount();
+  await expect.poll(() => buttons(shown).length).toBe(3);
+  // Tab passes the three games and reaches the known limits next.
+  for (let i = 0; i < 3; i += 1) await userEvent.keyboard('{Tab}');
+  expect(document.activeElement?.textContent).toBe('Known limits');
+  expect(shown.querySelector('.limits')?.hasAttribute('open')).toBe(false);
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => shown.querySelector('.limits')?.hasAttribute('open')).toBe(true);
+  expect([...shown.querySelectorAll('.limits h2')].map((h) => h.textContent)).toEqual(KNOWN_LIMITS.map((s) => s.heading));
+  expect(shown.querySelector('.limits table caption')?.textContent).toBe('Saves measured on the test Mac');
+  audit(shown, 'known limits');
+  // WCAG 1.4.10: at 320 pixels nothing scrolls sideways; the table scrolls inside its own box.
+  await browserPage.viewport(320, 640);
+  await expect.poll(() => window.innerWidth).toBe(320);
+  const start = shown.querySelector('.start');
+  expect(start && start.scrollWidth <= start.clientWidth + 1).toBe(true);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(321);
+  audit(shown, 'known limits at 320');
+  await browserPage.viewport(1280, 800);
+  styles.remove();
 });

@@ -42,7 +42,7 @@ export const drySeason = { firstDay: 361, lastDay: 450, warningDay: 331 } as con
 
 /**
  * M02 reference cases (TDD section 05): Y₀ is the output and L₀ the jobs, from GDD section 03. The farm's and the
- * quarry's exponents are the TDD's; the rest are Phase 3 decision 1. PHASE-5: C, R for fish and forest, and E stay
+ * quarry's exponents are the TDD's; the rest are Phase 3 decision 1. C, R for fish and forest, and E stay
  * at their reference values (decision 2 and 3).
  */
 export const recipes = {
