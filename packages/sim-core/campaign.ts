@@ -43,7 +43,7 @@ export function land(world: World, founding: Founding): void {
 export const ruinOf = (world: WorldView, id: BuildingId): Ruin | undefined => world.campaign?.ruins.find((r) => r.id === id);
 export const ruinAt = (world: WorldView, tileId: TileId): Ruin | undefined => world.campaign?.ruins.find((r) => r.tileId === tileId);
 
-/** DRAFT (decision 2): the share of a ruin's materials that clearing it pays back, rounded down to whole units. */
+/** Decision 2, approved as it stood (Phase 9 Task 10): the share of a ruin's materials that clearing it pays back, rounded down to whole units. */
 export function salvageOf(type: BuildableType): { readonly wood: Milliunits; readonly stone: Milliunits } {
   const share = (cost: number): Milliunits => milliunits(Math.floor((cost * RUINS.salvagePermille) / 1_000_000) * 1000);
   return { wood: share(facilities[type].wood), stone: share(facilities[type].stone) };

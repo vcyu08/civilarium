@@ -6,7 +6,7 @@ import { campaignRulesHash, createVillage, foundingOf, runUntil, stateHash, tile
 import { citizenRules } from '@civilarium/sim-systems';
 
 // Phase 9 Task 3 (decision 1): a two-settlement campaign replays to the same hashes. The first settlement builds a dock;
-// the second lands among its ruin, clears it for half its materials (DRAFT) and builds the dock again.
+// the second lands among its ruin, clears it for half its materials (approved) and builds the dock again.
 
 function at(q: number, r: number): TileId {
   const tile = tileIdAt(q, r);
@@ -74,7 +74,7 @@ export async function c1Campaign(): Promise<void> {
   second.link.checkpoint();
   await second.session.settled();
   const salvage = second.world().ledger.filter((e) => e.source === 'external:demolition').map((e) => `${e.commodity} ${e.quantity}`);
-  // A dock costs 16 wood and 4 stone; half is 8 and 2 (DRAFT).
+  // A dock costs 16 wood and 4 stone; half is 8 and 2 (approved).
   if (salvage.join(', ') !== 'wood 8000, stone 2000') throw new Error(`clearing the ruin paid ${salvage.join(', ') || 'nothing'}`);
   if (!second.world().buildings.some((b) => b.type === 'dock' && b.tileId === DOCK)) throw new Error('the dock was not built again');
 

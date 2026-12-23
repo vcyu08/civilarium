@@ -32,8 +32,8 @@ export interface Recipe {
 }
 
 /**
- * Phase 3 decision 3: the stone in each rock cell, opened the first time a quarry beside it works. DRAFT for the
- * designer's approval: the GDD says only that seams are finite.
+ * Phase 3 decision 3: the stone in each rock cell, opened the first time a quarry beside it works. Approved as it
+ * stood (Phase 9 Task 10); the GDD says only that seams are finite.
  */
 export const SEAM = { perRockCell: units(600) } as const;
 

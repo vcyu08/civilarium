@@ -179,7 +179,8 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - 15-minute sessions at 1× and 20×, on the island and the rival game, are logged locally on this Mac with frame times, worker lag, save size and peak memory.
 - The touch device sheet is ready for you.
 
-### 10. Content freeze
+### 10. Content freeze ✅
+*Approved: all fifteen remaining DRAFTs as they stand, with edge capacity, M01's missing death effects and the stand-in look and sound listed as known limits; the 1.0 rules hash is pinned.*
 **Done when:**
 - Every DRAFT has your answer.
 - The 1.0 rules hash is pinned by a test.

@@ -7,7 +7,7 @@ import { peopleProblems } from '../people.ts';
 import { citizenRules } from '../rules.ts';
 
 // Phase 9 Task 3 (decisions 1 and 2): a later settlement lands among the earlier one's ruins. A ruin occupies its cell;
-// clearing it is a demolition that pays back half its materials (DRAFT). Archives keeps every discovery; without it
+// clearing it is a demolition that pays back half its materials (approved). Archives keeps every discovery; without it
 // none carry over.
 
 /** Two free cells of Aurel, away from the starting buildings. */
@@ -105,7 +105,7 @@ test('a ruin occupies its cell: nothing can be planned there until it is cleared
   expect(place(world)).toEqual({ ok: false, reason: 'no-path-access' });
 });
 
-test('clearing a ruin pays back half its materials (DRAFT) through the ledger, and a stale cell is refused', () => {
+test('clearing a ruin pays back half its materials (approved) through the ledger, and a stale cell is refused', () => {
   const world = createVillage('aurel', { founding: foundingOf(firstSettlement(false), 2) });
   const farm = world.campaign?.ruins.find((r) => r.type === 'farm');
   const house = world.campaign?.ruins.find((r) => r.type === 'house');

@@ -14,7 +14,7 @@ import { workshopSaving } from './effects.ts';
 
 const { workshop } = BUILDING_EFFECTS;
 
-/** A building is at work today when at least one of its people is. DRAFT: no partial effect at partial staffing. */
+/** A building is at work today when at least one of its people is. No partial effect at partial staffing, approved as it stood (Phase 9 Task 10). */
 export const atWork = (world: WorldView, buildingId: BuildingId): boolean => {
   const building = world.buildings.find((b) => b.id === buildingId);
   return building !== undefined && shiftsAt(world, building).length > 0;
@@ -66,8 +66,8 @@ export function runWorkshops(world: World): Map<BuildingId, number> {
 }
 
 /**
- * The residents staffed clinics cover, 24 each, children and adults alike, lowest citizen ID first (DRAFT: by ID,
- * not by distance from home, until the designer says otherwise).
+ * The residents staffed clinics cover, 24 each, children and adults alike, lowest citizen ID first (by ID,
+ * not by distance from home; approved as it stood (Phase 9 Task 10)).
  */
 export function clinicCovered(world: WorldView): Set<CitizenId> {
   const clinics = world.buildings.filter((b) => b.type === 'clinic' && atWork(world, b.id)).length;

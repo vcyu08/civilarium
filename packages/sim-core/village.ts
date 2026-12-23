@@ -87,7 +87,7 @@ function deliveryStore(world: World, building: Building): StoreAccount {
   return own;
 }
 
-/** Sends on whatever waited for a route. PHASE-4: edge capacity would limit how much moves in a day (TDD M05). */
+/** Sends on whatever waited for a route. Edge capacity (TDD M05) is not modelled: a known limit for 1.0 (Phase 9 Task 10). */
 function deliverWaiting(world: World): void {
   for (const building of world.buildings) {
     const own = storeOf(building);

@@ -98,7 +98,7 @@ const ready = (world: WorldView, event: IslandEvent): boolean => {
 
 /**
  * Month close, last: unanswered proposals lapse as declined; then, outside the benchmark, one event drawn by seed among
- * those eligible, firing now and not cooling down, is proposed (DRAFT: no document gives a monthly chance).
+ * those eligible, firing now and not cooling down, is proposed (no document gives a monthly chance; approved as it stood (Phase 9 Task 10)).
  */
 export function islandEvents(world: World): void {
   for (const lapsed of world.proposals.filter((p) => p.tick < world.tick)) {
@@ -219,7 +219,7 @@ function effect(world: WorldView, proposal: Proposal): { transfers: Transfer[]; 
     }
     case 'skilledFamily':
       if (!world.buildings.some((b) => b.type === 'house' && freeBeds(world, b) >= EVENT_RULES.skilledFamily.adults)) return null;
-      // DRAFT: "a trained trade" is read as farming, trained once at school: +0.3 skill and one level of education.
+      // Approved as it stood (Phase 9 Task 10): "a trained trade" is read as farming, trained once at school: +0.3 skill and one level of education.
       return { transfers: [], change: (next) => {
         const before = next.citizens.length;
         if (!settleHousehold(next, { adults: EVENT_RULES.skilledFamily.adults, children: 0 })) return false;

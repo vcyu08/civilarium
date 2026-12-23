@@ -21,7 +21,7 @@ export const JOB_BENEFITS: Readonly<Record<JobType | 'study' | 'none', Record<Be
   quarry: b(500, 500, 200, 300, 200),
   hall: b(600, 500, 400, 600, 600),
   school: b(600, 500, 800, 600, 500),
-  // DRAFT for the designer's approval (Phase 3 Task 5): the three staffed buildings Phase 3 adds.
+  // Phase 3 Task 5's rows for the staffed buildings it adds, approved as it stood (Phase 9 Task 10).
   market: b(500, 500, 300, 800, 300),
   workshop: b(600, 500, 500, 300, 800),
   clinic: b(700, 500, 600, 700, 300),

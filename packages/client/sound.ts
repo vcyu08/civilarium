@@ -63,7 +63,7 @@ export class SoundEngine {
     this.#work = context.createGain();
     this.#work.gain.value = 0;
     this.#work.connect(this.#master);
-    // DRAFT: the music is one quiet drone, two low tones a little apart, until there is real music.
+    // Approved as it stands (Phase 9 Task 10; a known limit): the music is one quiet drone, two low tones a little apart, until there is real music.
     this.#music = context.createGain();
     this.#music.gain.value = 0;
     this.#music.connect(this.#master);

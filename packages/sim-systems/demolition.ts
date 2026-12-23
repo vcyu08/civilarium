@@ -7,7 +7,7 @@ import type { Plan } from '@civilarium/sim-core';
 import { depart } from './migration.ts';
 
 // Phase 4 Task 9, decision 9: demolition returns one quarter of the materials and previews displacement (GDD section 03).
-// Phase 9 decision 2: clearing a ruin is a demolition too, paying back its DRAFT share; no one lives or works in a ruin.
+// Phase 9 decision 2: clearing a ruin is a demolition too, paying back its approved share; no one lives or works in a ruin.
 
 export interface DemolitionPreview {
   /** The materials that come back to the hall. */

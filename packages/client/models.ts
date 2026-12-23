@@ -59,8 +59,8 @@ export const boat = (): Face[] => [
   ...box(1.28, 0.25, -0.2, 0.2, 0.26, 0.02, c.cream),
 ];
 
-// The five buildings research opens, in the style sheet's manner and palette. DRAFT: not yet on the style sheet,
-// for the designer's review.
+// The five buildings research opens, in the style sheet's manner and palette. Not yet on the style sheet; approved as they stand
+// (Phase 9 Task 10).
 
 /** A long schoolroom with a slate roof, a door and a cream board by it. */
 const school = (): Face[] => [
@@ -106,7 +106,7 @@ export const tree = (): Face[] => [
   ...drum(0, 0, 0, 6, 0.05, 0.05, 0.14, c.trunk), ...drum(0, 0.12, 0, 7, 0.23, 0, 0.34, c.tree), ...drum(0, 0.3, 0, 7, 0.17, 0, 0.3, c.tree),
 ];
 
-// Phase 5 Task 5, DRAFT (not yet on the style sheet): the fish stock's cues beside a dock.
+// Phase 5 Task 5, approved as it stands in Phase 9 Task 10 (not on the style sheet): the fish stock's cues beside a dock.
 export const fishShadow = (): Face[] => [...drum(0, 0, 0, 6, 0.16, 0.16, 0.02, c.fishShadow, 0.5)];
 export const gull = (): Face[] => [
   ...box(-0.05, 0, -0.04, 0.1, 0.06, 0.08, c.gull), ...box(-0.2, 0.04, -0.02, 0.4, 0.015, 0.06, c.gullWing),

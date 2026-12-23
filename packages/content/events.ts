@@ -24,8 +24,8 @@ export const EVENTS: Readonly<Record<IslandEvent, { readonly group: string; read
 
 /**
  * GDD section 05: one new event a month at most, each waiting 12 months after it fires, none during Aurel's dry-season
- * benchmark (days 331 to 450). The effects' numbers are the GDD's. DRAFT: no document gives a monthly chance, so one
- * eligible event fires each month, drawn by seed. The drought is eligible only when its own yearly 0.15 draw passes.
+ * benchmark (days 331 to 450). The effects' numbers are the GDD's. No document gives a monthly chance, so one
+ * eligible event fires each month, drawn by seed; approved as it stood in Phase 9 Task 10. The drought is eligible only when its own yearly 0.15 draw passes.
  */
 export const EVENT_RULES = {
   cooldownDays: 360,

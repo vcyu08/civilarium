@@ -29,7 +29,7 @@ export interface NaturalRates {
 
 /**
  * With g = r(1 − P/K): birth intensity max(0, d + g) and death hazard max(d, −g). At K = 0 births stop and the
- * hazard stays at d. PHASE-2: M01's shortage mortality at K = 0, and its age and unmet-need effects, wait for numbers.
+ * hazard stays at d. M01's shortage mortality at K = 0, and its age and unmet-need effects, are a known limit for 1.0 (Phase 9 Task 10).
  */
 export function naturalRates(people: number, capacity: number): NaturalRates {
   const d = DEMOGRAPHY.baseDeathHazard;

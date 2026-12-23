@@ -55,7 +55,7 @@ export const EFFECTS = {
 /**
  * M03 (TDD section 05): households buy food from the hall at a posted price that starts at 0.6 coin, in
  * ten-thousandths of a coin a unit, and moves by λ = 0.12 a day within 0.1 and 10 times the start. ε is 0.001 unit.
- * DRAFT: water stays free until the designer gives its starting price; no document does. The market fee is a
+ * Water is free, approved as it stood (Phase 9 Task 10); no document gives it a price. The market fee is a
  * fixed 5% until the fee policy arrives in Phase 4 (decision 5).
  */
 export const MARKET = { startingPrice: 6000, lambda: 0.12, epsilon: 1, floor: 600, ceiling: 60_000 } as const;
@@ -67,7 +67,7 @@ export const POLICY_CHOICES = {
 } as const;
 /**
  * GDD section 04 gives the reserve, ration, floor and immigration starts. The fee starts at 5%, as Phase 3's constant
- * did; grants and tax at 0. DRAFT: no document starts the permits, so 2, which restricts nothing.
+ * did; grants and tax at 0. No document starts the permits, so 2, which restricts nothing; approved as it stood (Phase 9 Task 10).
  */
 export const POLICY_DEFAULTS = {
   foodReserveDays: 15, rationPercent: 100, immigration: 1, tuitionGrant: 0, marketFeePercent: 5, incomeTaxPercent: 0,

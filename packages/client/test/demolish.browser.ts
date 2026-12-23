@@ -50,7 +50,7 @@ test('a ruin is described, and clearing it shows half the cost back first, then 
   expect(page.textContent).toContain('Left by an earlier settlement, standing empty');
   expect(button('Demolish…')).toBeUndefined();
   await act(async () => { button('Clear the ruin…')?.click(); });
-  // A farm costs 12 wood and 2 stone; half is 6 and 1 (DRAFT).
+  // A farm costs 12 wood and 2 stone; half is 6 and 1 (approved).
   expect(page.textContent).toContain('6 wood and 1 stone come back, half the cost of the building it was.');
   expect(sent).toEqual([]);
   await act(async () => { button('Clear it')?.click(); });

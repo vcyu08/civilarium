@@ -12,7 +12,7 @@ export interface Soundscape {
   /** The knocks of work, and the seconds between them; none while paused or with no one at work. */
   readonly work: number;
   readonly workEvery: number | null;
-  /** DRAFT: the stand-in music, one quiet drone, until there is real music. */
+  /** The stand-in music, approved as it stands (Phase 9 Task 10), one quiet drone, until there is real music. */
   readonly music: number;
 }
 
