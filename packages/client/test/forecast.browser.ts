@@ -47,7 +47,7 @@ async function tabTo(name: RegExp): Promise<void> {
 }
 const forecast = (): string => page.querySelector('.forecast')?.textContent ?? '';
 
-test('a forecast is chosen, run, watched and canceled by keyboard, and its whole pairs are reported', { timeout: 200_000 }, async () => {
+test('a forecast is chosen, run, watched and canceled by keyboard, and its whole pairs are reported', { timeout: 430_000 }, async () => {
   // Play until the first autosave, on day 31, so there is a save to forecast from.
   await tabTo(/^Play at 20/);
   await press('{Enter}');
@@ -75,10 +75,11 @@ test('a forecast is chosen, run, watched and canceled by keyboard, and its whole
   await tabTo(/^Run the forecast$/);
   await press('{Enter}');
   await expect.poll(forecast, { timeout: 10_000 }).toMatch(/Forecasting: \d+ of 100 paths/);
-  // Canceled at once: the lab stops at its next chunk boundary, which may come before any path has finished.
+  // Canceled at once: the lab stops at its next chunk boundary, which may come before any path has finished. A chunk is
+  // ten paths under both plans, about 45 seconds on this Mac; on CI the first took longer than 170 (Phase 9 Task 11).
   await tabTo(/^Cancel the forecast$/);
   await press('{Enter}');
-  await expect.poll(forecast, { timeout: 170_000 }).toMatch(/Canceled|canceled before any path/);
+  await expect.poll(forecast, { timeout: 400_000 }).toMatch(/Canceled|canceled before any path/);
   const text = forecast();
   if (text.includes('canceled before any path finished')) {
     expect(page.querySelector('.forecast table')).toBeNull();
