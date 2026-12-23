@@ -63,6 +63,8 @@ const SLOW_DAYS = 40;
 async function playTo(until: number): Promise<void> {
   for (let tries = 0; tries < 8 && day() < until; tries += 1) {
     const fast = until - day() > SLOW_DAYS;
+    // From 20x, 5x is one Shift+Tab back. Tabbing forward round the whole page took seconds on CI, at 20x.
+    if (!fast && /^Play at 20 times/.test(nameOf(document.activeElement))) await press('{Shift>}{Tab}{/Shift}');
     await tabTo(fast ? /^Play at 20 times/ : /^Play at 5 times/);
     await press('{Enter}');
     await expect.poll(() => day() >= (fast ? until - SLOW_DAYS : until) || paused(), { timeout: 40_000 }).toBe(true);
