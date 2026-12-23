@@ -186,7 +186,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 - The 1.0 rules hash is pinned by a test.
 - Old saves under other rules say so.
 
-### 11. The full suite, desktop and touch
+### 11. The full suite, desktop and touch ✅
 **Done when:**
 - The full suite passes on desktop in three engines and under touch emulation.
 - The CI waits are fixed so the suite passes on CI three times running.
