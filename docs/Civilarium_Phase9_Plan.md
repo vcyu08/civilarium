@@ -174,7 +174,7 @@ None block starting Phase 9. Decision 7 blocks only the freeze.
 ### 8. Prior-version saves (A12) ✅
 **Done when:** A12 restores a real save from each earlier rules version as decision 8 describes.
 
-### 9. Profiling
+### 9. Profiling ✅
 **Done when:**
 - 15-minute sessions at 1× and 20×, on the island and the rival game, are logged locally on this Mac with frame times, worker lag, save size and peak memory.
 - The touch device sheet is ready for you.
