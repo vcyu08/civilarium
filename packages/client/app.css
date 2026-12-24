@@ -158,6 +158,13 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
 .stock { text-align: center; padding: 0 0.5rem 0.2rem; font-size: 0.9rem; }
 
 .problem { left: 50%; top: 50%; translate: -50% -50%; width: min(24rem, calc(100% - 2rem)); display: grid; gap: 0.6rem; justify-items: start; }
+/* Civilarium 1.1 Task 3: no one is left. Above the map and the panels, and scrolled within itself on a small screen. */
+.emptied { position: fixed; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; width: min(32rem, calc(100% - 1rem)); max-height: calc(100% - 1rem);
+  overflow-y: auto; background: var(--cream); color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; padding: 1rem; }
+.emptied h2, .emptied h3 { margin: 0 0 0.4rem; }
+.emptied h3 { margin-top: 0.8rem; font-size: 1rem; }
+.emptied ul { margin: 0; padding-left: 1.2rem; }
+.emptied-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 
 /* GDD section 06: a bottom sheet on phones, and in portrait only day, food days and water days in the strip. */
 @media (max-width: 40rem) {

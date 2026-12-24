@@ -8,6 +8,8 @@
 
 *Approved: all five decisions as recommended (2026-12-23).*
 
+*Approved: Task 6 added from the UI review, with all recommended decisions; start all tasks (2026-12-24).*
+
 ## Decisions
 1. **Name.** Call it 1.1. The known limits and the release report each get a 1.1 note. *Recommended.*
 2. **Recording the reasons.** The game records part of the reason today:
@@ -30,13 +32,27 @@
    - illness;
    - more people than food, water or beds can support.
    - *Done when:* a unit test covers each reason, and the messages and the chronicle use the same words.
-3. **Zero-residents screen.** At zero residents the game pauses and shows the last year's food and water stocks, plus the deaths and departures with their reasons. It offers a prior save or the same island again.
+3. **Zero-residents screen.** ✅ At zero residents the game pauses and shows the last year's food and water stocks, plus the deaths and departures with their reasons. It offers a prior save or the same island again.
    - *Done when:* browser tests pass on the island and in the rival game, by keyboard, through the audit, at 320 px.
 4. **Goal line.**
    - *Done when:* a browser test sees the streak count grow, and sees a reset name the condition that failed.
 5. **Guided opening.**
    - *Done when:* on a new island the prompts appear in order and are reachable by keyboard and screen reader, and Hide is remembered across sessions.
-6. **Close.**
+6. **Warnings and the top strip.** *Added 2026-12-24 from the UI review.*
+   - **Panels leave the strip clear.** An open panel sits below the top strip and never covers Day, People, Food or Water.
+   - **The bell says why, and what to do.** A shortage warning names its cause from the ledger (for example the dry season's cut to the farm harvest, or a vacant farm job). It offers two buttons that open the matching panel: the food or water panel, and the Job board. A victory rings the bell once and names the win.
+   - **A tidier strip.**
+     - On a 1440 px screen it fits on one row, speed buttons included.
+     - "People" lines up with the other readings.
+     - The readings look like buttons rather than links, with plain labels.
+     - Narrow screens keep the GDD's portrait set: day, food days and water days.
+   - *Done when:* browser tests show that:
+     - no open panel overlaps a strip reading at 1440 px and at 390 px;
+     - a food shortage in the dry season names the dry season and opens the food panel;
+     - a win is announced once;
+     - the strip is one row at 1440 px;
+     - all of this passes the audit, by keyboard.
+7. **Close.**
    - The full suite passes, and CI passes three times running.
    - The known limits and the release report are updated.
    - You run the newcomer test again.

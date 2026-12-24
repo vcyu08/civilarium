@@ -1,5 +1,5 @@
 import type { Branch, CitizenId, Founding, Tick, TileId, World } from '@civilarium/contracts';
-import { AUTOSAVE_STOPPED, canonicalText, dryOutlook, forecastFile, NO_SAVED_GAME, openLab, openSimulation, vacancies } from '@civilarium/runtime/messages';
+import { AUTOSAVE_STOPPED, canonicalText, dryOutlook, forecastFile, NO_SAVED_GAME, openLab, openSimulation, population, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, Opening, SettlementRead, SimLink, Speed } from '@civilarium/runtime/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -29,6 +29,8 @@ import { WaterPanel } from './water-panel.tsx';
 import { RivalPanel } from './rival-panel.tsx';
 import { CampaignPanel } from './campaign-panel.tsx';
 import { endingOf } from './campaign.ts';
+import { emptiedReport } from './emptied.ts';
+import { EmptiedScreen } from './emptied-screen.tsx';
 import type { CampaignRecord, Settlement } from './campaign.ts';
 import type { ForecastChoice } from './forecast-view.tsx';
 import { download } from './download.ts';
@@ -114,6 +116,8 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   const lastSpeed = useRef<Speed>(1);
   const [entries, setEntries] = useState<readonly SaveEntry[] | null>(null);
   const [startingOver, setStartingOver] = useState(false);
+  /** Civilarium 1.1 Task 3: the zero-residents screen can be put aside to look at the island; it returns on a new load. */
+  const [emptiedHidden, setEmptiedHidden] = useState(false);
   /** Phase 9 Task 4: the settings, kept on this device, and the sound, started at the first press of Play. */
   const [settings, setSettings] = useState<Settings>(() => loadSettings(localStorage));
   const sound = useRef<SoundEngine | null>(null);
@@ -352,11 +356,11 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
   // Each life event and warning is said once (GDD section 06). The first shortage of the island's life pauses it (GDD
   // section 02), and a world loaded with shortages behind it has had its first crisis already.
-  const heard = useRef<{ events: number; dry: boolean; shortages: number; ended: string | null } | null>(null);
+  const heard = useRef<{ events: number; dry: boolean; shortages: number; ended: string | null; people: number } | null>(null);
   useEffect(() => {
     if (!world) return;
     const last = heard.current;
-    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length, ended: campaign ? endingOf(world)?.how ?? null : null };
+    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length, ended: campaign ? endingOf(world)?.how ?? null : null, people: population(world) };
     heard.current = now;
     if (!last) return;
     const lines = announce(world, last.events);
@@ -375,6 +379,12 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
       const missed = world.shortages[0]?.commodity === 'water' ? 'water' : 'food';
       lines.push(`The village has gone without ${missed} for the first time. The island is paused.`);
       bells.push(`The village has gone without ${missed}.`);
+    }
+    // Civilarium 1.1 Task 3: the last resident gone pauses the island for the zero-residents screen.
+    if (last.people > 0 && now.people === 0) {
+      pauseAndSave();
+      setEmptiedHidden(false);
+      if (!campaign) bells.push('No one is left on the island.');
     }
     if (lines.length > 0) setSaid(lines.join(' '));
     if (bells.length > 0) ring(bells.join(' '));
@@ -405,6 +415,18 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
     go({ kind: 'citizen', citizen, tile: whereIs(world, citizen) });
   };
   const pinnedName = world && pinned !== null ? world.citizens.find((c) => c.id === pinned)?.name ?? null : null;
+
+  /** Phase 9 Task 2: the settlement's last state is saved first, so its chronicle ends where play stopped. */
+  const foundNext = (): void => {
+    const sim = link.current;
+    if (!world || !endingOf(world) || !sim) return;
+    foundingNext.current = true;
+    setSpeed(null);
+    sim.pause();
+    sim.checkpoint();
+    sim.listSaves();
+  };
+  const emptied = world && !emptiedHidden && problem === null ? emptiedReport(world) : null;
 
   const panelOpen = mode.kind !== 'look' || mode.tile !== null || listOpen;
   return (
@@ -489,16 +511,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
               {mode.kind === 'campaign' && campaign && (
                 <CampaignPanel
                   record={campaign.record} world={world} read={campaign.read}
-                  onFound={() => {
-                    const sim = link.current;
-                    if (!endingOf(world) || !sim) return;
-                    // The settlement's last state is saved first, so its chronicle ends where play stopped.
-                    foundingNext.current = true;
-                    setSpeed(null);
-                    sim.pause();
-                    sim.checkpoint();
-                    sim.listSaves();
-                  }}
+                  onFound={foundNext}
                 />
               )}
               {mode.kind === 'saves' && (
@@ -580,6 +593,15 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
             </section>
           )}
         </>
+      )}
+      {emptied && (
+        <EmptiedScreen
+          report={emptied}
+          onSaves={(event) => { setEmptiedHidden(true); openSaves(event); }}
+          onRestart={() => { setEmptiedHidden(false); link.current?.init(SEED, opening, founding); }}
+          {...(campaign ? { onFound: foundNext } : {})}
+          onClose={() => { setEmptiedHidden(true); }}
+        />
       )}
       <p className="spoken" role="status">{said}</p>
       {readOnly && (
