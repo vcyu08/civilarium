@@ -144,6 +144,29 @@ test('households depart exactly when their keyed draw is under the chance; they 
   expect(peopleProblems(world)).toEqual([]);
 });
 
+// Civilarium 1.1 Task 2 (decision 2): a departure records why: its run of short months, which staples were short in the
+// last of them, and its run of low-trust months.
+test('a departure records its run of short months, the staples short, and its run of low-trust months', () => {
+  const world = createVillage('aurel');
+  for (const day of [30, 60, 90, 120, 150, 180]) month(world, day, 'food', 4_000, 20_000);
+  world.lowTrustMonths = 2;
+  world.tick = closeOf(180);
+  resolveDepartures(world);
+  const left = world.events.filter((e) => e.kind === 'departure');
+  expect(left.length).toBeGreaterThan(0);
+  for (const e of left) expect(e.measurements).toEqual({ shortMonths: 6, staplesMonths: 6, food: 1, water: 0, trustMonths: 2 });
+});
+
+test('a departure driven by low trust alone records no short staple', () => {
+  const world = createVillage('aurel');
+  world.lowTrustMonths = 6;
+  world.tick = closeOf(180);
+  resolveDepartures(world);
+  const left = world.events.filter((e) => e.kind === 'departure');
+  expect(left.length).toBeGreaterThan(0);
+  for (const e of left) expect(e.measurements).toEqual({ shortMonths: 6, staplesMonths: 0, food: 0, water: 0, trustMonths: 6 });
+});
+
 test('without short months nobody departs', () => {
   const world = createVillage('aurel');
   world.tick = closeOf(30);

@@ -52,3 +52,13 @@ test('each life event is announced once, in words', () => {
   expect(announce(world, since)).toEqual(['Odo died.']);
   expect(announce(world, world.events.at(-1)?.id ?? 0)).toEqual([]);
 });
+
+// Civilarium 1.1 Task 2: an announced death says why.
+test('an announced death from crowding says why', () => {
+  const world = createVillage('aurel');
+  const since = world.events.at(-1)?.id ?? 0;
+  const odo = world.citizens.find((c) => c.name === 'Odo');
+  if (!odo) throw new Error('no Odo');
+  die(world, odo.id, 'water');
+  expect(announce(world, since)).toEqual(['Odo died when the village had more people than its water could support.']);
+});

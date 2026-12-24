@@ -1,13 +1,14 @@
 import { BEDS_PER_HOUSE } from '@civilarium/content';
-import { allocateId, DAYS_PER_MONTH, firstTickOfDay, gameDay, tick } from '@civilarium/contracts';
+import { allocateId, DAYS_PER_MONTH, firstTickOfDay, gameDay, milliunits, tick } from '@civilarium/contracts';
 import type { BuildingId, Citizen, HouseholdId, Tick, World } from '@civilarium/contracts';
 import {
-  createVillage, exp, freeBeds, livingCitizens, randomFraction, runUntil, seedKey, streams, villageRules,
+  createVillage, exp, freeBeds, HALL, livingCitizens, post, randomFraction, runUntil, seedKey, streams, villageRules,
 } from '@civilarium/sim-core';
 import { expect, test } from 'vitest';
 import {
-  annualChange, BIRTH_DRAW, birthChances, carryingCapacity, HAZARD_DRAW, monthlyChance, naturalRates, resolveBirths, resolveDeaths,
+  annualChange, BIRTH_DRAW, birthChances, carryingCapacity, crowdedBy, HAZARD_DRAW, monthlyChance, naturalRates, resolveBirths, resolveDeaths,
 } from '../demography.ts';
+import { die } from '../death.ts';
 import { peopleProblems } from '../people.ts';
 import { citizenRules } from '../rules.ts';
 
@@ -159,4 +160,49 @@ test('ten years of the game rules keep every house within its beds and every rec
     for (const house of houses(world)) expect(freeBeds(world, house)).toBeGreaterThanOrEqual(0);
   }
   expect(peopleProblems(world)).toEqual([]);
+});
+
+// Civilarium 1.1 Task 2 (decision 2): a death records why it came, so the game can say it.
+
+/** Aurel at the close of day 60, whose last 30 days delivered `food` and `water` a day to the hall. */
+function supplied(food: number, water: number): World {
+  const world = createVillage('aurel');
+  world.tick = closeOf(60);
+  for (const [commodity, perDay] of [['food', food], ['water', water]] as const) {
+    // The ledger takes no zero quantity: no delivery at all is a supply of zero.
+    if (perDay > 0) post(world, { causeId: 'building:1', transfers: [{ source: 'external:fixture', destination: HALL, commodity, quantity: milliunits(perDay * 30 * 1000) }] });
+  }
+  return world;
+}
+
+test('crowding: the death hazard rises above the baseline only when people exceed K by more than 37.5%, and K names its limit', () => {
+  // 20 people. K = min(F, W, beds): with 12 food a day, −g = 0.04 × (20/12 − 1) ≈ 0.0267 > d = 0.015.
+  expect(crowdedBy(supplied(12, 32))).toBe('food');
+  expect(crowdedBy(supplied(24, 10))).toBe('water');
+  // Two of the four houses gone: 12 beds.
+  const housed = supplied(24, 32);
+  housed.buildings = housed.buildings.filter((b) => b.type !== 'house' || b.id !== houses(housed)[0]?.id);
+  housed.buildings = housed.buildings.filter((b) => b.type !== 'house' || b.id !== houses(housed)[0]?.id);
+  expect(crowdedBy(housed)).toBe('beds');
+  // 20 people with K = 15: −g = 0.04 × (20/15 − 1) ≈ 0.0133, under d, so the baseline holds and nothing is crowded.
+  expect(crowdedBy(supplied(15, 32))).toBe(null);
+  // K = 0 keeps the baseline (a known limit for 1.0), so it is not crowding either.
+  expect(crowdedBy(supplied(0, 32))).toBe(null);
+});
+
+test('each death records its cause: crowding names the limit, the baseline is 0, illness is its own', () => {
+  const world = supplied(12, 32);
+  resolveDeaths(world, 1, crowdedBy(world));
+  const deaths = world.events.filter((e) => e.kind === 'death');
+  expect(deaths.length).toBe(20);
+  expect(deaths.every((e) => e.measurements['crowded'] === 1 && e.measurements['illness'] === 0)).toBe(true);
+  const plain = supplied(24, 32);
+  resolveDeaths(plain, 1, crowdedBy(plain));
+  expect(plain.events.filter((e) => e.kind === 'death').every((e) => e.measurements['crowded'] === 0)).toBe(true);
+  const housed = supplied(24, 10);
+  resolveDeaths(housed, 1, crowdedBy(housed));
+  expect(housed.events.find((e) => e.kind === 'death')?.measurements['crowded']).toBe(2);
+  const ill = createVillage('aurel');
+  die(ill, named(ill, 'Elara').id, 'illness');
+  expect(ill.events.find((e) => e.kind === 'death')?.measurements).toEqual({ illness: 1, crowded: 0 });
 });

@@ -2,6 +2,7 @@ import { ISLAND_EVENTS, POLICY_KEYS, VICTORIES } from '@civilarium/contracts';
 import type { BuildingType, IslandEvent, WorldView } from '@civilarium/contracts';
 import type { ChronicleEntry, ChronicleSystem } from '@civilarium/runtime/messages';
 import { projectNames } from './research-panel.tsx';
+import { deathReason, departureReason } from './reasons.ts';
 import { victoryNames } from './victories.ts';
 import { amount, buildingNames } from './words.ts';
 
@@ -55,9 +56,9 @@ export function entryText(entry: ChronicleEntry, world: WorldView): string {
   const place = (id: number | undefined) => { const t = typeOf(id); return t ? `the ${buildingNames[t].toLowerCase()}` : 'a building since pulled down'; };
   switch (entry.kind) {
     case 'birth': return `${first} was born.`;
-    case 'death': return `${first} died${m['illness'] === 1 ? ' of illness' : ''}.`;
+    case 'death': return `${first} died${deathReason(m)}.`;
     case 'arrival': return `${all} arrived and settled.`;
-    case 'departure': return `${all} left the island.`;
+    case 'departure': return `${all} left the island${departureReason(m)}.`;
     case 'job-change': {
       const from = m['from'] ?? 0;
       const to = m['to'] ?? 0;

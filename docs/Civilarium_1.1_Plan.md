@@ -1,0 +1,42 @@
+# Civilarium 1.1 plan: a goal a newcomer can see, and reasons for loss
+
+**Goal:** a newcomer knows what winning means and can read why people died or left.
+
+**Spec:** GDD section 02 ("A guided opening") and section 05 ("Three ways to finish", "Failure leaves evidence").
+
+**Out of scope:** new content, balance changes, the 300-person stop.
+
+*Approved: all five decisions as recommended (2026-12-23).*
+
+## Decisions
+1. **Name.** Call it 1.1. The known limits and the release report each get a 1.1 note. *Recommended.*
+2. **Recording the reasons.** The game records part of the reason today:
+   - A departure stores its count of months but not whether food or trust caused them.
+   - A death stores only whether illness caused it.
+   - Storing the full cause changes the saved world, so fixture state hashes move. The rules hash and the numbers stay the same. *Recommended:* store it, and re-pin the hashes with your approval, showing that only the event record changed.
+   - *Approved: store the full cause of each death and departure; fixture state hashes are re-pinned, with proof that only the event record changed.*
+3. **The zero-residents screen.** Show it in all three games. In the campaign, it also offers "Found the next settlement" next to "Load a prior save" and "Start the same island again". *Recommended.*
+4. **The goal line.** It stays in the top strip, for example "Goals: Prosperity 40 of 360 days", and links to Research. Before Antiquity it reads "Goals open with Antiquity". After a victory it reads "Free play". *Recommended.*
+5. **The guided opening.** Five prompts follow the GDD's timeline (farm and Elara, second farm or dock, research and reserve, dry season, third era):
+   - One prompt shows at a time, and each can be dismissed.
+   - "Hide guidance" in Settings turns them off.
+   - I write the wording and mark it DRAFT for your approval.
+
+## Tasks
+1. **Your save.** If you export it, I trace the decline from its events and ledger and report the cause. No code changes.
+2. **Reasons in words.** ✅ Each death and departure message, and each chronicle entry, says why:
+   - months short of food or water;
+   - low trust;
+   - illness;
+   - more people than food, water or beds can support.
+   - *Done when:* a unit test covers each reason, and the messages and the chronicle use the same words.
+3. **Zero-residents screen.** At zero residents the game pauses and shows the last year's food and water stocks, plus the deaths and departures with their reasons. It offers a prior save or the same island again.
+   - *Done when:* browser tests pass on the island and in the rival game, by keyboard, through the audit, at 320 px.
+4. **Goal line.**
+   - *Done when:* a browser test sees the streak count grow, and sees a reset name the condition that failed.
+5. **Guided opening.**
+   - *Done when:* on a new island the prompts appear in order and are reachable by keyboard and screen reader, and Hide is remembered across sessions.
+6. **Close.**
+   - The full suite passes, and CI passes three times running.
+   - The known limits and the release report are updated.
+   - You run the newcomer test again.

@@ -55,6 +55,21 @@ export function shortMonths(world: WorldView, lastDay: number): number {
 export const departureMonths = (world: WorldView): number =>
   Math.max(shortMonths(world, dayOfTick(world.tick)), world.lowTrustMonths);
 
+/**
+ * Civilarium 1.1 decision 2: why households leave now. The run of months short of food or water, which of the two fell
+ * under 90% in the last of them (1 or 0), and the run of months with trust below 0.35.
+ */
+export function departureCause(world: WorldView): { staplesMonths: number; food: number; water: number; trustMonths: number } {
+  const today = dayOfTick(world.tick);
+  const staplesMonths = shortMonths(world, today);
+  const under = (commodity: 'food' | 'water'): number => {
+    if (staplesMonths === 0) return 0;
+    const { eaten, needed } = staple(world, today, commodity);
+    return eaten * 1000 < needed * MIGRATION.coverageFloor ? 1 : 0;
+  };
+  return { staplesMonths, food: under('food'), water: under('water'), trustMonths: world.lowTrustMonths };
+}
+
 /** A household's monthly chance to leave, in ten-thousandths: 0.05 per short month, capped at 0.30. */
 export const departureChance = (months: number): number => Math.min(MIGRATION.cap, MIGRATION.perShortMonth * months);
 
@@ -62,7 +77,7 @@ export const departureChance = (months: number): number => Math.min(MIGRATION.ca
 export function depart(world: World, householdId: number, months: number): void {
   const household = world.households.find((h) => h.id === householdId);
   if (!household) return;
-  record(world, 'departure', household.memberIds, { location: household.dwellingId, measurements: { shortMonths: months } });
+  record(world, 'departure', household.memberIds, { location: household.dwellingId, measurements: { shortMonths: months, ...departureCause(world) } });
   const leaving = new Set<number>(household.memberIds);
   const accounts: StoreAccount[] = [...world.citizens.filter((c) => leaving.has(c.id)).map((c) => c.walletId), household.inventoryId];
   const transfers = accounts.flatMap((source): Transfer[] => {

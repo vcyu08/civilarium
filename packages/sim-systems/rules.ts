@@ -2,7 +2,7 @@ import { coins } from '@civilarium/contracts';
 import type { Command, CommandRefusal, World } from '@civilarium/contracts';
 import { advanceRival, continueSearch, proposeDevelopment, searchRival, balance, dawnWorks, holdWaterReview, payGrants, planBudgets, TREASURY, villageRules } from '@civilarium/sim-core';
 import type { Rules } from '@civilarium/sim-core';
-import { birthChances, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
+import { birthChances, crowdedBy, monthlyChance, ratesNow, resolveBirths, resolveDeaths } from './demography.ts';
 import { record } from './events.ts';
 import { endIllness, fallIll } from './illness.ts';
 import { reconsiderJobs, seekJobs } from './jobs.ts';
@@ -54,7 +54,7 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     proposeDevelopment(world);
     updateTrust(world);
     const rates = ratesNow(world);
-    resolveDeaths(world, monthlyChance(rates.deathHazard));
+    resolveDeaths(world, monthlyChance(rates.deathHazard), crowdedBy(world));
     resolveDepartures(world);
     resolveBirths(world, birthChances(world, rates.birthIntensity));
     resolveArrival(world);

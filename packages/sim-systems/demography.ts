@@ -2,6 +2,7 @@ import { dayOfTick } from '@civilarium/contracts';
 import type { BuildingId, Citizen, HouseholdId, World, WorldView } from '@civilarium/contracts';
 import { ageInYears, bear, beds, dailyNeed, dailySupply, DEMOGRAPHY, drawKey, exp, freeBeds, livingCitizens, population, randomFraction, streams } from '@civilarium/sim-core';
 import { die } from './death.ts';
+import type { CrowdingLimit } from './death.ts';
 import { record } from './events.ts';
 
 // M01 births and deaths. Draws are keyed by seed, the demography stream, the month-close tick, the subject (a
@@ -77,9 +78,9 @@ export function birthChances(world: WorldView, birthIntensity: number): Readonly
 }
 
 /** Month close: each living resident dies with the month's chance. */
-export function resolveDeaths(world: World, chance: number): void {
+export function resolveDeaths(world: World, chance: number, crowded: CrowdingLimit | null = null): void {
   const dying = livingCitizens(world).filter((c) => draw(world, c.id, HAZARD_DRAW) < chance);
-  for (const c of dying) die(world, c.id);
+  for (const c of dying) die(world, c.id, crowded ?? 'hazard');
 }
 
 /** Month close, after deaths: each household draws once, in ID order; a birth needs a bed still free when applied. */
@@ -96,3 +97,15 @@ export function resolveBirths(world: World, chances: ReadonlyMap<HouseholdId, nu
 
 /** M01's rates for this month, read from capacity at month close before anything is resolved. */
 export const ratesNow = (world: WorldView): NaturalRates => naturalRates(population(world), carryingCapacity(world));
+
+/**
+ * Civilarium 1.1 decision 2: the limit of K the people have outgrown, when M01's death hazard −g is above the baseline d
+ * (more than 37.5% over K at r = 0.04 and d = 0.015); null at the baseline. Ties go to food, then water, then beds.
+ */
+export function crowdedBy(world: WorldView): CrowdingLimit | null {
+  if (ratesNow(world).deathHazard <= DEMOGRAPHY.baseDeathHazard) return null;
+  const food = dailySupply(world, 'food') / dailyNeed.food;
+  const water = dailySupply(world, 'water') / dailyNeed.water;
+  const capacity = Math.min(food, water, beds(world));
+  return food === capacity ? 'food' : water === capacity ? 'water' : 'beds';
+}

@@ -1,4 +1,5 @@
 import type { WorldView } from '@civilarium/contracts';
+import { deathReason, departureReason } from './reasons.ts';
 import { buildingNames } from './words.ts';
 
 // GDD section 06: each life event is announced once, in words, as it happens.
@@ -11,9 +12,9 @@ export function announce(world: WorldView, since: number): string[] {
     const who = nameOf(world, e.subjectIds[0]);
     switch (e.kind) {
       case 'birth': return [`${who} was born.`];
-      case 'death': return [`${who} died${e.measurements['illness'] === 1 ? ' of illness' : ''}.`];
+      case 'death': return [`${who} died${deathReason(e.measurements)}.`];
       case 'arrival': return [`${e.subjectIds.map((id) => nameOf(world, id)).join(' and ')} arrived.`];
-      case 'departure': return [`${e.subjectIds.map((id) => nameOf(world, id)).join(' and ')} left the island.`];
+      case 'departure': return [`${e.subjectIds.map((id) => nameOf(world, id)).join(' and ')} left the island${departureReason(e.measurements)}.`];
       case 'graduation': return [`${who} finished a course.`];
       case 'job-change': {
         const to = world.buildings.find((b) => b.id === e.measurements['to']);

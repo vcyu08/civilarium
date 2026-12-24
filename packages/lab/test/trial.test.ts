@@ -77,4 +77,7 @@ test('a trial ends in the same state on every engine', { timeout: 60_000 }, () =
   const end = runTrial(save, 'forecast:engines:1', 7, HORIZON, holdCourse);
   expect(stateHash(end)).toBe(PINNED);
 });
-const PINNED = 'bc7a4f62cc48162d8f8da26edaa33774b4fc924b1d2c0173309b4b9003a27801';
+// Re-pinned for Civilarium 1.1 decision 2 (approved): deaths and departures now record their cause. The one record
+// that changed is an illness death, which gained `crowded: 0`; without the new fields the end state hashes to the old
+// pin, bc7a4f62cc48162d8f8da26edaa33774b4fc924b1d2c0173309b4b9003a27801.
+const PINNED = '8ff83c3d4b116da2d0ca3f7e556e05be90ee18979c49db7739246516dbe8cbd3';

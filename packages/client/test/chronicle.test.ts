@@ -24,3 +24,11 @@ test('policies, shortages and lapsed events read plainly', () => {
   expect(entryText(entry({ kind: 'shortage-began', measurements: { water: 1 } }), world)).toBe('Water ran short.');
   expect(entryText(entry({ kind: 'event-answer', measurements: { event: 0, lapsed: 1 } }), world)).toBe('A drought: no answer, so it lapsed.');
 });
+
+// Civilarium 1.1 Task 2: the chronicle says why someone died or left, in the announcements' words.
+test('deaths and departures carry their reasons', () => {
+  expect(entryText(entry({ kind: 'death', measurements: { illness: 0, crowded: 1 } }), world))
+    .toBe('Elara died when the village had more people than its food could support.');
+  expect(entryText(entry({ kind: 'departure', measurements: { shortMonths: 3, staplesMonths: 3, food: 1, water: 0, trustMonths: 0 } }), world))
+    .toBe('Elara left the island after 3 months short of food.');
+});
