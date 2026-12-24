@@ -122,7 +122,8 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
 /* Civilarium 1.1 Task 5: the guided opening's prompt takes the panel's place while no panel is open. */
 .guide .guide-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* It comes before the map in the page, so it is lifted above the map's drawing. */
-.guide { z-index: 2; }
+.guide { z-index: 2; padding: 0; }
+.guide-body { display: grid; gap: 0.6rem; padding: 1rem; }
 .caption .dismiss { background: none; color: inherit; padding: 0 0.5rem; font-size: 1.4rem; }
 .caption .dismiss:focus-visible { outline-color: var(--ink); }
 /* The sound settings: each slider on its own line, label above at narrow widths. */
@@ -191,6 +192,8 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
     position: relative; inset: auto; width: auto; flex: 0 1 auto; min-height: 0; max-height: 55dvh;
     border-radius: 12px 12px 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   }
+  /* Civilarium 1.1 Task 5: the guide sits under the strip, not at the bottom, and its padding is its body's. */
+  .guide { padding: 0; border-radius: 0; }
   .cells [role='listbox'] { max-height: 10rem; }
 }
 /* Phase 9 Task 1: the new-game screen: ink choices on cream, readable at 320 pixels and scrollable when short. */

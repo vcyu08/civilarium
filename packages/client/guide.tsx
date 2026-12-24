@@ -10,10 +10,13 @@ export function Guide({ id, onDismiss, onHide }: { readonly id: GuideId; readonl
   const step = GUIDES.findIndex((g) => g.id === id);
   return (
     <section className="guide" aria-label="Guide">
-      <p aria-live="polite"><b>Guide, {step + 1} of {GUIDES.length}.</b> {GUIDES[step]?.text}</p>
-      <div className="guide-actions">
-        <Button onClick={onDismiss}>Got it</Button>
-        <Button onClick={onHide}>Hide guidance</Button>
+      {/* The padding is inside, so on a crowded narrow screen the guide can give up all its height and scroll. */}
+      <div className="guide-body">
+        <p aria-live="polite"><b>Guide, {step + 1} of {GUIDES.length}.</b> {GUIDES[step]?.text}</p>
+        <div className="guide-actions">
+          <Button onClick={onDismiss}>Got it</Button>
+          <Button onClick={onHide}>Hide guidance</Button>
+        </div>
       </div>
     </section>
   );
