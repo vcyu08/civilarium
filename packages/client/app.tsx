@@ -2,7 +2,7 @@ import type { Branch, CitizenId, Founding, Tick, TileId, World } from '@civilari
 import { AUTOSAVE_STOPPED, canonicalText, dryOutlook, forecastFile, NO_SAVED_GAME, openLab, openSimulation, population, vacancies } from '@civilarium/runtime/messages';
 import type { Comparison, ForecastRun, LabLink, SaveEntry } from '@civilarium/runtime/messages';
 import type { CommandContent, Opening, SettlementRead, SimLink, Speed } from '@civilarium/runtime/messages';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BuildTray } from './build-tray.tsx';
 import { Button } from './button.tsx';
 import { CellList } from './cell-list.tsx';
@@ -31,6 +31,9 @@ import { CampaignPanel } from './campaign-panel.tsx';
 import { endingOf } from './campaign.ts';
 import { emptiedReport } from './emptied.ts';
 import { resetNews } from './victories.ts';
+import { Guide } from './guide.tsx';
+import { guideFor, parseGuideMemory } from './guidance.ts';
+import type { GuideMemory } from './guidance.ts';
 import { EmptiedScreen } from './emptied-screen.tsx';
 import type { CampaignRecord, Settlement } from './campaign.ts';
 import type { ForecastChoice } from './forecast-view.tsx';
@@ -122,6 +125,11 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   /** Phase 9 Task 4: the settings, kept on this device, and the sound, started at the first press of Play. */
   const [settings, setSettings] = useState<Settings>(() => loadSettings(localStorage));
   const sound = useRef<SoundEngine | null>(null);
+  /** Civilarium 1.1 Task 5: what this island's guidance remembers, kept on this device beside its saves' name. */
+  const guideKey = `civilarium-guide:${database ?? 'civilarium'}`;
+  const [guideMemory, setGuideMemory] = useState<GuideMemory>(() => parseGuideMemory(localStorage.getItem(guideKey)));
+  const remember = useCallback((next: GuideMemory) => { setGuideMemory(next); localStorage.setItem(guideKey, JSON.stringify(next)); }, [guideKey]);
+  useEffect(() => { if (mode.kind === 'citizen' && !guideMemory.met) remember({ ...guideMemory, met: true }); }, [mode.kind, guideMemory, remember]);
   const [caption, setCaption] = useState<string | null>(null);
   useEffect(() => () => { sound.current?.close(); sound.current = null; playing.engine = null; }, []);
   /** A warning bell, and its caption, shown whether or not sound is on (decision 3). */
@@ -430,10 +438,27 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
     sim.listSaves();
   };
   const emptied = world && !emptiedHidden && problem === null ? emptiedReport(world) : null;
+  const guide = world && settings.guidance && problem === null && !emptied ? guideFor(world, guideMemory) : null;
 
   const panelOpen = mode.kind !== 'look' || mode.tile !== null || listOpen;
+  // Civilarium 1.1 Task 6: a panel stands below the strip however many rows it wraps to, and below the bell's caption,
+  // so it never covers a reading. The strip's bottom edge is kept in --strip-bottom for the stylesheet.
+  const shell = useRef<HTMLElement>(null);
+  const hasWorld = world !== null;
+  const hasCaption = caption !== null;
+  useLayoutEffect(() => {
+    const header = shell.current?.querySelector<HTMLElement>('.strip');
+    if (!header) return undefined;
+    const place = (): void => { document.documentElement.style.setProperty('--strip-bottom', `${header.getBoundingClientRect().bottom}px`); };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(header);
+    const above = shell.current?.querySelector('.caption');
+    if (above) watch.observe(above);
+    return () => { watch.disconnect(); };
+  }, [hasWorld, hasCaption]);
   return (
-    <main>
+    <main ref={shell}>
       {caption !== null && (
         // Phase 9 Task 4: the bell's caption, at the top of the screen for those who cannot hear it. The status
         // region below says it aloud.
@@ -483,6 +508,13 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
               setSaid(place === null ? `${pinnedName ?? 'They'} cannot be found on the map.` : `Showing ${pinnedName ?? 'them'}.`);
             }}
           />
+          {guide !== null && !panelOpen && (
+            <Guide
+              id={guide}
+              onDismiss={() => { remember({ ...guideMemory, dismissed: [...guideMemory.dismissed, guide] }); }}
+              onHide={() => { const next = { ...settings, guidance: false }; setSettings(next); saveSettings(localStorage, next); setSaid('Guidance hidden. Settings can show it again.'); }}
+            />
+          )}
           <IslandMap
             world={world} selected={selectedIn(world, mode, cursor)} cursor={cursor} panel={panel} listOpen={listOpen} preview={previewOf(world, mode)} paused={speed === null}
             motion={settings.motion}

@@ -83,6 +83,10 @@ export function SettingsPanel({ settings, onChange, started, systemReduces }: Pr
           />
           <span>High contrast</span>
         </label>
+        <label>
+          <input type="checkbox" checked={!settings.guidance} onChange={(event) => { onChange({ ...settings, guidance: !event.currentTarget.checked }); }} />
+          <span>Hide guidance</span>
+        </label>
         <div role="radiogroup" aria-label="Motion" className="choices">
           {motions.map((m) => (
             <label key={m.value}>

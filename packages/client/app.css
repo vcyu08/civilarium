@@ -48,10 +48,10 @@ button.reading[aria-expanded='true']:focus-visible { outline-color: var(--ink); 
 .turns button[aria-expanded='true'] { background: var(--cream); color: var(--ink); }
 .turns svg { width: 1.2rem; fill: currentcolor; vertical-align: -2px; }
 
-.panel, .problem { position: fixed; background: var(--cream); border-radius: 12px; padding: 1rem; }
-.panel {
-  left: calc(var(--gap) + env(safe-area-inset-left)); top: calc(var(--strip) + var(--gap) + env(safe-area-inset-top)); width: 20rem;
-  max-height: calc(100dvh - var(--strip) - 10rem - 2 * var(--gap)); overflow-y: auto; display: grid; gap: 0.6rem;
+.panel, .guide, .problem { position: fixed; background: var(--cream); border-radius: 12px; padding: 1rem; }
+.panel, .guide {
+  left: calc(var(--gap) + env(safe-area-inset-left)); top: calc(var(--strip-bottom, calc(var(--strip) + env(safe-area-inset-top))) + var(--gap)); width: 20rem;
+  max-height: max(8rem, calc(100dvh - var(--strip-bottom, var(--strip)) - 10rem - 2 * var(--gap))); overflow-y: auto; display: grid; gap: 0.6rem;
   /* Items may be narrower than their widest content, so a wide table scrolls in its own box (WCAG 1.4.10). */
   grid-template-columns: minmax(0, 1fr);
 }
@@ -115,6 +115,8 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
 /* Phase 9 Task 4: a warning bell's caption, above the strip and in the flow, so it never covers a control. */
 .caption { display: flex; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.4rem 0.75rem; }
 .caption p { flex: 1 1 auto; min-width: 0; }
+/* Civilarium 1.1 Task 5: the guided opening's prompt takes the panel's place while no panel is open. */
+.guide .guide-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .caption button { background: none; color: inherit; padding: 0 0.5rem; font-size: 1.4rem; }
 .caption button:focus-visible { outline-color: var(--ink); }
 /* The sound settings: each slider on its own line, label above at narrow widths. */
@@ -137,7 +139,7 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
 .actions button:not(.main) { box-shadow: inset 0 0 0 1.5px var(--ink); }
 .actions button:not(.main):hover, .close:hover { background: var(--line); }
 .actions button:disabled { background: #d9d0ba; color: #5c6268; }
-.panel button:not(.main):focus-visible { outline-color: var(--ink); }
+.panel button:not(.main):focus-visible, .guide button:focus-visible { outline-color: var(--ink); }
 .panel .saves button:not(.main):focus-visible { outline-color: var(--cream); }
 .close { position: absolute; top: 0.25rem; right: 0.25rem; padding: 0; font-size: 1.4rem; }
 
@@ -179,7 +181,7 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
    * Phase 9 Task 6: the sheet sits in the flow under the tray, so it never covers a focused tray button (WCAG 2.4.11).
    * The map gives up its height first, then the sheet, which scrolls.
    */
-  .panel {
+  .panel, .guide {
     position: relative; inset: auto; width: auto; flex: 0 1 auto; min-height: 0; max-height: 55dvh;
     border-radius: 12px 12px 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   }
@@ -202,7 +204,7 @@ main.start { display: block; overflow-y: auto; padding: 1.5rem 1rem; background:
 /* Phones on their side have room for a panel but not for a tall tray. */
 @media (max-height: 30rem) and (min-width: 40.01rem) {
   .tray svg { display: none; }
-  .panel { max-height: calc(100dvh - 9rem); }
+  .panel, .guide { max-height: calc(100dvh - 9rem); }
 }
 
 /* People at a building, and a citizen's card (GDD section 04). */

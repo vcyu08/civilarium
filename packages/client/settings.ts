@@ -22,6 +22,8 @@ export interface Settings {
   readonly keys: KeyMap;
   readonly contrast: Contrast;
   readonly motion: Motion;
+  /** Civilarium 1.1 Task 5: the guided opening's prompts; "Hide guidance" turns them off. */
+  readonly guidance: boolean;
 }
 
 export const motionReduced = (motion: Motion, systemReduces: boolean): boolean => (motion === 'system' ? systemReduces : motion === 'reduce');
@@ -29,7 +31,7 @@ export const motionReduced = (motion: Motion, systemReduces: boolean): boolean =
 export const SETTINGS_KEY = 'civilarium-settings';
 
 export const DEFAULT_SETTINGS: Settings = {
-  version: 1, sound: { muted: false, music: 30, ambience: 60 }, keys: DEFAULT_KEYS, contrast: 'standard', motion: 'system',
+  version: 1, sound: { muted: false, music: 30, ambience: 60 }, keys: DEFAULT_KEYS, contrast: 'standard', motion: 'system', guidance: true,
 };
 
 export const settingsText = (settings: Settings): string => JSON.stringify(settings);
@@ -48,12 +50,13 @@ export function parseSettings(text: string | null): Settings {
   if (!isRecord(value) || value['version'] !== 1 || !isRecord(value['sound'])) return DEFAULT_SETTINGS;
   const { muted, music, ambience } = value['sound'];
   if (typeof muted !== 'boolean' || !isLevel(music) || !isLevel(ambience)) return DEFAULT_SETTINGS;
-  const { keys, contrast, motion } = value;
+  const { keys, contrast, motion, guidance } = value;
   return {
     version: 1, sound: { muted, music, ambience },
     keys: isKeyMap(keys) ? keys : DEFAULT_KEYS,
     contrast: contrast === 'high' ? 'high' : 'standard',
     motion: motion === 'reduce' || motion === 'full' ? motion : 'system',
+    guidance: guidance !== false,
   };
 }
 
