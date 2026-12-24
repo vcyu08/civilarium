@@ -1,3 +1,4 @@
+import { VICTORIES } from '@civilarium/contracts';
 import type { ConditionName, StreakReset, Victory, VictoryState } from '@civilarium/contracts';
 import type { VictoryCondition } from '@civilarium/runtime/messages';
 
@@ -39,4 +40,30 @@ export function streakText(victory: Victory, state: VictoryState, antiquity: boo
   if (state.won?.victory === victory) return `${victoryNames[victory]}: won on day ${state.won.day}. Free play continues.`;
   if (!antiquity) return `${victoryNames[victory]}: counts once Antiquity opens`;
   return `${victoryNames[victory]}: ${state.streaks[victory]} of 360 days`;
+}
+
+/**
+ * Civilarium 1.1 Task 4 (decision 4): the goal line's words after "Goals". The longest streak leads, ties in GDD
+ * order; with none held, the latest reset names its condition. A win leaves free play.
+ */
+export function goalText(state: VictoryState, antiquity: boolean): string {
+  if (state.won) return 'Free play';
+  if (!antiquity) return 'open with Antiquity';
+  const leader = VICTORIES.reduce((best, v) => (state.streaks[v] > state.streaks[best] ? v : best));
+  if (state.streaks[leader] > 0) return `${victoryNames[leader]} ${state.streaks[leader]} of 360 days`;
+  const latest = VICTORIES.reduce<Victory | null>((best, v) => {
+    const day = state.resets[v]?.day ?? 0;
+    return day > 0 && day > (best === null ? 0 : state.resets[best]?.day ?? 0) ? v : best;
+  }, null);
+  const reset = latest === null ? null : state.resets[latest];
+  if (latest === null || !reset) return 'none held yet';
+  return `${victoryNames[latest]} reset: ${conditionNames[reset.condition].toLowerCase()} short`;
+}
+
+/** Each streak that ended between two states, said once with its failed condition (GDD section 05). */
+export function resetNews(before: VictoryState, after: VictoryState): string[] {
+  return VICTORIES.flatMap((v) => {
+    const reset = after.resets[v];
+    return reset && reset.day !== before.resets[v]?.day ? [`${victoryNames[v]}’s streak ended. ${resetText(reset)}`] : [];
+  });
 }

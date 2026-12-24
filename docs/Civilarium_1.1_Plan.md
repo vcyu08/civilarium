@@ -34,7 +34,7 @@
    - *Done when:* a unit test covers each reason, and the messages and the chronicle use the same words.
 3. **Zero-residents screen.** ✅ At zero residents the game pauses and shows the last year's food and water stocks, plus the deaths and departures with their reasons. It offers a prior save or the same island again.
    - *Done when:* browser tests pass on the island and in the rival game, by keyboard, through the audit, at 320 px.
-4. **Goal line.**
+4. **Goal line.** ✅
    - *Done when:* a browser test sees the streak count grow, and sees a reset name the condition that failed.
 5. **Guided opening.**
    - *Done when:* on a new island the prompts appear in order and are reachable by keyboard and screen reader, and Hide is remembered across sessions.

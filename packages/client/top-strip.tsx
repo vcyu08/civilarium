@@ -1,11 +1,12 @@
 import { dayOfTick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
-import { budgetView, dryOutlook, population, researchView, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
+import { budgetView, dryOutlook, eraOpen, population, researchView, speeds, stockReport, vacancies } from '@civilarium/runtime/messages';
 import type { Speed } from '@civilarium/runtime/messages';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from './button.tsx';
 import { projectNames } from './research-panel.tsx';
+import { goalText } from './victories.ts';
 import { amount, coinAmount, plural } from './words.ts';
 
 interface Props {
@@ -87,6 +88,10 @@ export function TopStrip({
         <p className="reading people"><span>People</span> <b>{population(world)}</b></p>
         <Button className={low(food)} aria-expanded={foodOpen} onClick={onFood}><span>Food</span> <b>{plural(food, 'day')}</b></Button>
         <Button className={low(water)} aria-expanded={waterOpen} onClick={onWater}><span>Water</span> <b>{plural(water, 'day')}</b></Button>
+        {/* Civilarium 1.1 Task 4 (decision 4): what winning means, and how near it is; it opens the victories in Research. */}
+        <Button className="reading extra goals" aria-expanded={researchOpen} onClick={onResearch}>
+          <span>Goals</span> <b>{goalText(world.victory, eraOpen(world, 'antiquity'))}</b>
+        </Button>
         <Button className="reading toggle" aria-expanded={more} onClick={() => { setMore(!more); }}><span>More</span> <b>readings</b></Button>
         <Button className="reading extra" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
         <Button className="reading extra" aria-expanded={researchOpen} onClick={onResearch}>

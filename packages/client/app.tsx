@@ -30,6 +30,7 @@ import { RivalPanel } from './rival-panel.tsx';
 import { CampaignPanel } from './campaign-panel.tsx';
 import { endingOf } from './campaign.ts';
 import { emptiedReport } from './emptied.ts';
+import { resetNews } from './victories.ts';
 import { EmptiedScreen } from './emptied-screen.tsx';
 import type { CampaignRecord, Settlement } from './campaign.ts';
 import type { ForecastChoice } from './forecast-view.tsx';
@@ -356,14 +357,16 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   useEffect(() => { if (verdict !== null) setSaid(verdict); }, [verdict]);
   // Each life event and warning is said once (GDD section 06). The first shortage of the island's life pauses it (GDD
   // section 02), and a world loaded with shortages behind it has had its first crisis already.
-  const heard = useRef<{ events: number; dry: boolean; shortages: number; ended: string | null; people: number } | null>(null);
+  const heard = useRef<{ events: number; dry: boolean; shortages: number; ended: string | null; people: number; victory: World['victory'] } | null>(null);
   useEffect(() => {
     if (!world) return;
     const last = heard.current;
-    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length, ended: campaign ? endingOf(world)?.how ?? null : null, people: population(world) };
+    const now = { events: world.events.at(-1)?.id ?? 0, dry: dryWarning(world) !== null, shortages: world.shortages.length, ended: campaign ? endingOf(world)?.how ?? null : null, people: population(world), victory: world.victory };
     heard.current = now;
     if (!last) return;
     const lines = announce(world, last.events);
+    // Civilarium 1.1 Task 4: a streak that ends is said once, with the condition that failed.
+    lines.push(...resetNews(last.victory, world.victory));
     if (now.dry && !last.dry) lines.push(dryWarning(world) ?? '');
     // Phase 9 Task 4: the warnings among them ring the bell, once each, with a caption.
     const bells: string[] = [];
