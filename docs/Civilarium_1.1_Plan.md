@@ -52,7 +52,7 @@
      - a win is announced once;
      - the strip is one row at 1440 px;
      - all of this passes the audit, by keyboard.
-7. **Close.**
-   - The full suite passes, and CI passes three times running.
-   - The known limits and the release report are updated.
+7. **Close.** ✅ *The newcomer test is still yours.*
+   - The full suite passes, and CI passes three times running. ✅
+   - The known limits and the release report are updated. ✅
    - You run the newcomer test again.

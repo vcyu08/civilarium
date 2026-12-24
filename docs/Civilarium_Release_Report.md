@@ -14,7 +14,7 @@ The designer's playtest after 1.0 found two problems: the objective was not clea
 
 The rules and their numbers are unchanged, and so is the rules hash. Recording full causes changed the saved event record, so the lab's pinned state hash was re-pinned, with proof that nothing else changed. 1.0 saves open and play in 1.1. Their earlier deaths and departures show no reason.
 
-**Tests:** 806 unit tests, 19 fixtures, 1,995 browser tests in Chromium, Firefox and WebKit, 665 touch tests, and the offline check in three engines.
+**Tests:** 807 unit tests, 19 fixtures, 1,995 browser tests in Chromium, Firefox and WebKit, 665 touch tests, and the offline check in three engines. CI passed three runs in a row (51646925153, 51649067503, 51650920784).
 
 **Still the designer's:** approving the guided opening's wording, and running the newcomer test again.
 
