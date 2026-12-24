@@ -53,7 +53,7 @@ test('a won settlement is followed by a new one, and the first is listed and rea
   const quarry = await wonSettlement(prefix);
   let shown = mount(prefix);
   await click(shown, /^A campaign/);
-  await click(shown, /Campaign\s*settlements/);
+  await click(shown, /^Campaign$/);
   await expect.poll(() => shown.querySelector('.settlements')?.textContent).toBe('Settlement 1: being played now.');
   expect(shown.textContent).toContain('This settlement has won Stewardship on day 400. You can play on, or found settlement 2.');
   // Founding asks first, and "Not yet" changes nothing.
@@ -74,7 +74,7 @@ test('a won settlement is followed by a new one, and the first is listed and rea
   expect(Math.max(...first.saves.map((s) => s.save.tick))).toBe(400 * 4);
   const before = await dump(`${prefix}-civilarium-campaign`);
 
-  await click(shown, /Campaign\s*settlements/);
+  await click(shown, /^Campaign$/);
   await expect.poll(() => [...shown.querySelectorAll('.settlements > li > p')].map((p) => p.textContent))
     .toEqual(['Settlement 1: won Stewardship on day 400.', 'Settlement 2: being played now.']);
   expect(shown.textContent).toContain('Settlement 3 can be founded once this one has died out or won a victory.');
@@ -90,7 +90,7 @@ test('a won settlement is followed by a new one, and the first is listed and rea
   // Coming back to the campaign continues settlement 2.
   shown = mount(prefix);
   await click(shown, /^A campaign/);
-  await click(shown, /Campaign\s*settlements/);
+  await click(shown, /^Campaign$/);
   await expect.poll(() => [...shown.querySelectorAll('.settlements > li > p')].map((p) => p.textContent).at(-1)).toBe('Settlement 2: being played now.');
 });
 
@@ -98,7 +98,7 @@ test('a settlement still going cannot be followed yet; a damaged record is left 
   const prefix = `campaign-${crypto.randomUUID()}`;
   let shown = mount(prefix);
   await click(shown, /^A campaign/);
-  await click(shown, /Campaign\s*settlements/);
+  await click(shown, /^Campaign$/);
   await expect.poll(() => shown.textContent).toContain('Settlement 2 can be founded once this one has died out or won a victory.');
   expect(named(shown, /^Found settlement/)).toBeUndefined();
 

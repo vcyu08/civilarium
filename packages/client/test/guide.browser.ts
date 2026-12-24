@@ -44,6 +44,9 @@ test('the prompts come one at a time, in order, by keyboard, and a screen reader
   expect(page.querySelectorAll('.guide')).toHaveLength(1);
   expect(page.querySelector('.guide p')?.getAttribute('aria-live')).toBe('polite');
   audit(page, 'guide');
+  // Drawn above the map, not under it: the guide is what is at its own centre.
+  const box = page.querySelector('.guide')?.getBoundingClientRect();
+  expect(box && page.querySelector('.guide')?.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))).toBe(true);
   named(page, 'Got it')?.focus();
   await userEvent.keyboard('{Enter}');
   await expect.poll(() => guide(page)).toMatch(/^Guide, 2 of 5\. Food is the first limit/);

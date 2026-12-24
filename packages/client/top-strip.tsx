@@ -92,30 +92,30 @@ export function TopStrip({
         <Button className="reading extra goals" aria-expanded={researchOpen} onClick={onResearch}>
           <span>Goals</span> <b>{goalText(world.victory, eraOpen(world, 'antiquity'))}</b>
         </Button>
-        <Button className="reading toggle" aria-expanded={more} onClick={() => { setMore(!more); }}><span>More</span> <b>readings</b></Button>
+        <Button className="reading toggle" aria-expanded={more} onClick={() => { setMore(!more); }}><span>More</span></Button>
         <Button className="reading extra" aria-expanded={jobsOpen} onClick={onJobs}><span>Jobs</span> <b>{open} open</b></Button>
         <Button className="reading extra" aria-expanded={researchOpen} onClick={onResearch}>
-          <span>Research</span> <b>{studying ? `${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%` : 'none'}</b>
+          <span>Research</span>{studying && <> <b>{`${projectNames[studying.project]} ${Math.floor((100 * studying.points) / studying.cost)}%`}</b></>}
         </Button>
         <Button className="reading extra" aria-expanded={budgetOpen} onClick={onBudget}><span>Treasury</span> <b>{coinAmount(purse)}{waiting > 0 ? `, ${waiting} waiting` : ''}</b></Button>
         <Button className="reading extra" aria-expanded={chronicleOpen} onClick={onChronicle}>
-          <span>Chronicle</span> <b>read</b>
+          <span>Chronicle</span>
         </Button>
         {hasRival && (
           <Button className="reading extra" aria-expanded={rivalOpen} onClick={onRival}>
-            <span>Upriver</span> <b>village</b>
+            <span>Upriver village</span>
           </Button>
         )}
         {hasCampaign && (
           <Button className="reading extra" aria-expanded={campaignOpen} onClick={onCampaign}>
-            <span>Campaign</span> <b>settlements</b>
+            <span>Campaign</span>
           </Button>
         )}
         <Button className="reading extra" aria-expanded={laboratoryOpen} onClick={onLaboratory}>
-          <span>Laboratory</span> <b>records</b>
+          <span>Laboratory</span>
         </Button>
         <Button className="reading extra" aria-expanded={settingsOpen} onClick={onSettings}>
-          <span>Settings</span> <b>sound</b>
+          <span>Settings</span>
         </Button>
       </div>
       <div className="speeds" role="group" aria-label="Speed">

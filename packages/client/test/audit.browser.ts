@@ -286,12 +286,12 @@ test('the campaign panel, its founding question and an earlier chronicle pass, w
     await userEvent.click(button(page, name));
   };
   await press(/^A campaign/);
-  await press(/Campaign\s*settlements/);
+  await press(/^Campaign$/);
   await press(/^Found settlement 2…$/);
   await expect.poll(() => page.querySelector('[aria-label="Found settlement 2?"]') !== null).toBe(true);
   audit(page, 'campaign founding question');
   await press(/^Found settlement 2$/);
-  await press(/Campaign\s*settlements/);
+  await press(/^Campaign$/);
   await press(/^Read the chronicle of settlement 1$/);
   await expect.poll(() => page.querySelector('[aria-label="Chronicle of settlement 1"]') !== null, { timeout: 10_000 }).toBe(true);
   audit(page, 'earlier chronicle');
@@ -312,7 +312,7 @@ test('the sound settings and a bell caption pass, wide and at 320 pixels', { tim
   await new IndexedDbShelf(database).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
   const page = await mount(database);
   await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
-  await userEvent.click(button(page, /Settings\s*sound/));
+  await userEvent.click(button(page, /^Settings$/));
   await userEvent.click(button(page, /^Play at 20 times speed$/));
   await expect.poll(() => page.querySelector('.caption') !== null, { timeout: 15_000 }).toBe(true);
   await userEvent.click(button(page, /^Pause$/));

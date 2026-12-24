@@ -28,10 +28,14 @@ input::placeholder { color: var(--ink-soft); }
 }
 .readings, .speeds { display: flex; }
 /* Phase 9 Task 6: readings wrap rather than run off the screen, at 320 pixels or with large text (WCAG 1.4.4, 1.4.10). */
-.readings { flex-wrap: wrap; }
-.toggle { display: none; }
-.reading { display: flex; align-items: baseline; gap: 0.4rem; min-height: 44px; padding: 0.6rem 0.75rem; border-radius: 0; white-space: nowrap; }
-button.reading { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.readings { flex-wrap: wrap; gap: 0.25rem; padding-block: 0.2rem; }
+.strip { font-size: 0.95rem; }
+/* More is for narrow screens only; on a wide one every reading is shown. */
+.strip .toggle { display: none; }
+/* Civilarium 1.1 Task 6: readings are buttons, ringed rather than underlined, and close enough to fit one row at 1440. */
+.reading { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.5rem; border-radius: 8px; white-space: nowrap; line-height: 1.4; }
+button.reading { background: none; box-shadow: inset 0 0 0 1px #8a9499; }
+button.reading:hover { background: var(--ink-soft); }
 button.reading[aria-expanded='true'] { background: var(--cream); color: var(--ink); }
 button.reading[aria-expanded='true']:focus-visible { outline-color: var(--ink); }
 .low:not([aria-expanded='true']) b { color: var(--gold); }
@@ -113,12 +117,14 @@ dd { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
 .read-only { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.5rem 0.75rem; }
 .read-only p { flex: 1 1 16rem; }
 /* Phase 9 Task 4: a warning bell's caption, above the strip and in the flow, so it never covers a control. */
-.caption { display: flex; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.4rem 0.75rem; }
-.caption p { flex: 1 1 auto; min-width: 0; }
+.caption { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; background: var(--cream); color: var(--ink); border-bottom: 2px solid var(--ink); padding: 0.4rem 0.75rem; }
+.caption p { flex: 1 1 16rem; min-width: 0; }
 /* Civilarium 1.1 Task 5: the guided opening's prompt takes the panel's place while no panel is open. */
 .guide .guide-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.caption button { background: none; color: inherit; padding: 0 0.5rem; font-size: 1.4rem; }
-.caption button:focus-visible { outline-color: var(--ink); }
+/* It comes before the map in the page, so it is lifted above the map's drawing. */
+.guide { z-index: 2; }
+.caption .dismiss { background: none; color: inherit; padding: 0 0.5rem; font-size: 1.4rem; }
+.caption .dismiss:focus-visible { outline-color: var(--ink); }
 /* The sound settings: each slider on its own line, label above at narrow widths. */
 .settings { border: 0; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; min-width: 0; }
 .settings legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; }
@@ -231,5 +237,4 @@ main.start { display: block; overflow-y: auto; padding: 1.5rem 1rem; background:
 .contrast-high button { box-shadow: inset 0 0 0 2px currentcolor; }
 .contrast-high input { border-color: #000; accent-color: #000; }
 .contrast-high .refusal { color: #7a0000; }
-.contrast-high .reading { text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .contrast-high main.start { background: #fff; }

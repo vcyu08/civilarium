@@ -38,7 +38,7 @@
    - *Done when:* a browser test sees the streak count grow, and sees a reset name the condition that failed.
 5. **Guided opening.** ✅ *The wording is DRAFT, for approval.*
    - *Done when:* on a new island the prompts appear in order and are reachable by keyboard and screen reader, and Hide is remembered across sessions.
-6. **Warnings and the top strip.** *Added 2026-12-24 from the UI review.*
+6. **Warnings and the top strip.** ✅ *Added 2026-12-24 from the UI review.*
    - **Panels leave the strip clear.** An open panel sits below the top strip and never covers Day, People, Food or Water.
    - **The bell says why, and what to do.** A shortage warning names its cause from the ledger (for example the dry season's cut to the farm harvest, or a vacant farm job). It offers two buttons that open the matching panel: the food or water panel, and the Job board. A victory rings the bell once and names the win.
    - **A tidier strip.**

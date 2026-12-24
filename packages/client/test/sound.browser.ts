@@ -43,7 +43,7 @@ const slider = (shown: HTMLElement, label: RegExp) =>
 test('the sliders and the mute change the sound at once and are kept for next time', { timeout: 30_000 }, async () => {
   const database = `sound-${crypto.randomUUID()}`;
   let shown = mount(database);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   expect(shown.textContent).toContain('Sound starts when you first press Play.');
   const music = slider(shown, /^Music/);
   expect(music?.value).toBe('30');
@@ -62,7 +62,7 @@ test('the sliders and the mute change the sound at once and are kept for next ti
   expect(playing.engine?.heard.mix?.wind).toBeGreaterThan(0);
 
   shown = mount(database);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   expect(slider(shown, /^Music/)?.value).toBe('25');
   expect(mute(shown)?.checked).toBe(false);
   expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')).toMatchObject({ version: 1, sound: { muted: false, music: 25, ambience: 60 } });

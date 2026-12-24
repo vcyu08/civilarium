@@ -44,7 +44,7 @@ const playing = (shown: HTMLElement) => shown.querySelector('[aria-label="Pause"
 test('pause moves to P by keyboard; Space then does nothing, P plays and pauses, and the choice is kept', { timeout: 30_000 }, async () => {
   const database = `settings-${crypto.randomUUID()}`;
   let shown = mount(database);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   expect(keyOf(shown, 'Pause and play')).toBe('Space');
   named(shown, /^Change the key for Pause and play$/)?.focus();
   await userEvent.keyboard('{Enter}');
@@ -61,14 +61,14 @@ test('pause moves to P by keyboard; Space then does nothing, P plays and pauses,
   await expect.poll(() => playing(shown)).toBe(false);
 
   shown = mount(database);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   expect(keyOf(shown, 'Pause and play')).toBe('P');
   expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')).toMatchObject({ keys: { pause: 'p' } });
 });
 
 test('a key another action holds is refused with which; Tab moves on and changes nothing; the usual keys come back', { timeout: 30_000 }, async () => {
   const shown = mount(`settings-${crypto.randomUUID()}`);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   await press(shown, /^Change the key for Confirm$/);
   await userEvent.keyboard('{Escape}');
   await expect.poll(() => shown.querySelector('.keys [role="alert"]')?.textContent).toBe('Escape already cancels and closes. Give that another key first.');
@@ -106,7 +106,7 @@ test('the list of cells moves with the keys chosen for it', { timeout: 30_000 },
 
 test('motion follows the system until the player chooses', { timeout: 30_000 }, async () => {
   const shown = mount(`settings-${crypto.randomUUID()}`);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   const system = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
   const motion = () => shown.querySelector('.map')?.getAttribute('data-motion');
   expect(motion()).toBe(system);
@@ -125,7 +125,7 @@ test('high contrast passes at 7:1 for every text and every outline, wide and at 
   document.head.append(styles);
   await ready;
   const shown = mount(`settings-${crypto.randomUUID()}`);
-  await press(shown, /Settings\s*sound/);
+  await press(shown, /^Settings$/);
   // The standard look does not try for this: the strip's readings are set apart by their underline only.
   expect(() => { audit(shown, 'standard', { highContrast: true }); }).toThrow(/outline: Day/);
   await userEvent.click([...shown.querySelectorAll('label')].find((l) => l.textContent === 'High contrast') as HTMLElement);

@@ -214,7 +214,7 @@ test('the campaign panel passes, zoomed, spaced and at 320 pixels', { timeout: 6
   await check(page, 'the new-game screen', '.start');
   await userEvent.click(button(page, /^A campaign/));
   await expect.poll(() => page.querySelector('.strip') !== null, { timeout: 10_000 }).toBe(true);
-  await userEvent.click(button(page, /Campaign\s*settlements/));
+  await userEvent.click(button(page, /^Campaign$/));
   await userEvent.click(button(page, /^Found settlement 2…$/));
   await expect.poll(() => page.querySelector('[aria-label="Found settlement 2?"]') !== null).toBe(true);
   await check(page, 'the campaign panel with its founding question');

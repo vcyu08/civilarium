@@ -30,7 +30,8 @@ import { RivalPanel } from './rival-panel.tsx';
 import { CampaignPanel } from './campaign-panel.tsx';
 import { endingOf } from './campaign.ts';
 import { emptiedReport } from './emptied.ts';
-import { resetNews } from './victories.ts';
+import { resetNews, victoryNames } from './victories.ts';
+import { shortageCause } from './warnings.ts';
 import { Guide } from './guide.tsx';
 import { guideFor, parseGuideMemory } from './guidance.ts';
 import type { GuideMemory } from './guidance.ts';
@@ -130,12 +131,13 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
   const [guideMemory, setGuideMemory] = useState<GuideMemory>(() => parseGuideMemory(localStorage.getItem(guideKey)));
   const remember = useCallback((next: GuideMemory) => { setGuideMemory(next); localStorage.setItem(guideKey, JSON.stringify(next)); }, [guideKey]);
   useEffect(() => { if (mode.kind === 'citizen' && !guideMemory.met) remember({ ...guideMemory, met: true }); }, [mode.kind, guideMemory, remember]);
-  const [caption, setCaption] = useState<string | null>(null);
+  /** The bell's words, and for a shortage the staple whose panel it offers (Civilarium 1.1 Task 6). */
+  const [caption, setCaption] = useState<{ readonly words: string; readonly staple: 'food' | 'water' | null } | null>(null);
   useEffect(() => () => { sound.current?.close(); sound.current = null; playing.engine = null; }, []);
   /** A warning bell, and its caption, shown whether or not sound is on (decision 3). */
-  const ring = useCallback((words: string) => {
+  const ring = useCallback((words: string, staple: 'food' | 'water' | null = null) => {
     sound.current?.bell();
-    setCaption(words);
+    setCaption({ words, staple });
   }, []);
   // Phase 6 Task 12: with consent, every input and world change goes into the summary, kept on this device only.
   useEffect(() => {
@@ -385,11 +387,22 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
       lines.push(`${ended.how === 'won' ? 'A victory is won' : 'The settlement has died out'}. The campaign can go on: settlement ${(campaign?.record.settlements.length ?? 0) + 1} can be founded from the Campaign panel.`);
       if (ended.how === 'died-out') bells.push('The settlement has died out.');
     }
+    // Civilarium 1.1 Task 6: the first shortage's bell says why, from the ledger, and offers its panel and the job board.
+    let staple: 'food' | 'water' | null = null;
     if (last.shortages === 0 && now.shortages > 0) {
       pauseAndSave();
       const missed = world.shortages[0]?.commodity === 'water' ? 'water' : 'food';
-      lines.push(`The village has gone without ${missed} for the first time. The island is paused.`);
-      bells.push(`The village has gone without ${missed}.`);
+      const why = shortageCause(world, missed);
+      lines.push(`The village has gone without ${missed} for the first time. The island is paused. ${why}`);
+      bells.push(`The village has gone without ${missed}. ${why}`);
+      staple = missed;
+    }
+    // Civilarium 1.1 Task 6: a victory rings the bell once and names the win.
+    const won = world.victory.won;
+    if (won && !last.victory.won) {
+      const news = `${victoryNames[won.victory]} is won, after 360 days held. Free play goes on.`;
+      if (!campaign) lines.push(news);
+      bells.push(news);
     }
     // Civilarium 1.1 Task 3: the last resident gone pauses the island for the zero-residents screen.
     if (last.people > 0 && now.people === 0) {
@@ -398,7 +411,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
       if (!campaign) bells.push('No one is left on the island.');
     }
     if (lines.length > 0) setSaid(lines.join(' '));
-    if (bells.length > 0) ring(bells.join(' '));
+    if (bells.length > 0) ring(bells.join(' '), staple);
   }, [world, pauseAndSave, campaign, ring]);
   // The ambience follows the speed and the season; the sliders and the mute apply at once.
   useEffect(() => {
@@ -463,8 +476,14 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
         // Phase 9 Task 4: the bell's caption, at the top of the screen for those who cannot hear it. The status
         // region below says it aloud.
         <section className="caption" aria-label="Caption">
-          <p><b>Warning bell.</b> {caption}</p>
-          <Button aria-label="Dismiss the caption" onClick={() => { setCaption(null); }}>×</Button>
+          <p><b>Warning bell.</b> {caption.words}</p>
+          {caption.staple !== null && world && (
+            <>
+              <Button onClick={(event) => { if (caption.staple) begin({ kind: caption.staple }, event); }}>{caption.staple === 'food' ? 'Open Food' : 'Open Water'}</Button>
+              <Button onClick={(event) => { begin({ kind: 'jobs' }, event); }}>Open the Job board</Button>
+            </>
+          )}
+          <Button className="dismiss" aria-label="Dismiss the caption" onClick={() => { setCaption(null); }}>×</Button>
         </section>
       )}
       {world && (
