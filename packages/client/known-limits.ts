@@ -11,7 +11,7 @@ export interface LimitSection {
   readonly after?: readonly string[];
 }
 
-export const KNOWN_LIMITS_INTRO = 'Civilarium 1.0, rules phase-6.1. The game shows this page from its start screen.';
+export const KNOWN_LIMITS_INTRO = 'Civilarium 1.1, rules phase-6.1. The game shows this page from its start screen.';
 
 export const KNOWN_LIMITS: readonly LimitSection[] = [
   {
@@ -95,6 +95,19 @@ export const KNOWN_LIMITS: readonly LimitSection[] = [
     items: [
       { lead: 'Five research buildings and the fish-stock cues', text: 'are drawn in the style sheet’s manner but are not on the style sheet.' },
       { lead: 'The music', text: 'is a stand-in: one quiet drone of two low tones. There is no real music or recorded sound.' },
+    ],
+  },
+  {
+    // Civilarium 1.1 decision 1.
+    heading: 'Since 1.1',
+    lines: ['1.1 adds a goal line in the top strip, a guided opening, a reason for each death and departure, a screen for when no one is left, and shortage warnings that say why. The rules and their numbers are unchanged, so every 1.0 save still opens and plays.'],
+    items: [
+      { lead: 'Deaths and departures from before 1.1', text: 'recorded only part of their cause, so they show no reason.' },
+      { lead: 'The guided opening’s', text: 'wording is a draft, waiting for the designer’s approval.' },
+      { lead: 'Only the first victory', text: 'is recorded. The other streaks go on counting in free play, but are not won.' },
+      { lead: 'The goal line', text: 'follows the longest streak. The other two, with their conditions, are in Research.' },
+      { lead: 'The bell names a cause', text: 'for the island’s first shortage only. Later shortages show in Food and in the chronicle.' },
+      { lead: 'The strip', text: 'fits one row at 1440 pixels on a new island. Longer readings, such as a long goal or proposals waiting, wrap to a second row, and panels move down below it.' },
     ],
   },
 ];

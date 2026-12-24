@@ -1,6 +1,22 @@
-# Civilarium 1.0 — Release report
+# Civilarium 1.0 and 1.1 — Release report
 
 *Phase 9, the TDD's last phase, is done. Every item on its exit checklist passes. This report takes the place of a Phase 10 plan.*
+
+## 1.1: a goal a newcomer can see, and reasons for loss
+
+The designer's playtest after 1.0 found two problems: the objective was not clear, and the village shrank with no reason given. 1.1 answers both (`docs/Civilarium_1.1_Plan.md`):
+
+- **Reasons in words.** Each death and departure, in the message line and the chronicle, says why: months short of food or water, low trust, illness, or more people than the food, water or beds could support.
+- **The zero-residents screen.** In all three games, when no one is left, the island pauses. The screen shows the hall's food and water over the last year and that year's deaths and departures with their reasons. It offers a prior save or the same island again, and in a campaign the next settlement.
+- **The goal line.** "Goals" in the top strip reads "open with Antiquity", then the longest streak ("Learning 40 of 360 days"), then "Free play" after a win. It opens the victories in Research. A streak that ends is announced with the condition that failed.
+- **The guided opening.** Five prompts follow the GDD's opening timeline, one at a time. Each can be put aside, and "Hide guidance" in Settings turns them off. The wording is a draft.
+- **Warnings and the strip.** The first shortage's bell names its cause from the ledger and opens Food or Water and the Job board. A victory rings the bell once. Panels stand below the strip, however many rows it takes, and the strip fits one row at 1440 pixels.
+
+The rules and their numbers are unchanged, and so is the rules hash. Recording full causes changed the saved event record, so the lab's pinned state hash was re-pinned, with proof that nothing else changed. 1.0 saves open and play in 1.1. Their earlier deaths and departures show no reason.
+
+**Tests:** 806 unit tests, 19 fixtures, 1,995 browser tests in Chromium, Firefox and WebKit, 665 touch tests, and the offline check in three engines.
+
+**Still the designer's:** approving the guided opening's wording, and running the newcomer test again.
 
 ## What is released
 

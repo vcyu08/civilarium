@@ -21,6 +21,7 @@ test('it lists what decision 10 asks for', () => {
     'Forecasts',
     'Browsers tested',
     'Look and sound',
+    'Since 1.1',
   ]);
 });
 
@@ -31,6 +32,14 @@ test('it says the long play comes from replaying, not from new content', () => {
   expect(text).toContain('from replaying');
 });
 
+// Civilarium 1.1 decision 1: the known limits get a 1.1 note: what it adds, with the rules unchanged, and its own limits.
+test('it carries the 1.1 note', () => {
+  const text = limitsMarkdown(KNOWN_LIMITS);
+  expect(text).toContain('The rules and their numbers are unchanged');
+  expect(text).toContain('show no reason');
+  expect(text).toContain('wording is a draft');
+});
+
 test('the markdown has a title, a heading for each section, its items and its table', () => {
   const text = limitsMarkdown([
     { heading: 'One', lines: ['A line.'], items: [{ lead: 'Lead.', text: 'Text.' }], table: { head: ['a', 'b'], rows: [['1', '2']] } },
@@ -38,4 +47,4 @@ test('the markdown has a title, a heading for each section, its items and its ta
   expect(text).toBe('# Civilarium — Known limits\n\n' + KNOWN_LIMITS_INTRO_FOR_TEST + '\n\n## One\n\nA line.\n\n- **Lead.** Text.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n');
 });
 
-const KNOWN_LIMITS_INTRO_FOR_TEST = '*Civilarium 1.0, rules phase-6.1. The game shows this page from its start screen.*';
+const KNOWN_LIMITS_INTRO_FOR_TEST = '*Civilarium 1.1, rules phase-6.1. The game shows this page from its start screen.*';

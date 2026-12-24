@@ -1,6 +1,6 @@
 # Civilarium — Known limits
 
-*Civilarium 1.0, rules phase-6.1. The game shows this page from its start screen.*
+*Civilarium 1.1, rules phase-6.1. The game shows this page from its start screen.*
 
 ## Saves grow with history
 
@@ -72,3 +72,14 @@ There is content for one island and three eras, a scenario of 20 to 30 minutes. 
 
 - **Five research buildings and the fish-stock cues** are drawn in the style sheet’s manner but are not on the style sheet.
 - **The music** is a stand-in: one quiet drone of two low tones. There is no real music or recorded sound.
+
+## Since 1.1
+
+1.1 adds a goal line in the top strip, a guided opening, a reason for each death and departure, a screen for when no one is left, and shortage warnings that say why. The rules and their numbers are unchanged, so every 1.0 save still opens and plays.
+
+- **Deaths and departures from before 1.1** recorded only part of their cause, so they show no reason.
+- **The guided opening’s** wording is a draft, waiting for the designer’s approval.
+- **Only the first victory** is recorded. The other streaks go on counting in free play, but are not won.
+- **The goal line** follows the longest streak. The other two, with their conditions, are in Research.
+- **The bell names a cause** for the island’s first shortage only. Later shortages show in Food and in the chronicle.
+- **The strip** fits one row at 1440 pixels on a new island. Longer readings, such as a long goal or proposals waiting, wrap to a second row, and panels move down below it.
