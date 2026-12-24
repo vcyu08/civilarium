@@ -28,12 +28,14 @@ input::placeholder { color: var(--ink-soft); }
 }
 .readings, .speeds { display: flex; }
 /* Phase 9 Task 6: readings wrap rather than run off the screen, at 320 pixels or with large text (WCAG 1.4.4, 1.4.10). */
-.readings { flex-wrap: wrap; gap: 0.25rem; padding-block: 0.2rem; }
+.readings { flex-wrap: wrap; gap: 0.15rem; padding-block: 0.2rem; }
+/* Labels a little smaller than their figures, which carry the reading. */
+.reading span { font-size: 0.92em; }
 .strip { font-size: 0.95rem; }
 /* More is for narrow screens only; on a wide one every reading is shown. */
 .strip .toggle { display: none; }
 /* Civilarium 1.1 Task 6: readings are buttons, ringed rather than underlined, and close enough to fit one row at 1440. */
-.reading { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.5rem; border-radius: 8px; white-space: nowrap; line-height: 1.4; }
+.reading { display: flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0 0.4rem; border-radius: 8px; white-space: nowrap; line-height: 1.4; }
 button.reading { background: none; box-shadow: inset 0 0 0 1px #8a9499; }
 button.reading:hover { background: var(--ink-soft); }
 button.reading[aria-expanded='true'] { background: var(--cream); color: var(--ink); }
@@ -41,7 +43,7 @@ button.reading[aria-expanded='true']:focus-visible { outline-color: var(--ink); 
 .low:not([aria-expanded='true']) b { color: var(--gold); }
 .low b::after { content: ' (low)'; }
 .speeds { margin-left: auto; }
-.speeds button { border-radius: 0; padding: 0 0.7rem; }
+.speeds button { border-radius: 0; padding: 0 0.55rem; }
 .speeds button[aria-pressed='true'] { background: var(--cream); color: var(--ink); }
 .speeds button[aria-pressed='true']:focus-visible { outline-color: var(--ink); }
 .speeds svg { width: 0.8rem; fill: currentcolor; vertical-align: -1px; }

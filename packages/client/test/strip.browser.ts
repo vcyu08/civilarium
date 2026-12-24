@@ -62,13 +62,18 @@ const overlaps = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && b.left
 test('at 1440 pixels the strip is one row, speeds included, and its readings are level', { timeout: 30_000 }, async () => {
   await browserPage.viewport(1440, 900);
   const page = await open(null);
-  const controls = [...page.querySelectorAll<HTMLElement>('.strip .reading, .strip .speeds button')].filter((c) => c.offsetParent !== null);
-  const tops = new Set(controls.map((c) => Math.round(c.getBoundingClientRect().top)));
-  expect([...tops]).toHaveLength(1);
-  // The figures sit on one line, People's with the rest.
-  const figures = new Set([...page.querySelectorAll<HTMLElement>('.strip .reading b')].filter((b) => b.offsetParent !== null)
-    .map((b) => Math.round(b.getBoundingClientRect().bottom)));
-  expect([...figures]).toHaveLength(1);
+  // Verdana is wider than the fonts Linux and Windows give system-ui, so a Mac run catches what they would show.
+  for (const font of ['', 'Verdana']) {
+    document.body.style.fontFamily = font;
+    const controls = [...page.querySelectorAll<HTMLElement>('.strip .reading, .strip .speeds button')].filter((c) => c.offsetParent !== null);
+    const tops = new Set(controls.map((c) => Math.round(c.getBoundingClientRect().top)));
+    expect([...tops], `rows in ${font || 'system-ui'}`).toHaveLength(1);
+    // The figures sit on one line, People's with the rest.
+    const figures = new Set([...page.querySelectorAll<HTMLElement>('.strip .reading b')].filter((b) => b.offsetParent !== null)
+      .map((b) => Math.round(b.getBoundingClientRect().bottom)));
+    expect([...figures], `figures in ${font || 'system-ui'}`).toHaveLength(1);
+  }
+  document.body.style.fontFamily = '';
   audit(page, 'strip at 1440');
 });
 

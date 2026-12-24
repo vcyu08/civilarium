@@ -63,8 +63,10 @@ test('the goal line grows with the streak, a reset says what failed, and the lin
   await expect.poll(() => Number(/Learning (\d+) of 360/.exec(goals())?.[1] ?? 0), { timeout: 15_000 }).toBeGreaterThanOrEqual(5);
   expect(said.join(' ')).toContain('Prosperity’s streak ended. Reset on day 1: residents was 20, short of 35 by 15. It had held 5 days.');
 
-  // Paused, so the line's name holds still while it is pressed.
+  // Paused, then pressed by keyboard: a day already under way can still change the line's name after the pause, and a
+  // pointer click finds its button by that name.
   await userEvent.click(page.querySelector('[aria-label="Pause"]') as HTMLElement);
-  await userEvent.click(page.querySelector('.goals') as HTMLElement);
+  page.querySelector<HTMLElement>('.goals')?.focus();
+  await userEvent.keyboard('{Enter}');
   await expect.poll(() => page.querySelector('.panel')?.textContent ?? '').toContain('Reset on day 1: residents was 20');
 });
