@@ -2,6 +2,17 @@
 
 *Phase 9, the TDD's last phase, is done. Every item on its exit checklist passes. This report takes the place of a Phase 10 plan.*
 
+## 1.2: the interface and map cues (in progress)
+
+Tasks 1 to 8 of `docs/Civilarium_1.2_Plan.md` are in commit 55fc1b9. The engine, rules and hashes are unchanged; everything is in the client.
+
+- Research marks the cheapest open discovery; the start screen shows an island picture and the day each game was saved; the phone tray keeps costs whole and shows where it scrolls; the map buttons have names, tooltips and a band of their own on a phone; tray tiles show their jobs; a map legend gives both seasons.
+- The map shows tools at short-handed farms, sacks and empty crates at the stores, and smoke from fed houses; the inspector says each in words. With every cue at once the scene draws in 47 calls (limit 100).
+- Smoke rises and ripples spread, both still under reduced motion. Profiles of 15 minutes at 20× and 1× on the test Mac: 60 frames a second and p99 frame time 16.8 ms, worker lag peaking at 53 ticks at 20×, peak page memory 138 MB — the same as 1.0.
+- Dry hills are darker than the style sheet's #c4b579 (now #a8915e), 1.3:1 or more from dry grass. The style sheet itself is unchanged.
+- Not done: the lamp at dusk (a game day lasts one second at 1×, so a dusk tint would flash).
+- Screenshots before and after: `docs/screenshots-1.2/`.
+
 ## 1.1: a goal a newcomer can see, and reasons for loss
 
 The designer's playtest after 1.0 found two problems: the objective was not clear, and the village shrank with no reason given. 1.1 answers both (`docs/Civilarium_1.1_Plan.md`):
