@@ -45,6 +45,6 @@
    - *Done when:* a scene unit test finds each cue in each state, the inspector says the same thing in words, and the draw calls stay under 100.
 8. **Ambient motion** (decision 3). ✅ *Profiles at 20× and 1×, 15 minutes each on the test Mac: 60 fps, p99 frame 16.8 ms both; worker lag peak 53 ticks at 20×; peak page memory 138 MB.*
    - *Done when:* the motion stops under reduced motion, and a frame-rate profile is recorded.
-9. **Close.**
+9. **Close.** ✅ *Unit 818, fixtures 19, browser 2,019, touch 673, offline in three engines; CI green on 55fc1b9, 5fc874c and 98be8cb (runs 51718363174, 51722164989, 51723960013). The lamp at dusk in Task 7 is still open.*
    - The full suite passes in three browsers and in the touch tests, and CI passes three times running.
    - Screenshots before and after go in the report.
