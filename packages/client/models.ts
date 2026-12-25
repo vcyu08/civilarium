@@ -1,6 +1,6 @@
 import type { BuildingType } from '@civilarium/contracts';
 import { palette as c } from './palette.ts';
-import { box, drum, gable } from './shapes.ts';
+import { box, drum, gable, ground, ring } from './shapes.ts';
 import type { Face } from './shapes.ts';
 
 // The pieces of docs/Civilarium_Style_Sheet.html, centered on their cell and standing on y = 0.
@@ -143,3 +143,24 @@ export const ruin = (): Face[] => [
   ...box(-0.18, 0, -0.32, 0.56, 0.2, 0.08, c.stone), ...box(-0.42, 0, 0, 0.08, 0.13, 0.5, c.boulder),
   ...box(0.3, 0, 0.12, 0.08, 0.09, 0.4, c.stone), ...box(0.05, 0, 0.34, 0.3, 0.06, 0.08, c.boulder),
 ];
+
+// 1.2 Task 7 (GDD section 06, "State you can see"): the cues, each a piece of its own placed by cues.ts.
+
+/** A hoe and a rake leaning on a fence, drawn as steps so they slant without a rotated box. */
+export const tools = (): Face[] => [
+  ...[0, 1, 2, 3].flatMap((i) => box(-0.04 + i * 0.02, i * 0.07, -i * 0.012, 0.025, 0.08, 0.025, c.timber)),
+  ...box(0.03, 0.27, -0.05, 0.08, 0.03, 0.03, c.boulder),
+  ...[0, 1, 2, 3].flatMap((i) => box(0.08 + i * 0.02, i * 0.07, -i * 0.012, 0.025, 0.08, 0.025, c.timberDark)),
+  ...box(0.15, 0.27, -0.05, 0.12, 0.025, 0.03, c.timberDark),
+];
+/** A sack of food at a store's door. */
+export const sack = (): Face[] => [...drum(0, 0, 0, 6, 0.085, 0.06, 0.16, c.sack)];
+/** An empty crate: open, so its dark inside shows. */
+export const crate = (): Face[] => [...box(0, 0, 0, 0.15, 0.11, 0.15, c.timber), ...box(0, 0.11, 0, 0.12, 0.006, 0.12, c.timberDark)];
+/** Smoke over a chimney: two puffs, drifting off to one side. */
+export const smoke = (): Face[] => [...drum(0, 0, 0, 6, 0.06, 0.07, 0.08, c.smoke), ...drum(0.05, 0.1, 0.02, 6, 0.07, 0.05, 0.08, c.smoke)];
+/** 1.2 Task 8: a ripple on the sea, a thin pale ring lying on the water. */
+export const ripple = (): Face[] => {
+  const [outer, inner] = [ring(0, 0, 0, 12, 0.22), ring(0, 0, 0, 12, 0.18)];
+  return outer.map((p, i) => ground([p, inner[i] ?? p, inner[(i + 1) % 12] ?? p, outer[(i + 1) % 12] ?? p], c.shelf));
+};

@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, expect, test } from 'vitest';
 import { page as browserPage, userEvent } from 'vitest/browser';
+import { firstTickOfDay, gameDay } from '@civilarium/contracts';
+import { createVillage, runUntil } from '@civilarium/sim-core';
+import { citizenRules } from '@civilarium/sim-systems';
+import { IndexedDbShelf } from '../../runtime/indexed-db.ts';
+import { makeSave } from '../../runtime/saves.ts';
 import { KNOWN_LIMITS } from '../known-limits.ts';
 import { DEFAULT_SETTINGS, SETTINGS_KEY, settingsText } from '../settings.ts';
 import { Shell } from '../start-screen.tsx';
@@ -14,13 +19,12 @@ let root: Root | null = null;
 let page: HTMLElement | null = null;
 afterEach(() => { root?.unmount(); page?.remove(); root = null; page = null; localStorage.removeItem(SETTINGS_KEY); });
 
-function mount(): HTMLElement {
+function mount(prefix = `start-${crypto.randomUUID()}`): HTMLElement {
   page = document.createElement('div');
   page.id = 'app';
   document.body.append(page);
   root = createRoot(page);
   // Each test brings its own saves, so nothing here touches a real game.
-  const prefix = `start-${crypto.randomUUID()}`;
   root.render(createElement(Shell, { databaseFor: (name: string) => `${prefix}-${name}` }));
   return page;
 }
@@ -103,4 +107,18 @@ test('the known limits open from the start screen by keyboard, every section sho
   audit(shown, 'known limits at 320');
   await browserPage.viewport(1280, 800);
   styles.remove();
+});
+
+// 1.2 Task 2: each card has a picture of its island, and a game with a save says the day it was saved on.
+test('a saved game says its day, an unsaved one does not, and every card has a picture', { timeout: 30_000 }, async () => {
+  const prefix = `start-${crypto.randomUUID()}`;
+  const world = createVillage('aurel');
+  runUntil(world, [], firstTickOfDay(gameDay(12)), citizenRules);
+  await new IndexedDbShelf(`${prefix}-civilarium`).apply({ save: { slot: 0, save: makeSave(world, 0) }, active: 0 });
+  const shown = mount(prefix);
+  await expect.poll(() => buttons(shown)[0]?.textContent, { timeout: 10_000 }).toContain('Saved on day 12');
+  expect(buttons(shown)[1]?.textContent).not.toContain('Saved on day');
+  expect(buttons(shown)[2]?.textContent).not.toContain('Saved on day');
+  expect(buttons(shown).map((b) => b.querySelector('svg.game-picture')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
+  expect(document.activeElement).toBe(buttons(shown)[0]);
 });

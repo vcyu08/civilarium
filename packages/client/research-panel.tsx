@@ -37,10 +37,18 @@ export function costText(view: ProjectView, rate: number): string {
   return `${first}${view.status === 'era-locked' ? `Opens after three ${view.era === 'settlement' ? 'Dawn' : 'Settlement'} discoveries. ` : ''}${total}, ${time}.`;
 }
 
+/** 1.2 Task 1: the open project that needs the least knowledge from here; ties go to the first in content order. */
+export function cheapestOpen(views: readonly ProjectView[]): ResearchId | null {
+  let best: ProjectView | null = null;
+  for (const v of views) if (v.status === 'open' && (best === null || v.remaining < best.remaining)) best = v;
+  return best?.project ?? null;
+}
+
 export function ResearchPanel({ world, onCommand }: { readonly world: WorldView; readonly onCommand: (command: CommandContent) => void }) {
   const rate = knowledgePerDay(world);
   const views = researchView(world);
   const current = views.find((v) => v.chosen);
+  const cheapest = cheapestOpen(views);
   const conditions = conditionsOf(world);
   const antiquity = eraOpen(world, 'antiquity');
   return (
@@ -56,11 +64,12 @@ export function ResearchPanel({ world, onCommand }: { readonly world: WorldView;
           <h3>{eraNames[era]}</h3>
           <ul className="projects">
             {views.filter((v) => v.era === era).map((v) => (
-              <li key={v.project}>
+              <li key={v.project} className={v.project === cheapest ? 'cheapest' : undefined}>
                 <p><b>{projectNames[v.project]}</b>, {amount(v.cost)} knowledge. {projectGives[v.project]}</p>
+                {v.project === cheapest && <p className="tag">Cheapest available</p>}
                 <p>{costText(v, rate)}</p>
                 {v.status === 'open' && !v.chosen && (
-                  <> <Button aria-label={`Study ${projectNames[v.project]}`} onClick={() => { onCommand({ type: 'SetResearch', project: v.project }); }}>Study</Button></>
+                  <> <Button className="quiet" aria-label={`Study ${projectNames[v.project]}`} onClick={() => { onCommand({ type: 'SetResearch', project: v.project }); }}>Study</Button></>
                 )}
                 {v.chosen && <> <span>Being studied.</span></>}
               </li>

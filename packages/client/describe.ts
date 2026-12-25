@@ -2,6 +2,7 @@ import type { BuildingId, BuildingProject, TileId, WorldView } from '@civilarium
 import { campsAllowed, isCoastal, isDrySeason, isFertile, jobsAt, seamLeft } from '@civilarium/runtime/messages';
 import { tileOf } from './layout.ts';
 import { amount, buildingNames } from './words.ts';
+import { cueWords } from './cues.ts';
 
 const terrainNames = { grass: 'Grass', hills: 'Hills', forest: 'Forest', rock: 'Rock' } as const;
 
@@ -32,6 +33,8 @@ export function describeTile(world: WorldView, id: TileId): Description {
       title: buildingNames[building.type],
       lines: [
         ...(jobs > 0 ? [`${building.assignedIds.length} of ${jobs} workers`] : []),
+        // 1.2 Task 7: what the diorama shows here, in words.
+        ...cueWords(world, building),
         ...(building.type === 'farm' && isDrySeason(world) ? ['Dry season: smaller harvest'] : []),
         ...(building.type === 'quarry' ? [seamText(world, building.id)] : []),
         ...(building.type === 'lumberCamp' && !campsAllowed(world).has(building.id) ? ['Idle: no extraction permit for this camp'] : []),

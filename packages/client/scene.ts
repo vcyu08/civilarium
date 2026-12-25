@@ -9,7 +9,9 @@ import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
 import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
-import { boat, boulders, bridge, cloth, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, ruin, tree } from './models.ts';
+import { boat, boulders, bridge, cloth, crate, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, ripple, ruin, sack, smoke, tools, tree } from './models.ts';
+import { MOST_RIPPLES, rippleSites, ripplesAt, smokeAt } from './ambient.ts';
+import { SACKS, stateCues } from './cues.ts';
 import { mix, palette } from './palette.ts';
 import type { Overlay } from './overlays.ts';
 import { askew, boulderSites, bridgeAt, crossesRiver, fishCues, plannedBuildings, plannedEdges, seaward, standing, trees } from './scenery.ts';
@@ -110,6 +112,16 @@ export class MapScene {
   readonly #fishShadows = this.#piece(fishShadow(), CELLS * 4);
   readonly #gulls = this.#piece(gull(), CELLS * 2);
   readonly #posts = this.#piece(posts(), CELLS);
+  /** 1.2 Task 7: the cues of "State you can see". */
+  readonly #tools = this.#piece(tools(), CELLS);
+  readonly #sacks = this.#piece(sack(), CELLS * SACKS);
+  readonly #crates = this.#piece(crate(), CELLS * 2);
+  readonly #smoke = this.#piece(smoke(), CELLS);
+  /** 1.2 Task 8: ripples on the sea, and where the smoke rests before it rises. */
+  readonly #ripples = new Batch(this.#scene, toGeometry(ripple()), [{ material: this.#materials.solid, order: 0 }], MOST_RIPPLES);
+  #smokeRest: Placement[] = [];
+  #rippleSites: Placement[] = [];
+  #ambient: Placement[] = [];
   readonly #figures = figures.map((make) => this.#piece(make(), MOST_PEOPLE));
 
   #size: Size = { width: 1, height: 1 };
@@ -118,7 +130,7 @@ export class MapScene {
   #turns = 0;
   #moved = false;
   #world: World | null = null;
-  #drawn = { land: '', pieces: '', routes: '' };
+  #drawn = { land: '', pieces: '', routes: '', cues: '' };
   #last: number | null = null;
   /** Turns jump and workers stand at their work when the player asks for less motion (GDD section 06). */
   reducedMotion = false;
@@ -131,6 +143,9 @@ export class MapScene {
   }
 
   get drawCalls(): number { return this.#renderer.info.render.calls; }
+
+  /** 1.2 Task 8: where the smoke and ripples were last drawn, for tests. */
+  get ambient(): readonly Placement[] { return this.#ambient; }
 
   #piece(faces: readonly Face[], capacity: number): Batch {
     const { solid: material, shadow: dark } = this.#materials;
@@ -241,11 +256,20 @@ export class MapScene {
       sickHomes(world), world.campaign?.ruins.map((r) => r.tileId) ?? [],
     ]);
     if (island || pieces !== this.#drawn.pieces) this.#placePieces(world, dry);
+    const cues = stateCues(world);
+    const shown = JSON.stringify([cues.tools.map((p) => p.tile), cues.sacks.length, cues.crates.length, cues.smoke.map((p) => p.tile)]);
+    if (island || pieces !== this.#drawn.pieces || shown !== this.#drawn.cues) {
+      this.#tools.set(cues.tools);
+      this.#sacks.set(cues.sacks);
+      this.#crates.set(cues.crates);
+      this.#smokeRest = cues.smoke;
+    }
+    if (island) this.#rippleSites = rippleSites(world);
     // Who is out changes with jobs, courses, illness, births and the crew's work, so the walks are compared whole.
     const walks = routesIn(world);
     const routes = JSON.stringify([world.topologyVersion, walks.map((w) => w.key)]);
     if (island || routes !== this.#drawn.routes) this.#walkers.setRoutes(walks);
-    this.#drawn = { land, pieces, routes };
+    this.#drawn = { land, pieces, routes, cues: shown };
   }
 
   #placePieces(world: World, dry: boolean): void {
@@ -381,6 +405,12 @@ export class MapScene {
     turnSun(this.#view.yaw);
     this.#placeCamera();
 
+    // 1.2 Task 8: smoke and ripples move in display time, as the figures do, and rest under reduced motion.
+    const smoking = smokeAt(this.#smokeRest, now / 1000, this.reducedMotion);
+    const rippling = ripplesAt(this.#rippleSites, now / 1000, this.reducedMotion);
+    this.#smoke.set(smoking);
+    this.#ripples.set(rippling);
+    this.#ambient = [...smoking, ...rippling];
     if (!this.paused) this.#walkers.step(seconds);
     const out = this.#walkers.figures(this.reducedMotion);
     this.#figures.forEach((batch, look) => {
@@ -390,7 +420,7 @@ export class MapScene {
   }
 
   dispose(): void {
-    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), ...this.#previewPieces.values(), this.#trees, this.#boulders, this.#posts, ...this.#figures]) batch.dispose();
+    for (const batch of [...this.#buildings.values(), ...this.#planned.values(), ...this.#previewPieces.values(), this.#trees, this.#boulders, this.#posts, this.#tools, this.#sacks, this.#crates, this.#smoke, this.#ripples, ...this.#figures]) batch.dispose();
     for (const sheet of [this.#land, this.#paths, this.#plannedPaths, this.#outline, this.#overlay, this.#previewGround, this.#previewPath]) sheet.set([]);
     for (const material of Object.values(this.#materials)) material.dispose();
     this.#renderer.dispose();

@@ -4,7 +4,7 @@ import type { BuildOption } from '@civilarium/runtime/messages';
 import type { MouseEvent } from 'react';
 import { Button } from './button.tsx';
 import { Icon } from './icon.tsx';
-import { amount, workNames } from './words.ts';
+import { amount, plural, workNames } from './words.ts';
 
 export type Choice = Exclude<BuildOption['type'], 'bridge'>;
 
@@ -22,6 +22,9 @@ function noteOf({ technology, missing, ...cost }: BuildOption): string {
   const [short] = missing;
   return short ? `Needs ${amount(short.quantity)} more ${short.commodity}` : costText(cost);
 }
+
+/** 1.2 Task 3: a number keeps its unit on the same line, so a narrow tile breaks "10 wood, 2 stone" only between costs. */
+const whole = (note: string): string => note.replace(/(\d) /g, '$1\u00a0');
 
 export function BuildTray({ world, chosen, onChoose }: Props) {
   const hall = world.accounts[HALL];
@@ -44,7 +47,8 @@ export function BuildTray({ world, chosen, onChoose }: Props) {
                 // sight (WCAG 2.4.11).
                 onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}
               >
-                <Icon type={type} /> <b>{workNames[type]}</b> <small>{noteOf(option)}</small>
+                <Icon type={type} /> <b>{workNames[type]}</b> <small>{whole(noteOf(option))}</small>
+                {option.jobs > 0 && <small className="jobs">{whole(plural(option.jobs, 'job'))}</small>}
               </Button>
             </li>
           );

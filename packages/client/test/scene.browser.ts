@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { id } from '@civilarium/contracts';
 import type { BuildableType, BuildingId, ProjectId, World } from '@civilarium/contracts';
-import { createVillage } from '@civilarium/sim-core';
+import { createVillage, HALL } from '@civilarium/sim-core';
+import { stateCues } from '../cues.ts';
 import { centerOf, groundOf } from '../layout.ts';
 import { MapScene } from '../scene.ts';
 
@@ -51,6 +52,7 @@ test('an island with every cell in use is still drawn in under 100 draw calls', 
   for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
   expect(most).toBeGreaterThan(30);
   expect(most).toBeLessThan(100);
+  console.info(`every cue at once: ${most} draw calls`);
 });
 
 test('previews and refusals stay within the draw budget and clear away', () => {
@@ -127,6 +129,7 @@ test('Task 12: 60 residents out of doors, with cloths on sick doors, stay under 
   let most = 0;
   for (let i = 0; i < 100; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
   expect(most).toBeLessThan(100);
+  console.info(`every cue at once: ${most} draw calls`);
 });
 
 // Phase 7 Task 9: an overlay is one more sheet, drawn with its panel and cleared with it.
@@ -145,4 +148,40 @@ test('an overlay costs one draw call and clears away', () => {
   scene.setOverlay(null);
   scene.render(300);
   expect(scene.drawCalls).toBe(before);
+});
+
+// 1.2 Task 7: with every cue showing at once (tools at every farm, sacks and empty crates at the hall, smoke from
+// lived-in houses), the crowded island still draws in under 100 calls.
+test('every state cue at once stays under 100 draw calls', () => {
+  const world = crowded();
+  for (const farm of world.buildings.filter((b) => b.type === 'farm')) Object.assign(farm, { assignedIds: [] });
+  const houses = world.buildings.filter((b) => b.type === 'house');
+  world.citizens.forEach((c, i) => { const house = houses[i % houses.length]; if (house) Object.assign(c, { homeId: house.id }); });
+  const hall = world.accounts[HALL];
+  if (hall) world.accounts[HALL] = { ...hall, food: 1000 as typeof hall.food };
+  const cues = stateCues(world);
+  expect([cues.tools.length, cues.sacks.length, cues.crates.length, cues.smoke.length]).toEqual([expect.any(Number), 1, 2, expect.any(Number)]);
+  expect(Math.min(cues.tools.length, cues.smoke.length)).toBeGreaterThan(0);
+  scene.setWorld(world);
+  let most = 0;
+  for (let i = 0; i < 30; i += 1) { scene.render(i * 100); most = Math.max(most, scene.drawCalls); }
+  expect(most).toBeLessThan(100);
+  console.info(`every cue at once: ${most} draw calls`);
+});
+
+// 1.2 Task 8: the scene's ambient pieces move from frame to frame, and stand still under reduced motion.
+test('smoke and ripples move, and stop under reduced motion', () => {
+  scene.setWorld(createVillage('aurel'));
+  scene.render(0);
+  scene.render(700);
+  const moving = scene.ambient;
+  scene.render(1400);
+  expect(scene.ambient).not.toEqual(moving);
+  expect(scene.ambient.length).toBeGreaterThan(0);
+  scene.reducedMotion = true;
+  scene.render(2100);
+  const still = scene.ambient;
+  scene.render(2800);
+  expect(scene.ambient).toEqual(still);
+  expect(scene.drawCalls).toBeLessThan(100);
 });

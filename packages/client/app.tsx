@@ -552,7 +552,7 @@ export function App({ database, opening, recorder, onLeave, campaign, founding }
             onChoose={(type, event) => { begin(type === 'path' ? { kind: 'path', from: null, to: null } : { kind: 'building', type, tile: null }, event); }}
           />
           {panelOpen && (
-            <section className="panel" aria-label="Details" ref={panel}>
+            <section className={mode.kind === 'research' ? 'panel research' : 'panel'} aria-label="Details" ref={panel}>
               {mode.kind === 'food' && <FoodPanel world={world} />}
               {mode.kind === 'water' && <WaterPanel world={world} onCommand={send} />}
               {mode.kind === 'rival' && <RivalPanel world={world} />}

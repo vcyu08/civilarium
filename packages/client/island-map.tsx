@@ -3,12 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import { Button } from './button.tsx';
 import { Gestures } from './gestures.ts';
+import { MapLegend } from './map-legend.tsx';
 import { MapScene } from './scene.ts';
 import type { Preview } from './scene.ts';
 import type { Overlay } from './overlays.ts';
 import { activeProfile } from './profile.ts';
 import { motionReduced } from './settings.ts';
 import type { Motion } from './settings.ts';
+
+/** A clockwise arrow round three quarters of a circle; turning left draws it mirrored. */
+const TURN_ARROW = 'M12 4a8 8 0 1 0 8 8h-2.6A5.4 5.4 0 1 1 12 6.6V10l5-4.7L12 .6z';
 
 interface Props {
   readonly world: World;
@@ -44,6 +48,7 @@ const ZOOM_STEP = 1.4;
 const WHEEL_LINE = 16;
 
 export function IslandMap({ world, selected, cursor, panel, listOpen, onList, preview, paused, onSelect, onProblem, overlay, motion }: Props) {
+  const [legendOpen, setLegendOpen] = useState(false);
   const [systemReduces, setSystemReduces] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const reduced = motionReduced(motion, systemReduces);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -144,14 +149,27 @@ export function IslandMap({ world, selected, cursor, panel, listOpen, onList, pr
     <div className="map" data-motion={reduced ? 'reduced' : 'full'}>
       <canvas ref={canvas} role="img" aria-label="Map of the island. The list of cells offers the same choices." data-overlay={overlay ? `${overlay.kind} ${overlay.cells.length}` : 'none'} />
       <div className="turns">
-        <Button aria-label="Turn the map left" onClick={() => scene.current?.turn(-1)}>⟲</Button>
-        <Button aria-label="Turn the map right" onClick={() => scene.current?.turn(1)}>⟳</Button>
-        <Button aria-label="Zoom out" onClick={() => scene.current?.zoomMiddle(1 / ZOOM_STEP)}>−</Button>
-        <Button aria-label="Zoom in" onClick={() => scene.current?.zoomMiddle(ZOOM_STEP)}>+</Button>
+        {/* 1.2 Task 4: each button says its name in a tooltip on hover and keyboard focus; the turn arrows are drawn. */}
+        <Button aria-label="Turn left" onClick={() => scene.current?.turn(-1)}>
+          <svg className="turn" viewBox="0 0 24 24" aria-hidden="true"><path d={TURN_ARROW} transform="translate(24 0) scale(-1 1)" /></svg>
+          <span className="tip" aria-hidden="true">Turn left</span>
+        </Button>
+        <Button aria-label="Turn right" onClick={() => scene.current?.turn(1)}>
+          <svg className="turn" viewBox="0 0 24 24" aria-hidden="true"><path d={TURN_ARROW} /></svg>
+          <span className="tip" aria-hidden="true">Turn right</span>
+        </Button>
+        <Button aria-label="Zoom out" onClick={() => scene.current?.zoomMiddle(1 / ZOOM_STEP)}>−<span className="tip" aria-hidden="true">Zoom out</span></Button>
+        <Button aria-label="Zoom in" onClick={() => scene.current?.zoomMiddle(ZOOM_STEP)}>+<span className="tip" aria-hidden="true">Zoom in</span></Button>
         <Button aria-label="List of cells" aria-expanded={listOpen} onClick={onList}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h2v2H1zM5 3h10v2H5zM1 7h2v2H1zM5 7h10v2H5zM1 11h2v2H1zM5 11h10v2H5z" /></svg>
+          <span className="tip" aria-hidden="true">List of cells</span>
+        </Button>
+        <Button aria-label="Map legend" aria-expanded={legendOpen} onClick={() => { setLegendOpen((open) => !open); }}>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 3.5v7L8 15l-6-3.5v-7zM8 3.3L4 5.6v4.8l4 2.3 4-2.3V5.6z" /></svg>
+          <span className="tip" aria-hidden="true">Map legend</span>
         </Button>
       </div>
+      {legendOpen && <MapLegend />}
     </div>
   );
 }

@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { dayOfTick } from '@civilarium/contracts';
 import type { KeyboardEvent } from 'react';
 import { readSettlement } from '@civilarium/runtime/messages';
 import type { Opening } from '@civilarium/runtime/messages';
 import { App } from './app.tsx';
 import { Button } from './button.tsx';
 import { actionOf } from './key-map.ts';
+import { GamePicture } from './game-picture.tsx';
 import { KnownLimits } from './known-limits-view.tsx';
 import { loadSettings } from './settings.ts';
 import { CAMPAIGN_DATABASE, CAMPAIGN_RECORD_KEY, currentSettlement, foundNext, loadCampaign, saveCampaign } from './campaign.ts';
@@ -29,8 +31,30 @@ export const GAMES: readonly Game[] = [
   { kind: 'campaign', title: 'A campaign', line: 'Settle the island, and when a settlement ends, land again among its ruins and records.', database: CAMPAIGN_DATABASE },
 ];
 
-export function StartScreen({ last, onChoose }: { readonly last: number; readonly onChoose: (index: number) => void }) {
+/** Each game's own database names, unless a test gives its own. */
+const same = (name: string): string => name;
+
+/** 1.2 Task 2: where a game's saves are kept now: for a campaign, its current settlement's database. */
+function savesOf(game: Game, databaseFor: (name: string) => string): string {
+  if (game.kind !== 'campaign') return databaseFor(game.database);
+  const record = loadCampaign(localStorage, databaseFor(CAMPAIGN_RECORD_KEY));
+  return databaseFor(record ? currentSettlement(record).database : game.database);
+}
+
+export function StartScreen({ last, onChoose, databaseFor = same }: {
+  readonly last: number; readonly onChoose: (index: number) => void; readonly databaseFor?: (name: string) => string;
+}) {
   const list = useRef<HTMLDivElement>(null);
+  // 1.2 Task 2: the day each game was saved on, read as its game would open it; a game never saved shows none.
+  const [days, setDays] = useState<readonly (number | null)[]>([]);
+  useEffect(() => {
+    let live = true;
+    void Promise.all(GAMES.map(async (game) => {
+      const read = await readSettlement(savesOf(game, databaseFor));
+      return read.ok ? Number(dayOfTick(read.world.tick)) : null;
+    })).then((found) => { if (live) setDays(found); });
+    return () => { live = false; };
+  }, [databaseFor]);
   useLayoutEffect(() => { list.current?.querySelectorAll('button')[last]?.focus(); }, [last]);
   // The choices are one group: the keys the player chose for the list of cells move between them (Phase 9 Task 5,
   // decision 4: every keyboard action can be remapped), and Tab leaves it.
@@ -52,8 +76,12 @@ export function StartScreen({ last, onChoose }: { readonly last: number; readonl
       <div ref={list} className="games" role="group" aria-label="Games" onKeyDown={onKeyDown}>
         {GAMES.map((game, i) => (
           <button key={game.kind} type="button" className="game" onClick={() => { onChoose(i); }}>
-            <b>{game.title}</b>
-            <span>{game.line}</span>
+            <GamePicture kind={game.kind} />
+            <span className="game-words">
+              <b>{game.title}</b>
+              <span>{game.line}</span>
+              {days[i] != null && <span className="saved">Saved on day {days[i]}.</span>}
+            </span>
           </button>
         ))}
       </div>
@@ -63,11 +91,11 @@ export function StartScreen({ last, onChoose }: { readonly last: number; readonl
 }
 
 /** The start screen, then the chosen game; leaving a game returns here with it focused. */
-export function Shell({ databaseFor = (name: string) => name }: { readonly databaseFor?: (name: string) => string }) {
+export function Shell({ databaseFor = same }: { readonly databaseFor?: (name: string) => string }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const [last, setLast] = useState(0);
   const game = chosen === null ? undefined : GAMES[chosen];
-  if (!game) return <StartScreen last={last} onChoose={(i) => { setLast(i); setChosen(i); }} />;
+  if (!game) return <StartScreen last={last} databaseFor={databaseFor} onChoose={(i) => { setLast(i); setChosen(i); }} />;
   if (game.kind === 'campaign') return <CampaignGame databaseFor={databaseFor} onLeave={() => { setChosen(null); }} />;
   return (
     <App
