@@ -22,6 +22,7 @@ test('it lists what decision 10 asks for', () => {
     'Browsers tested',
     'Look and sound',
     'Since 1.1',
+    'Since 1.2',
   ]);
 });
 
@@ -37,7 +38,14 @@ test('it carries the 1.1 note', () => {
   const text = limitsMarkdown(KNOWN_LIMITS);
   expect(text).toContain('The rules and their numbers are unchanged');
   expect(text).toContain('show no reason');
-  expect(text).toContain('wording is a draft');
+  expect(text).not.toContain('wording is a draft');
+});
+
+// 1.2: what it adds, and the lamp at dusk dropped (designer's decision, 2026-12-26).
+test('it carries the 1.2 note', () => {
+  const text = limitsMarkdown(KNOWN_LIMITS);
+  expect(text).toContain('1.2 adds');
+  expect(text).toContain('no lamp at night');
 });
 
 test('the markdown has a title, a heading for each section, its items and its table', () => {

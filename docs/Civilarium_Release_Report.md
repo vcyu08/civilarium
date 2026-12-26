@@ -2,7 +2,7 @@
 
 *Phase 9, the TDD's last phase, is done. Every item on its exit checklist passes. This report takes the place of a Phase 10 plan.*
 
-## 1.2: the interface and map cues (in progress)
+## 1.2: the interface and map cues
 
 Tasks 1 to 8 of `docs/Civilarium_1.2_Plan.md` are in commit 55fc1b9. The engine, rules and hashes are unchanged; everything is in the client.
 
@@ -10,7 +10,7 @@ Tasks 1 to 8 of `docs/Civilarium_1.2_Plan.md` are in commit 55fc1b9. The engine,
 - The map shows tools at short-handed farms, sacks and empty crates at the stores, and smoke from fed houses; the inspector says each in words. With every cue at once the scene draws in 47 calls (limit 100).
 - Smoke rises and ripples spread, both still under reduced motion. Profiles of 15 minutes at 20× and 1× on the test Mac: 60 frames a second and p99 frame time 16.8 ms, worker lag peaking at 53 ticks at 20×, peak page memory 138 MB — the same as 1.0.
 - Dry hills are darker than the style sheet's #c4b579 (now #a8915e), 1.3:1 or more from dry grass. The style sheet itself is unchanged.
-- Not done: the lamp at dusk (a game day lasts one second at 1×, so a dusk tint would flash).
+- The lamp at dusk is dropped by the designer's decision: a game day lasts one second at 1×, so a dusk tint would flash. A cold chimney shows a short household.
 - Screenshots before and after: `docs/screenshots-1.2/`.
 - Tests: 818 unit, 19 fixtures, 2,019 browser, 673 touch, offline in Chromium, Firefox and WebKit. CI green three times running: 51718363174, 51722164989, 51723960013.
 
@@ -21,14 +21,14 @@ The designer's playtest after 1.0 found two problems: the objective was not clea
 - **Reasons in words.** Each death and departure, in the message line and the chronicle, says why: months short of food or water, low trust, illness, or more people than the food, water or beds could support.
 - **The zero-residents screen.** In all three games, when no one is left, the island pauses. The screen shows the hall's food and water over the last year and that year's deaths and departures with their reasons. It offers a prior save or the same island again, and in a campaign the next settlement.
 - **The goal line.** "Goals" in the top strip reads "open with Antiquity", then the longest streak ("Learning 40 of 360 days"), then "Free play" after a win. It opens the victories in Research. A streak that ends is announced with the condition that failed.
-- **The guided opening.** Five prompts follow the GDD's opening timeline, one at a time. Each can be put aside, and "Hide guidance" in Settings turns them off. The wording is a draft.
+- **The guided opening.** Five prompts follow the GDD's opening timeline, one at a time. Each can be put aside, and "Hide guidance" in Settings turns them off. The designer approved the wording as it stood.
 - **Warnings and the strip.** The first shortage's bell names its cause from the ledger and opens Food or Water and the Job board. A victory rings the bell once. Panels stand below the strip, however many rows it takes, and the strip fits one row at 1440 pixels.
 
 The rules and their numbers are unchanged, and so is the rules hash. Recording full causes changed the saved event record, so the lab's pinned state hash was re-pinned, with proof that nothing else changed. 1.0 saves open and play in 1.1. Their earlier deaths and departures show no reason.
 
 **Tests:** 807 unit tests, 19 fixtures, 1,995 browser tests in Chromium, Firefox and WebKit, 665 touch tests, and the offline check in three engines. CI passed three runs in a row (51646925153, 51649067503, 51650920784).
 
-**Still the designer's:** approving the guided opening's wording, and running the newcomer test again.
+**Still the designer's:** running the newcomer test again. The guided opening's wording is approved (2026-12-26).
 
 ## What is released
 

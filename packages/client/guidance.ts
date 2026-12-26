@@ -7,7 +7,7 @@ import { DRY_SEASON, dryOutlook, isDrySeason } from '@civilarium/runtime/message
 
 export type GuideId = 'farm' | 'second' | 'research' | 'dry' | 'era';
 
-/** DRAFT wording, for the designer's approval. */
+/** The wording the designer approved as it stood (2026-12-26). */
 export const GUIDES: readonly { readonly id: GuideId; readonly text: string }[] = [
   { id: 'farm', text: 'Start here: select the farm, then open Elara’s card from it and follow her. Pin her to keep her in view as the days pass.' },
   { id: 'second', text: 'Food is the first limit. Choose a second farm or a dock in the tray below: its preview shows the food it would make, the jobs it needs and the walk. Until work starts, cancelling refunds it all.' },

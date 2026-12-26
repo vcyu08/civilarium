@@ -103,11 +103,19 @@ export const KNOWN_LIMITS: readonly LimitSection[] = [
     lines: ['1.1 adds a goal line in the top strip, a guided opening, a reason for each death and departure, a screen for when no one is left, and shortage warnings that say why. The rules and their numbers are unchanged, so every 1.0 save still opens and plays.'],
     items: [
       { lead: 'Deaths and departures from before 1.1', text: 'recorded only part of their cause, so they show no reason.' },
-      { lead: 'The guided opening’s', text: 'wording is a draft, waiting for the designer’s approval.' },
       { lead: 'Only the first victory', text: 'is recorded. The other streaks go on counting in free play, but are not won.' },
       { lead: 'The goal line', text: 'follows the longest streak. The other two, with their conditions, are in Research.' },
       { lead: 'The bell names a cause', text: 'for the island’s first shortage only. Later shortages show in Food and in the chronicle.' },
       { lead: 'The strip', text: 'fits one row at 1440 pixels on a new island. Longer readings, such as a long goal or proposals waiting, wrap to a second row, and panels move down below it.' },
+    ],
+  },
+  {
+    // 1.2: the interface and map cues (docs/Civilarium_1.2_Plan.md).
+    heading: 'Since 1.2',
+    lines: ['1.2 adds a map legend, named map buttons with tooltips, job counts in the build tray, and cues on the map: tools at short-handed farms, food sacks and empty crates at the stores, and smoke from fed houses. The rules and their numbers are unchanged.'],
+    items: [
+      { lead: 'A household short of food or water', text: 'shows a cold chimney, but no lamp at night: a game day lasts a second at 1×, so a night would flash. The designer dropped the lamp.' },
+      { lead: 'Dry hills', text: 'are drawn darker than the style sheet gives, so they can be told from dry grass.' },
     ],
   },
 ];

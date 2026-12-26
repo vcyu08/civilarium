@@ -38,13 +38,13 @@
    - Add a small hexagonal legend for grass, fertile land, hills, forest, stone and water, with its dry-season colours.
    - Make dry grass and hills easier to tell apart, checked with a contrast test.
    - *Done when:* the legend opens from the map buttons, and each colour has a label.
-7. **Map cues from "State you can see".** ✅ *except the lamp at dusk, which waits on a question (a game day is one second at 1×).*
+7. **Map cues from "State you can see".** ✅ *The lamp at dusk is dropped (decision, 2026-12-26): a game day is one second at 1×, so a night would flash. The cold chimney by day is the cue.*
    - An unstaffed farm has tools leaning on its fence.
    - The hall and granary sacks shrink with the stores, and empty crates appear when they run low.
    - A household short of staples has a cold chimney (and, under decision 2, no lamp at dusk).
    - *Done when:* a scene unit test finds each cue in each state, the inspector says the same thing in words, and the draw calls stay under 100.
 8. **Ambient motion** (decision 3). ✅ *Profiles at 20× and 1×, 15 minutes each on the test Mac: 60 fps, p99 frame 16.8 ms both; worker lag peak 53 ticks at 20×; peak page memory 138 MB.*
    - *Done when:* the motion stops under reduced motion, and a frame-rate profile is recorded.
-9. **Close.** ✅ *Unit 818, fixtures 19, browser 2,019, touch 673, offline in three engines; CI green on 55fc1b9, 5fc874c and 98be8cb (runs 51718363174, 51722164989, 51723960013). The lamp at dusk in Task 7 is still open.*
+9. **Close.** ✅ *Unit 818, fixtures 19, browser 2,019, touch 673, offline in three engines; CI green on 55fc1b9, 5fc874c and 98be8cb (runs 51718363174, 51722164989, 51723960013).*
    - The full suite passes in three browsers and in the touch tests, and CI passes three times running.
    - Screenshots before and after go in the report.
