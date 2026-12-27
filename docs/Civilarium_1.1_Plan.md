@@ -25,7 +25,7 @@
    - I write the wording and mark it DRAFT for your approval.
 
 ## Tasks
-1. **Your save.** If you export it, I trace the decline from its events and ledger and report the cause. No code changes.
+1. **Your save.** ✅ If you export it, I trace the decline from its events and ledger and report the cause. No code changes. *Traced 2026-12-26 from the day-8791 save: one farm and one well for 32 residents, then the last adults all took the hall crew's seats.*
 2. **Reasons in words.** ✅ Each death and departure message, and each chronicle entry, says why:
    - months short of food or water;
    - low trust;
