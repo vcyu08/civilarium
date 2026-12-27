@@ -53,15 +53,19 @@ test('the goal line grows with the streak, a reset says what failed, and the lin
   audit(page, 'goal line');
 
   // Everything said, as it is said: a later announcement may replace a line before a poll reads it.
+  // The whole page is watched and the region read afresh, so a status region that React mounts again is still heard
+  // (CI run 52043092613 heard nothing on WebKit when only the first region was watched).
   const said: string[] = [];
-  const spoken = page.querySelector('.spoken');
-  if (!spoken) throw new Error('no status region');
-  new MutationObserver(() => { said.push(spoken.textContent); }).observe(spoken, { childList: true, characterData: true, subtree: true });
+  if (!page.querySelector('.spoken')) throw new Error('no status region');
+  new MutationObserver(() => {
+    const now = page.querySelector('.spoken')?.textContent ?? '';
+    if (now !== '' && now !== said.at(-1)) said.push(now);
+  }).observe(page, { childList: true, characterData: true, subtree: true });
   const fast = [...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.getAttribute('aria-label') === 'Play at 5 times speed');
   if (!fast) throw new Error('no speed');
   await userEvent.click(fast);
   await expect.poll(() => Number(/Learning (\d+) of 360/.exec(goals())?.[1] ?? 0), { timeout: 15_000 }).toBeGreaterThanOrEqual(5);
-  expect(said.join(' ')).toContain('Prosperity’s streak ended. Reset on day 1: residents was 20, short of 35 by 15. It had held 5 days.');
+  await expect.poll(() => said.join(' '), { timeout: 5_000 }).toContain('Prosperity’s streak ended. Reset on day 1: residents was 20, short of 35 by 15. It had held 5 days.');
 
   // Paused, then pressed by keyboard: a day already under way can still change the line's name after the pause, and a
   // pointer click finds its button by that name.
