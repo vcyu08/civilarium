@@ -21,7 +21,8 @@ export function smokeAt(rest: readonly Placement[], seconds: number, still: bool
   if (still) return [...rest];
   return rest.map((p, i) => {
     const t = (seconds / SMOKE_SECONDS + phaseOf(p, i)) % 1;
-    return { ...p, y: p.y + t * SMOKE_RISE, x: p.x + t * 0.06, size: 0.85 + t * 0.4 };
+    // It thins as it rises (threejs-shaders: a per-instance attribute), from solid to a quarter.
+    return { ...p, y: p.y + t * SMOKE_RISE, x: p.x + t * 0.06, size: 0.85 + t * 0.4, fade: 1 - t * 0.75 };
   });
 }
 

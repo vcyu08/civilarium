@@ -1,6 +1,6 @@
 import type { BuildableType, BuildingType, Tile, TileId, TilePair, World } from '@civilarium/contracts';
 import { isDrySeason, sickHomes } from '@civilarium/runtime/messages';
-import { Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
+import { InstancedBufferAttribute, Mesh, OrthographicCamera, Raycaster, Scene, Vector2, WebGLRenderer } from 'three';
 import type { BufferGeometry, Intersection, Material, Object3D } from 'three';
 import { Batch } from './batch.ts';
 import { GROUND_LEVEL, pan, reveal, startView, TILT, toScreen, turnAngle, zoom } from './camera.ts';
@@ -8,7 +8,7 @@ import type { Covered, Size, View } from './camera.ts';
 import { landFaces, pathFaces } from './land.ts';
 import { centerOf, groundOf, tileOf } from './layout.ts';
 import type { Point } from './layout.ts';
-import { ghost, ghostDepth, shadow, solid, turnSun } from './materials.ts';
+import { ghost, ghostDepth, haze, shadow, solid, turnSun } from './materials.ts';
 import { boat, boulders, bridge, cloth, crate, CROP_ROWS, cropRow, cropRowAt, farmBed, figures, fishShadow, gull, models, posts, ripple, ruin, sack, smoke, tools, tree } from './models.ts';
 import { MOST_RIPPLES, rippleSites, ripplesAt, smokeAt } from './ambient.ts';
 import { SACKS, stateCues } from './cues.ts';
@@ -87,13 +87,19 @@ function hatching(tile: Tile): Face[] {
  * Draws a world it is handed (TDD section 10). It moves figures and the camera on display time, and never reads or
  * drives the simulation clock.
  */
+/** Gives a geometry a fade for each of its copies, read by the haze material. */
+function withFade(geometry: BufferGeometry, capacity: number): BufferGeometry {
+  geometry.setAttribute('fade', new InstancedBufferAttribute(new Float32Array(capacity).fill(1), 1));
+  return geometry;
+}
+
 export class MapScene {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #camera = new OrthographicCamera();
   readonly #raycaster = new Raycaster();
   readonly #walkers = new Walkers();
-  readonly #materials = { solid: solid(), shadow: shadow(), ghost: ghost(), ghostDepth: ghostDepth() };
+  readonly #materials = { solid: solid(), shadow: shadow(), ghost: ghost(), ghostDepth: ghostDepth(), haze: haze() };
 
   readonly #land = new Sheet(this.#scene, this.#materials.solid);
   readonly #paths = new Sheet(this.#scene, this.#materials.solid);
@@ -116,7 +122,8 @@ export class MapScene {
   readonly #tools = this.#piece(tools(), CELLS);
   readonly #sacks = this.#piece(sack(), CELLS * SACKS);
   readonly #crates = this.#piece(crate(), CELLS * 2);
-  readonly #smoke = this.#piece(smoke(), CELLS);
+  /** Item 4 of the Three.js review: see-through, faded per puff, and with no shadow pass. */
+  readonly #smoke = new Batch(this.#scene, withFade(toGeometry(smoke()), CELLS), [{ material: this.#materials.haze, order: 0 }], CELLS);
   /** 1.2 Task 8: ripples on the sea, and where the smoke rests before it rises. */
   readonly #ripples = new Batch(this.#scene, toGeometry(ripple()), [{ material: this.#materials.solid, order: 0 }], MOST_RIPPLES);
   #smokeRest: Placement[] = [];

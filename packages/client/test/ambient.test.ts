@@ -24,3 +24,17 @@ test('ripples lie on the sea off the coast, spread over time, and rest under red
   expect(ripplesAt(sites, 1, true)).toEqual(ripplesAt(sites, 2, true));
   expect(rippleSites(world)).toEqual(sites);
 });
+
+// Item 4 of the Three.js review: smoke thins as it rises, and the resting smoke under reduced motion is solid.
+test('smoke fades as it rises, and rests unfaded under reduced motion', () => {
+  const rising = smokeAt(rest, 0.4, false);
+  const higher = smokeAt(rest, 1.4, false);
+  for (const [i, p] of rising.entries()) {
+    const later = higher[i];
+    if (!later) continue;
+    expect(p.fade).toBeGreaterThan(0.2);
+    expect(p.fade).toBeLessThanOrEqual(1);
+    if (later.y > p.y) expect(later.fade).toBeLessThan(p.fade ?? 0);
+  }
+  for (const p of smokeAt(rest, 1.4, true)) expect(p.fade ?? 1).toBe(1);
+});

@@ -185,3 +185,15 @@ test('smoke and ripples move, and stop under reduced motion', () => {
   expect(scene.ambient).toEqual(still);
   expect(scene.drawCalls).toBeLessThan(100);
 });
+
+// Item 4 of the Three.js review: smoke is see-through and casts no shadow, so it takes one draw call, not two.
+test('smoke takes one draw call and no shadow', () => {
+  const world = createVillage('aurel');
+  scene.setWorld(world);
+  scene.render(0);
+  const withSmoke = scene.drawCalls;
+  for (const c of world.citizens) Object.assign(c, { deficits: { food: 1000, water: 0 } });
+  scene.setWorld({ ...world, tick: world.tick });
+  scene.render(16);
+  expect(withSmoke - scene.drawCalls).toBe(1);
+});

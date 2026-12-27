@@ -9,6 +9,8 @@ export interface Placement extends Point {
   readonly turn: number;
   readonly size?: number;
   readonly tile?: TileId;
+  /** How solid a see-through piece is, from 0 to 1; solid pieces ignore it. */
+  readonly fade?: number;
 }
 
 /** The style sheet's forest cell: offsets and sizes of its six trees. */

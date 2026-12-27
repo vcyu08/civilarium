@@ -78,3 +78,15 @@ export const shadow = (): ShaderMaterial => new ShaderMaterial({
   stencilWrite: true, stencilRef: 0, stencilFunc: EqualStencilFunc,
   stencilFail: KeepStencilOp, stencilZFail: KeepStencilOp, stencilZPass: IncrementStencilOp,
 });
+
+/**
+ * Item 4 of the Three.js review (threejs-shaders, "Instanced Meshes and Custom Attributes"): smoke, lit like any
+ * piece but see-through by its own per-instance fade. It writes no depth, so puffs never cut holes in one another.
+ */
+export const haze = (): ShaderMaterial => new ShaderMaterial({
+  vertexColors: true,
+  uniforms: { sun },
+  vertexShader: litVertex.replace('varying vec3 shade;', 'varying vec3 shade; attribute float fade; varying float seen;').replace('gl_Position =', 'seen = fade;\n    gl_Position ='),
+  fragmentShader: 'varying vec3 shade; varying float seen; void main() { gl_FragColor = vec4(shade, seen); }',
+  transparent: true, depthWrite: false,
+});

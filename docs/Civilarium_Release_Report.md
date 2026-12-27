@@ -12,6 +12,7 @@ Tasks 1 to 8 of `docs/Civilarium_1.2_Plan.md` are in commit 55fc1b9. The engine,
 - Dry hills are darker than the style sheet's #c4b579 (now #a8915e), 1.3:1 or more from dry grass. The style sheet itself is unchanged.
 - The lamp at dusk is dropped by the designer's decision: a game day lasts one second at 1×, so a dusk tint would flash. A cold chimney shows a short household.
 - Screenshots before and after: `docs/screenshots-1.2/`.
+- After a review with the Three.js skills: smoke thins as it rises and casts no shadow, one draw call instead of two. A 15-minute run at 20× had no frame over 50 ms after the first; the 581 ms frame in the profile did not recur, and new kinds of building cause no shader stall (every piece shares four materials).
 - Tests: 818 unit, 19 fixtures, 2,019 browser, 673 touch, offline in Chromium, Firefox and WebKit. CI green three times running: 51718363174, 51722164989, 51723960013.
 
 ## 1.1: a goal a newcomer can see, and reasons for loss

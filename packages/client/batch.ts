@@ -1,5 +1,5 @@
 import type { TileId } from '@civilarium/contracts';
-import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BufferGeometry, Material, Object3D } from 'three';
 import type { Placement } from './scenery.ts';
 
@@ -48,6 +48,12 @@ export class Batch {
       first.setMatrixAt(i, matrix);
     });
     first.instanceMatrix.needsUpdate = true;
+    // A see-through piece's geometry carries a fade for each copy (materials.ts, haze).
+    const fade = first.geometry.getAttribute('fade');
+    if (fade instanceof InstancedBufferAttribute) {
+      placements.forEach((p, i) => { fade.setX(i, p.fade ?? 1); });
+      fade.needsUpdate = true;
+    }
     this.#tiles = placements.map((p) => p.tile ?? null);
     for (const mesh of this.#passes) {
       mesh.count = placements.length;
