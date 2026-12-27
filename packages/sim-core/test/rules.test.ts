@@ -24,8 +24,10 @@ test('changing any balance number changes the hash, fractions included', () => {
 test('the same commands still give the same island under this rules version', () => {
   const world = village();
   runUntil(world, [{ tick: tick(6), command: place(world, 'dock', coast) }], firstTickOfDay(gameDay(451)), villageRules);
+  // Re-pinned for Civilarium 1.3 (approved 2026-12-26): the rules version is now 1.3. With the old rules hash stored,
+  // the state hash is the old one exactly, so nothing else moved.
   expect([rulesHash, stateHash(world)]).toEqual([
-    'fe445000323aaa1c60b5633f92a6274786c60cd60bcffe64e821c3b8479c720c',
-    '402ce2fb270fe1cc25ed297c405a47b0ed9c47b84927da8689a301ca5b462d0e',
+    '9972bc9de627f2eb3b5ce28fb26e7061b77d711deef0c3a40553d7e49ce5dfc1',
+    '76380127763f1326c11d08267edf5a12bd673e716d374bf06dbe2a86dcdf2c15',
   ]);
 });

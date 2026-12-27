@@ -1,6 +1,6 @@
 # Civilarium 1.3 plan: the crew stands down in a shortage
 
-*DRAFT for the designer's approval.*
+*Approved: the plan as written, with the four recommended decisions (2026-12-26). Start Task 1 (2026-12-26). Re-pinning the rules values and the trial hash, and A12's new 1.3 island save with the phase-6 save checked as read-only, approved (2026-12-26).*
 
 **Goal:** a starving village never keeps adults at the hall with nothing to build while its farm and well stand empty.
 
@@ -22,11 +22,12 @@
 ## Decisions for you
 1. **What "short" means.** *Recommended:* the last day close recorded a food or water shortage (any person's need went unmet), read from `world.shortages`. The alternative is a store under 5 days of food or water, which is the map's crate cue.
 2. **When seats close and reopen.** *Recommended:* checked at dawn, before job seeking. While the queue is empty and the last day close was short, the hall offers 0 places. Its workers leave the same way as when the player lowers the places (latest hired first), and they choose a job at the same dawn with no switching cost. The seats reopen at the next dawn after a day close with no shortage, or as soon as anything is in the queue. Nobody is sent back to the hall: they return only by choosing it.
+   - *Amended with the designer's approval (2026-12-26), after the forecast trial showed a crew standing down with no food or water place to go to:* the hall still takes no one new while the crew stands down, but only as many of the crew leave as there are farm, dock and well places that the healthy job seekers cannot fill. They leave latest hired first, then by highest ID.
 3. **No new saved state.** *Recommended:* the closure is worked out from the queue and the shortage record each dawn. It never writes over the player's own places setting, so the save format stays the same.
 4. **Rules version and old saves.** *Recommended:* raise the rules version from `phase-6.1` to `1.3`. Under TDD section 10, every save made before 1.3 then opens read-only, with the existing "continue under these rules" button. This includes your day-8791 save. The release report and Known Limits say so.
 
 ## Tasks
-1. **The rule.**
+1. **The rule.** ✅ *Also fixed: a save imported beside a game was relabelled with the current rules version (`runtime/saves.ts`).*
    - Write failing tests first, then the smallest code that passes.
    - *Done when:* unit tests show these four things:
      - with the queue empty and a shortage at the last day close, the crew leaves at the next dawn and an idle farm job is taken;

@@ -3,6 +3,7 @@ import { tick } from '@civilarium/contracts';
 import type { World } from '@civilarium/contracts';
 import { createVillage, rulesHash, rulesVersion, runUntil, stateHash } from '@civilarium/sim-core';
 import { citizenRules } from '@civilarium/sim-systems';
+import { exportText } from '../export.ts';
 import { makeSave, rulesLabel } from '../saves.ts';
 import type { Save } from '../shelf.ts';
 import { MemoryShelf } from '../shelf.ts';
@@ -48,6 +49,21 @@ test('a save from earlier rules is listed with its version and opens read-only: 
   game.link.listSaves();
   await game.session.settled();
   expect(game.link.saves?.[0]).toMatchObject({ problem: null, otherRules: 'phase-5.9 · earlier-', card: { rules: 'phase-5.9 · earlier-' } });
+});
+
+// Civilarium 1.3 Task 1: imported beside a game already there, an earlier save is stored again under a new branch.
+// It still names its own rules version, not this one.
+test('an earlier save imported beside a game keeps its own rules version in its label', async () => {
+  const shelf = new MemoryShelf();
+  await shelf.apply({ save: { slot: 0, save: makeSave(played(40), 0) }, active: 0 });
+  const game = connect({ seed: null, shelf });
+  game.link.restore({ replay: true });
+  await game.session.settled();
+  const save = earlier(played(120));
+  game.link.importSave(exportText({ save, commands: [], branch: null }));
+  await game.session.settled();
+  expect(worldOf(game.link).branchId).not.toBe('main');
+  expect(game.link.readOnly?.rulesVersion).toBe('phase-5.9 · earlier-');
 });
 
 // Phase 9 Task 8, the designer's option A: a version name can stay the same while the rules change (the rival's

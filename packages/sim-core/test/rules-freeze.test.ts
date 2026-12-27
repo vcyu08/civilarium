@@ -6,11 +6,13 @@ import { campaignRulesHash, rivalRulesHash, rulesHash, rulesVersion } from '../r
  * changes one of these hashes, and saves made before it open read-only (Phase 6). If this fails, the change must be
  * a decision of the designer's, recorded in a plan, and then these values are updated with it.
  */
-test('the 1.0 rules are pinned: the island, the rival game and the campaign', () => {
+// Civilarium 1.3 (approved 2026-12-26): the crew stands down in a shortage, so the version is 1.3 and the hashes moved.
+// 1.0's were phase-6.1, fe445000…, 4d211ef8… and 1de8c3aa….
+test('the 1.3 rules are pinned: the island, the rival game and the campaign', () => {
   expect({ rulesVersion, rulesHash, rivalRulesHash, campaignRulesHash }).toEqual({
-    rulesVersion: 'phase-6.1',
-    rulesHash: 'fe445000323aaa1c60b5633f92a6274786c60cd60bcffe64e821c3b8479c720c',
-    rivalRulesHash: '4d211ef8299716a012bfc1f40815610f9ba1ca893814ebf8fc20685962055a02',
-    campaignRulesHash: '1de8c3aa26ff8e245dca5c3ca72a152a0c766fa52178ef4a04a32c2c57be0875',
+    rulesVersion: '1.3',
+    rulesHash: '9972bc9de627f2eb3b5ce28fb26e7061b77d711deef0c3a40553d7e49ce5dfc1',
+    rivalRulesHash: '1186bb20a3ccfb4394424757d9f9cbc9d95d45d9ab7c55e233b645711fd46a72',
+    campaignRulesHash: '53c0f107a1e202939adcaf03dda75379cee70182a67a9bef0c63afb14eb1dd32',
   });
 });

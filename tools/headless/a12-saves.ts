@@ -9,7 +9,10 @@ import { citizenRules } from '@civilarium/sim-systems';
 // Phase 9 Task 8 (decision 8), TDD section 12: "Restore prior-version saves." Real saves, made by tools/a12/make-save.ts
 // at the last commit of each earlier phase (85e900e, fc9221c and 8f5e315) and checked in under saves/:
 // - phase6-island.json: the island game. Phases 6, 7 and 8 gave byte-identical files (SHA-256 2eab3fcb…), because the
-//   island's rules have not changed since Phase 6, so one file stands for all three, and it is under today's rules.
+//   island's rules did not change from Phase 6 to 1.2, so one file stands for all of them. Since 1.3 (the crew stands
+//   down in a shortage) it is under earlier rules, so it opens read-only (Civilarium 1.3 decision 4).
+// - 1.3-island.json: the same game made at 1.3, under today's rules. It differs from phase6-island.json only in its
+//   rules hash, its version and the checksum over them (Civilarium 1.3 Task 1, approved 2026-12-26).
 // - phase8-rival.json: the rival game, made before the aquifer floor and the rival's food spoilage, so under earlier
 //   rules (SHA-256 8ba5ea1b…).
 // Each is imported into the game's own session, looked at and compared with a game of today. The island save plays
@@ -18,6 +21,8 @@ import { citizenRules } from '@civilarium/sim-systems';
 
 /** The Phase 8 rival save's rules, as the game labels them: its version and the start of its rules hash. */
 const RIVAL_RULES = 'phase-6.1 · 18f12767';
+/** The Phase 6 island save's rules, likewise. */
+const ISLAND_RULES = 'phase-6.1 · fe445000';
 const SAVED = firstTickOfDay(gameDay(201));
 const LATER = firstTickOfDay(gameDay(211));
 
@@ -83,7 +88,7 @@ async function lookAndCompare(game: Awaited<ReturnType<typeof importBeside>>, la
 
 export async function a12Saves(): Promise<void> {
   // The island save, under today's rules: it opens to play, and plays on as a headless run of its log does.
-  const islandText = read('phase6-island.json');
+  const islandText = read('1.3-island.json');
   const islandFile = JSON.parse(islandText) as { readonly save: { readonly snapshot: World }; readonly commands: [] };
   const island = await importBeside(islandText, false);
   if (island.link.readOnly !== null || island.old.otherRules !== null) throw new Error('the island save opened as made under other rules');
@@ -92,6 +97,13 @@ export async function a12Saves(): Promise<void> {
   const headless = createVillage('aurel');
   runUntil(headless, islandFile.commands, LATER, citizenRules);
   if (hashOnMain(island.world()) !== stateHash(headless)) throw new Error('the island save played on to a different state than its log gives');
+
+  // The Phase 6 island save, under earlier rules since 1.3: read-only, and it says so.
+  const oldIslandText = read('phase6-island.json');
+  const oldIslandFile = JSON.parse(oldIslandText) as { readonly save: { readonly snapshot: World } };
+  const oldIsland = await importBeside(oldIslandText, false);
+  if (oldIsland.link.readOnly?.rulesVersion !== ISLAND_RULES || oldIsland.old.otherRules !== ISLAND_RULES) throw new Error(`the Phase 6 island save did not open read-only, naming its rules: ${oldIsland.link.readOnly?.rulesVersion} / ${oldIsland.old.otherRules}`);
+  await lookAndCompare(oldIsland, 'Phase 6 island', oldIslandFile.save.snapshot);
 
   // The rival save, under earlier rules: read-only, and it says so.
   const rivalText = read('phase8-rival.json');

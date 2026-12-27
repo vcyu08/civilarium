@@ -6,6 +6,7 @@ import { birthChances, crowdedBy, monthlyChance, ratesNow, resolveBirths, resolv
 import { record } from './events.ts';
 import { endIllness, fallIll } from './illness.ts';
 import { reconsiderJobs, seekJobs } from './jobs.ts';
+import { standDown } from './crew.ts';
 import { resolveArrival, resolveDepartures } from './migration.ts';
 import { yearlyMobility } from './mobility.ts';
 import { advanceCourses } from './school.ts';
@@ -35,6 +36,8 @@ export const citizenRules: Rules<Command, CommandRefusal> = {
     rampUp(world);
     recordPolicies(world);
     dawnWorks(world);
+    // Civilarium 1.3: a crew with nothing to build in a shortage stands down before the idle choose.
+    standDown(world);
     seekJobs(world);
   },
   // Phase 8 Task 10: a rival's search runs a fixed slice a tick after the review that starts it.

@@ -6,7 +6,8 @@ import { stateHash } from './hash.ts';
 /** Raise this when the engine itself starts to play the same commands differently. Content changes show by themselves. */
 // phase-2.2: citizens hold the jobs, the crew refills from idle adults and children come of age (Phase 2 Task 2).
 // phase-2.3: every worker walks from their own home (Task 3).
-const RULES_VERSION = 'phase-6.1';
+// 1.3: the crew stands down in a shortage with nothing to build (Civilarium 1.3 plan).
+const RULES_VERSION = '1.3';
 /** The engine's version name, shown on a save's card (Phase 6 Task 2). */
 export const rulesVersion: string = RULES_VERSION;
 

@@ -7,6 +7,7 @@ export * from './events.ts';
 export * from './illness.ts';
 export * from './island-events.ts';
 export * from './jobs.ts';
+export * from './crew.ts';
 export * from './migration.ts';
 export * from './mobility.ts';
 export * from './people.ts';

@@ -1,6 +1,6 @@
 import { dayOfTick, TRADES } from '@civilarium/contracts';
 import type { Building, CitizenId, Trade, UtilityTerm, WorldView } from '@civilarium/contracts';
-import { expectedWage, hasCurrency, isAdult, isSick, JOB_TRADE, laborFor, livingCitizens, RAMP, routeFromHome, seatsAt, workday } from '@civilarium/sim-core';
+import { expectedWage, hasCurrency, isAdult, isSick, JOB_TRADE, laborFor, livingCitizens, RAMP, routeFromHome, seatsIn, workday } from '@civilarium/sim-core';
 import { compareWithStaying } from './jobs.ts';
 
 // Phase 2 Task 13: the job board (GDD section 02). Every open place says what it needs and why nobody has taken it,
@@ -57,6 +57,6 @@ function boardWage(world: WorldView, building: Building): number | null {
 
 /** Every building with places open, in ID order. */
 export const vacancies = (world: WorldView): Vacancy[] => world.buildings.flatMap((building): Vacancy[] => {
-  const open = seatsAt(building) - building.assignedIds.length;
+  const open = seatsIn(world, building) - building.assignedIds.length;
   return open > 0 ? [{ building, open, trade: tradeOf(building), reason: reasonAt(world, building), wage: boardWage(world, building) }] : [];
 });

@@ -23,8 +23,10 @@ test('the same commands still give the same island under the game rules of this 
   for (const r of [1, 2, 3, 4]) addEdge(world, tilePair(at(0, r), at(0, r + 1)));
   const coast = at(0, 5);
   runUntil(world, [{ tick: tick(6), command: place(world, 'dock', coast) }], firstTickOfDay(gameDay(451)), citizenRules);
+  // Re-pinned for Civilarium 1.3 (approved 2026-12-26): the rules version is now 1.3. With the old rules hash stored,
+  // the state hash is the old one exactly, so nothing else moved.
   expect([rulesHash, stateHash(world)]).toEqual([
-    'fe445000323aaa1c60b5633f92a6274786c60cd60bcffe64e821c3b8479c720c',
-    'c8f936fd32399347496f5d281c59157374c19af8ba7ea5153f91470f02cb90ad',
+    '9972bc9de627f2eb3b5ce28fb26e7061b77d711deef0c3a40553d7e49ce5dfc1',
+    '05c938672bd8b52c3cc2bb4f674bd956dd2def2c3bbc48ba60111ef7f5d9ede6',
   ]);
 });

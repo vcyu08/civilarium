@@ -1,6 +1,6 @@
 import { DAYS_PER_MONTH, dayOfTick, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Building, Citizen, World, WorldView } from '@civilarium/contracts';
-import { drawKey, expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome, seatsAt, streams } from '@civilarium/sim-core';
+import { drawKey, expectedWage, hasCurrency, isAdult, isSick, laborOf, livingCitizens, MOBILITY, RAMP, randomFraction, routeFromHome, seatsIn, streams } from '@civilarium/sim-core';
 import { record } from './events.ts';
 import { courseTrade, offer } from './jobs.ts';
 import { studentPlaces } from './school.ts';
@@ -69,7 +69,7 @@ function opportunities(world: WorldView, citizen: Citizen, from: MobilityClass, 
   return world.buildings.flatMap((b): Opportunity[] => {
     if (b.id === citizen.workplaceId || !routeFromHome(world, citizen, b)) return [];
     const found: Opportunity[] = [];
-    if (seatsAt(b) - b.assignedIds.length > 0) {
+    if (seatsIn(world, b) - b.assignedIds.length > 0) {
       const yearly = DAYS_PER_YEAR * expectedWage(world, laborOf(world, citizen, b, RAMP.newcomer));
       found.push({ kind: 'job', building: b, to: classOf(yearly, typical) });
     }

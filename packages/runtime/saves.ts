@@ -176,7 +176,10 @@ export class SaveFile {
       : branches.some((b) => b.id === own) || !/^b\d+$/.test(own);
     const id = taken ? `b${nextBranchNumber(branches)}` : own;
     const world: World = id === own ? save.snapshot : { ...structuredClone(save.snapshot), branchId: id };
-    const stored = id === own ? save : { ...makeSave(world, save.logCursor), ...(save.name === undefined ? {} : { name: save.name }) };
+    // Stored again under its new branch, it keeps the rules version it was made under (Civilarium 1.3 Task 1).
+    // A save with no version recorded reads as unknown, as rulesLabel already names it.
+    const versioned: Save = { ...makeSave(world, save.logCursor), rulesVersion: save.rulesVersion ?? 'unknown' };
+    const stored: Save = id === own ? save : save.name === undefined ? versioned : { ...versioned, name: save.name };
     const slot = id === MAIN ? SLOTS[0] : ROOT;
     await this.#shelf.apply({
       ...(id === MAIN ? {} : {

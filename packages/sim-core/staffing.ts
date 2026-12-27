@@ -1,5 +1,5 @@
 import { jobsOf, RAMP } from '@civilarium/content';
-import { dayOfTick, permille } from '@civilarium/contracts';
+import { dayOfTick, permille, TICKS_PER_DAY } from '@civilarium/contracts';
 import type { Building, BuildingId, Citizen, CitizenId, Permille, World, WorldView } from '@civilarium/contracts';
 import { healthyIdleAdults, isSick } from './people.ts';
 
@@ -8,6 +8,31 @@ export const allSeatsAt = (building: Building): number => jobsOf(building.type);
 
 /** The places a building offers: all of them unless the village has offered fewer (decision 9). */
 export const seatsAt = (building: Building): number => Math.min(allSeatsAt(building), building.places ?? Infinity);
+
+/**
+ * Civilarium 1.3 decision 1: whether the last day close recorded anyone going without food or water. Shortages are
+ * written at day close, so before today's close the last one is yesterday's, and during it, today's.
+ */
+export function shortAtLastClose(world: WorldView): boolean {
+  const today = dayOfTick(world.tick);
+  const last = world.tick % TICKS_PER_DAY === TICKS_PER_DAY - 1 ? today : today - 1;
+  for (let i = world.shortages.length - 1; i >= 0; i -= 1) {
+    const day = dayOfTick(world.shortages[i]?.tick ?? world.tick);
+    if (day === last) return true;
+    if (day < last) return false;
+  }
+  return false;
+}
+
+/**
+ * Civilarium 1.3 decisions 1 and 3: with nothing in the queue and the last day close short of food or water, the
+ * crew stands down. Worked out afresh each time, so it writes nothing to the saved world.
+ */
+export const crewStandsDown = (world: WorldView): boolean => world.queue.length === 0 && shortAtLastClose(world);
+
+/** The places a building offers in the game today: none at the hall while the crew stands down (1.3 decision 2). */
+export const seatsIn = (world: WorldView, building: Building): number =>
+  (building.type === 'hall' && crewStandsDown(world) ? 0 : seatsAt(building));
 
 /**
  * The Phase 1 harness only (villageRules, kept for A02 and A06): idle adults fill open places, oldest building first
